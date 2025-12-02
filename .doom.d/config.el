@@ -57,6 +57,9 @@ Only override ranges used by Claude Code UI (⏺ ● ◆ etc.), leave actual emo
 (after! eat
   (add-hook 'eat-mode-hook #'+claude/disable-emoji-fonts))
 
+(after! vterm
+  (add-hook 'vterm-mode-hook #'+claude/disable-emoji-fonts))
+
 ;; (set-frame-font "Menlo" nil t)
 (setq frame-title-format "%b")
 ;; (setq icon-title-format nil)
