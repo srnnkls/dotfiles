@@ -1,14 +1,22 @@
-;;; -*- lexical-binding: t; -*-
-;;;
-;;; ~/.doom.d/config.el
-;; Place your private configuration here
+;;; config.el -*- lexical-binding: t; -*-
+;;
+;; Doom Emacs private configuration
+;;
+;; TABLE OF CONTENTS:
+;; 1. UI & Appearance (fonts, themes, modeline)
+;; 2. Evil & Keybindings
+;; 3. Completion & Navigation (vertico, embark, ivy)
+;; 4. Development - General (LSP, tree-sitter, projectile)
+;; 5. Development - Languages (Go, Python, Web, SQL)
+;; 6. AI & Coding Assistance (gptel, copilot, claude-code)
+;; 7. Org Mode (roam, ref, modern, jupyter)
+;; 8. Terminal & Shell (eat, vterm, eshell)
+;; 9. Utilities & Misc
 
-;;; General settings and appearance
-;; (menu-bar-mode 1)
+;;; ============================================================================
+;;; 1. UI & APPEARANCE
+;;; ============================================================================
 
-;; (load-theme 'doom-material t)
-
-;; (set-frame-font "Liga Monaco 11" nil t)
 (setq use-default-font-for-symbols nil)
 (setq doom-font (font-spec :family "Liga Monaco" :size 11))
 
@@ -42,21 +50,16 @@
 (after! doom-themes
   (setq doom-themes-enable-bold t
         doom-themes-enable-italic t)
-  (+claude/disable-emoji-fonts))
+  (+claude/disable-emoji-fonts)
+  (set-unicode-meslo))
 
 (advice-add 'doom/increase-font-size :after #'+claude/disable-emoji-fonts)
 (advice-add 'doom/decrease-font-size :after #'+claude/disable-emoji-fonts)
+(advice-add 'doom/increase-font-size :after #'set-unicode-meslo)
+(advice-add 'doom/decrease-font-size :after #'set-unicode-meslo)
 
 (after! eat
   (add-hook 'eat-mode-hook #'+claude/disable-emoji-fonts))
-
-(after! doom-themes
-  (setq doom-themes-enable-bold t
-        doom-themes-enable-italic t)
-  (set-unicode-meslo))
-
-(advice-add 'doom/increase-font-size :after #'set-unicode-meslo)
-(advice-add 'doom/decrease-font-size :after #'set-unicode-meslo)
 
 ;; (set-frame-font "Menlo" nil t)
 (setq frame-title-format "%b")
@@ -500,27 +503,6 @@ Stylistic guidelines:
   :config
   (setq tidal-boot-script-path "~/.cabal/share/x86_64-osx-ghc-8.8.4/tidal-1.7.4/BootTidal.hs"))
 
-(defun +fit-window-to-longest-line ()
-  "Adjust the current window's width to fit the longest line in the buffer."
-  (interactive)
-  (let ((max-line-width
-         (save-excursion
-           (goto-char (point-min))
-           (let ((max-width 0))
-             (while (not (eobp))
-               (let ((line-width (progn
-                                   (end-of-line)
-                                   (current-column))))
-                 (when (> line-width max-width)
-                   (setq max-width line-width)))
-               (forward-line 1))
-             max-width))))
-    ;; Adjust the window width if the longest line is wider than the current window
-    (when (> max-line-width (window-body-width))
-      (let ((size (- (1+ max-line-width) (window-body-width))))
-        (condition-case nil
-            (enlarge-window-horizontally size)
-          (error (message "Unable to resize the window")))))))
 (after! forge
   (set-popup-rule! "^\\*forge*" :slot 1 :side 'right :quit t :size 0.5 :modeline t)
   (map!
@@ -589,62 +571,6 @@ Stylistic guidelines:
                 (keymap-set embark-general-map (key-description (make-vector 1 key))
                             #'+embark-set-window))
               +window-prefix-map))
-
-;; Persistant prefix keymaps
-;; (defun repeated-prefix-help-command ()
-;;   (interactive)
-;;   (when-let* ((keys (this-command-keys-vector))
-;;               (prefix (seq-take keys (1- (length keys))))
-;;               (orig-keymap (key-binding prefix 'accept-default))
-;;               (keymap (copy-keymap orig-keymap))
-;;               (exit-func (set-transient-map keymap t #'which-key-abort)))
-;;     (define-key keymap [remap keyboard-quit]
-;;                 (lambda () (interactive) (funcall exit-func)))
-;;     (which-key--create-buffer-and-show nil keymap)))
-
-;; TODO refactor
-;; (setq prefix-help-command #'repeated-prefix-help-command)
-
-;; (defvar repeated-prefix-help-exit-func nil)
-;; (defvar repeated-prefix-help-keymap nil)
-
-;; (defun repeated-prefix-help-show ()
-;;   (if (equal (keymap-global-lookup "C-g") #'repeated-prefix-help-quit)
-;;       (which-key--create-buffer-and-show nil repeated-prefix-help-keymap)
-;;     (remove-hook 'post-command-hook #'repeated-prefix-help-show)))
-
-;; (defun repeated-prefix-help-quit ()
-;;   (interactive)
-;;   (remove-hook 'post-command-hook #'repeated-prefix-help-show)
-;;   (funcall repeated-prefix-help-exit-func))
-
-;; (defun repeated-prefix-help-command ()
-;;   (interactive)
-;;   (when-let* ((keys (this-command-keys-vector))
-;;               (prefix (seq-take keys (1- (length keys))))
-;;               (orig-keymap (key-binding prefix 'accept-default))
-;;               (keymap (copy-keymap orig-keymap))
-;;               (exit-func (set-transient-map keymap t #'which-key-abort)))
-;;     (setq repeated-prefix-help-exit-func exit-func)
-;;     (set-transient-map keymap t (lambda () t))               ;; Stay in transient for any key in keymap
-;;     (define-key keymap [remap keyboard-quit] #'repeated-prefix-help-quit)
-;;     (setq repeated-prefix-help-keymap keymap)
-;;     (add-hook 'post-command-hook #'repeated-prefix-help-show)))
-
-;; (setq prefix-help-command #'repeated-prefix-help-command)
-
-
-;;   (interactive)
-;;   (when-let* ((keys (this-command-keys-vector))
-;;               (prefix (seq-take keys (1- (length keys))))
-;;               (orig-keymap (key-binding prefix 'accept-default))
-;;               (keymap (copy-keymap orig-keymap))
-;;               (exit-func (set-transient-map keymap t #'which-key-abort)))
-;;     (define-key keymap [remap keyboard-quit]
-;;                 (lambda () (interactive) (funcall exit-func)))
-;;     (which-key--create-buffer-and-show nil keymap)))
-
-;; (setq prefix-help-command #'repeated-prefix-help-command)
 
 (defun +select-next-window ()
   (interactive)
@@ -1049,22 +975,6 @@ Returns the eat buffer."
             str
             "\n#+end_src\n")))
 
-(defun +gptel/toggle (prefix)
-  (interactive "p")
-  (let ((gptel-existing-workspace-buffer-name (+gptel--get-workspace-buffer-name)))
-    (if prefix
-        (progn
-          (when-let ((existing-buffer (get-buffer gptel-existing-workspace-buffer-name)))
-            (kill-buffer existing-buffer))
-          (+gptel--create-and-setup-workspace-buffer (+gptel--create-workspace-buffer-name)))
-      (unless (get-buffer gptel-existing-workspace-buffer-name)
-        (+gptel--create-and-setup-workspace-buffer gptel-existing-workspace-buffer-name)))
-
-    (let ((gptel-workspace-buffer-name (+gptel--get-workspace-buffer-name)))
-      (+toggle-buffer gptel-workspace-buffer-name nil t)
-      (with-current-buffer gptel-workspace-buffer-name
-        (goto-char (point-max))
-        (evil-insert-state)))))
 
 
 (defun +gptel--create-workspace-buffer-name ()
@@ -1809,6 +1719,9 @@ ORIG-FUN is the original function, ARGS are its arguments."
      (file-notify-rm-watch key))
    file-notify-descriptors))
 
+;; Enable plist deserialization for lsp-booster (must be set before lsp-mode loads)
+(setq lsp-use-plists t)
+
 (after! lsp-mode
   (dolist (dir '("[/\\\\]\\.venv\\'" "[/\\\\]\\.worktrees\\'"))
     (push dir lsp-file-watch-ignored-directories))
@@ -1816,7 +1729,41 @@ ORIG-FUN is the original function, ARGS are its arguments."
         lsp-signature-render-documentation nil
         lsp-vetur-experimental-template-interpolation-service t
         lsp-pyright-langserver-command "pyright")
-  (lsp-register-custom-settings '(("vetur.validation.interpolation" nil nil))))
+  (lsp-register-custom-settings '(("vetur.validation.interpolation" nil nil)))
+
+  ;; emacs-lsp-booster integration
+  (defun lsp-booster--advice-json-parse (old-fn &rest args)
+    "Try to parse bytecode instead of json."
+    (or
+     (when (equal (following-char) ?#)
+       (let ((bytecode (read (current-buffer))))
+         (when (byte-code-function-p bytecode)
+           (funcall bytecode))))
+     (apply old-fn args)))
+
+  (advice-add (if (progn (require 'json)
+                         (fboundp 'json-parse-buffer))
+                  'json-parse-buffer
+                'json-read)
+              :around
+              #'lsp-booster--advice-json-parse)
+
+  (defun lsp-booster--advice-final-command (old-fn cmd &optional test?)
+    "Prepend emacs-lsp-booster command to lsp CMD."
+    (let ((orig-result (funcall old-fn cmd test?)))
+      (if (and (not test?)
+               (not (file-remote-p default-directory))
+               lsp-use-plists
+               (not (functionp 'json-rpc-connection))
+               (executable-find "emacs-lsp-booster"))
+          (progn
+            (when-let ((command-from-exec-path (executable-find (car orig-result))))
+              (setcar orig-result command-from-exec-path))
+            (message "Using emacs-lsp-booster for %s!" orig-result)
+            (cons "emacs-lsp-booster" orig-result))
+        orig-result)))
+
+  (advice-add 'lsp-resolve-final-command :around #'lsp-booster--advice-final-command))
 
 ;; LSP and org
 (defun org-babel-edit-prep:python (babel-info)
@@ -1917,8 +1864,17 @@ ORIG-FUN is the original function, ARGS are its arguments."
 
 ;; (add-hook! 'org-mode-hook #'org-persistent-overlays)
 
-(setq org-gcal-client-id "REDACTED"
-      org-gcal-client-secret "REDACTED"
+;; org-gcal credentials - stored in 1Password
+;; Create a 1Password item with:
+;;   - Title: "calendar.google.com"
+;;   - Field "client-id": your OAuth client ID
+;;   - Field "client-secret": your OAuth client secret
+(setq org-gcal-client-id (auth-source-pick-first-password
+                          :host "calendar.google.com"
+                          :user "client-id")
+      org-gcal-client-secret (auth-source-pick-first-password
+                              :host "calendar.google.com"
+                              :user "client-secret")
       org-gcal-fetch-file-alist '(("31724172+srnnkls@users.noreply.github.com" . "~/schedule.org")))
 
 (after! org-roam
