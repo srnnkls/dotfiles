@@ -760,6 +760,8 @@ Returns the eat buffer."
 
 
 ;; vterm
+(map! :g "s-t" #'+vterm/toggle)  ; Available before vterm loads
+
 (after! vterm
   ;; Use MesloLGS NF for Claude Code symbols
   (setq vterm-font "MesloLGS NF-11")
@@ -783,8 +785,7 @@ Returns the eat buffer."
 
   (map! :map vterm-mode-map
         :i "C-SPC" #'vterm--self-insert
-        :i "C-h" #'vterm-send-backspace)
-  (map! :g "s-t" #'+vterm/toggle))
+        :i "C-h" #'vterm-send-backspace))
 
 ;; tramp
 (after! tramp
