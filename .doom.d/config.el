@@ -1212,11 +1212,15 @@ Returns nil or an empty string if no details found or input is invalid."
 (defun +claude-code/toggle ()
   "Toggle Claude Code window, creating session if needed."
   (interactive)
-  (let* ((buffer-name (claude-code-ide--get-buffer-name))
-         (buffer (get-buffer buffer-name)))
-    (if buffer
-        (claude-code-ide-toggle)
-      (claude-code-ide-menu))))
+  (if (fboundp 'claude-code-ide--get-buffer-name)
+      ;; Package loaded - check for existing buffer
+      (let* ((buffer-name (claude-code-ide--get-buffer-name))
+             (buffer (get-buffer buffer-name)))
+        (if buffer
+            (claude-code-ide-toggle)
+          (claude-code-ide-menu)))
+    ;; Package not loaded - just open menu
+    (claude-code-ide-menu)))
 
 (defcustom +claude-code-history-file "~/.claude/history.jsonl"
   "Path to Claude Code history file."
