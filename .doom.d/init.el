@@ -14,20 +14,29 @@
 ;;      Alternatively, press 'gd' (or 'C-c c d') on a module to browse its
 ;;      directory (for easy access to its source code).
 
+(defadvice! straight-use-recipes-ignore-nongnu-elpa-a (fn recipe)
+  :around #'straight-use-recipes
+  (unless (eq 'nongnu-elpa (car recipe))
+    (funcall fn recipe)))
+
 (doom! :input
        ;;chinese
        ;;japanese
        ;;layout            ; auie,ctsrnm is the superior home row
 
        :completion
-       (company
-        +childframe)       ; the ultimate code completion backend
+       ;; (company +childframe)       ; the ultimate code completion backend
+       (corfu
+        +icors)
        ;;helm              ; the *other* search engine for love and life
        ;;ido               ; the other *other* search engine...
-       (ivy
+       (
+	;; ivy
+        vertico
         ;; +fuzzy
         +icons
-        +prescient)        ; a search engine for love and life
+        ;; +prescient
+        )        ; a search engine for love and life
 
        :ui
        ;;deft              ; notational velocity for Emacs
@@ -36,7 +45,7 @@
        doom-quit         ; DOOM quit-message prompts when you quit Emacs
        ;;fill-column       ; a `fill-column' indicator
        hl-todo           ; highlight TODO/FIXME/NOTE/DEPRECATED/HACK/REVIEW
-       hydra
+       ;; hydra
        ;;indent-guides     ; highlighted indent columns
        ligatures         ; ligatures and symbols to make your code pretty again
        ;;minimap           ; show a map of the code on the side
@@ -46,9 +55,9 @@
        ophints           ; highlight the region an operation acts on
        (popup +defaults)   ; tame sudden yet inevitable temporary windows
        ;;tabs              ; a tab bar for Emacs
-       treemacs          ; a project drawer, like neotree but cooler
+       ;; treemacs          ; a project drawer, like neotree but cooler
        ;;unicode           ; extended unicode support for various languages
-       vc-gutter         ; vcs diff in the fringe
+       (vc-gutter +pretty)  ; vcs diff in the fringe
        ;;vi-tilde-fringe   ; fringe tildes to mark beyond EOB
        window-select     ; visually switch windows
        workspaces        ; tab emulation, persistence & separate workspaces
@@ -59,6 +68,7 @@
        file-templates    ; auto-snippets for empty files
        fold              ; (nigh) universal code folding
        (format +onsave)  ; automated prettiness
+       ;; fmt
        ;;god               ; run Emacs commands without modifier keys
        ;;lispy             ; vim for lisp, for people who don't like vim
        multiple-cursors  ; editing in many places at once
@@ -70,7 +80,7 @@
 
        :emacs
        (dired
-        +ranger
+        +dirvish
         +icons)          ; making dired pretty [functional]
        electric          ; smarter, keyword-based electric-indent
        ibuffer           ; interactive buffer management
@@ -79,13 +89,14 @@
 
        :term
        eshell            ; the elisp shell that works everywhere
-       ;;shell             ; simple shell REPL for Emacs
+       ;; shell             ; simple shell REPL for Emacs
        ;;term              ; basic terminal emulator for Emacs
-       ;;vterm             ; the best terminal emulation in Emacs
+       vterm             ; the best terminal emulation in Emacs
 
        :checkers
        syntax              ; tasing you for every semicolon you forget
-       spell             ; tasing you for misspelling mispelling
+       (spell             ; tasing you for misspelling mispelling
+        +flyspell)
        grammar           ; tasing grammar mistake every you make
 
        :tools
@@ -106,9 +117,10 @@
        ;;pass              ; password manager for nerds
        pdf               ; pdf enhancements
        ;;prodigy           ; FIXME managing external services & code builders
-       ;;rgb               ; creating color strings
+       rgb               ; creating color strings
        ;;taskrunner        ; taskrunner for all your projects
        ;;terraform         ; infrastructure as code
+       tree-sitter
        ;;tmux              ; an API for interacting with tmux
        ;;upload            ; map local to remote projects via ssh/ftp
 
@@ -118,7 +130,8 @@
 
        :lang
        ;;agda              ; types of types of types of types...
-       cc                ; C/C++/Obj-C madness
+       (cc                 ; C/C++/Obj-C madness
+        +lsp)
        ;;clojure           ; java with a lisp
        ;;common-lisp       ; if you've seen one lisp, you've seen them all
        ;;coq               ; proofs-as-programs
@@ -130,16 +143,19 @@
        ;;elm               ; care for a cup of TEA?
        emacs-lisp        ; drown in parentheses
        ;;erlang            ; an elegant language for a more civilized age
-       ess               ; emacs speaks statistics
+       ;;ess               ; emacs speaks statistics
        ;;faust             ; dsp, but you get to keep your soul
        ;;fsharp            ; ML stands for Microsoft's Language
        ;;fstar             ; (dependent) types and (monadic) effects and Z3
        ;;gdscript          ; the language you waited for
        (go +lsp)         ; the hipster dialect
+       (graphql
+        +lsp)
        ;;(haskell +dante)  ; a language that's lazier than I am
        ;;hy                ; readability of scheme w/ speed of python
        ;;idris             ;
-       ;;json              ; At least it ain't XML
+       (json              ; At least it ain't XML
+        +lsp)
        ;;(java +meghanada) ; the poster child for carpal tunnel syndrome
        (javascript
         +lsp)
@@ -155,20 +171,24 @@
        ;;nim               ; python + lisp at the speed of c
        ;;nix               ; I hereby declare "nix geht mehr!"
        ;;ocaml             ; an objective camel
+       (ocaml
+        +lsp
+        +tree-sitter)
        (org              ; organize your plain life in plain text
-         +pretty
-         +dragndrop       ; drag & drop files/images into org buffers
-         +hugo           ; use Emacs for hugo blogging
-         +jupyter
-         +pandoc          ; export-with-pandoc support
-         +pomodoro
-         +present)
+        +pretty
+        +dragndrop       ; drag & drop files/images into org buffers
+        ;; +hugo           ; use Emacs for hugo blogging
+        +roam2
+        +jupyter
+        +pandoc          ; export-with-pandoc support
+        +pomodoro
+        +present)
        ;;php               ; perl's insecure younger brother
        ;;plantuml          ; diagrams for confusing people more
        ;;purescript        ; javascript, but functional
        (python
-        +pyenv
         ;; +poetry
+        ;; +tree-sitter
         +lsp
         +pyright)              ; beautiful is better than ugly
        ;;qt                ; the 'cutest' gui framework ever
@@ -177,16 +197,20 @@
        ;;rest              ; Emacs as a REST client
        rst                 ; ReST in peace
        ;;(ruby +rails)     ; 1.step {|i| p "Ruby is #{i.even? ? 'love' : 'life'}"}
-       ;;rust              ; Fe2O3.unwrap().unwrap().unwrap().unwrap()
+       (rust               ; Fe2O3.unwrap().unwrap().unwrap().unwrap()
+	+lsp
+	+tree-sitter)
        ;;scala             ; java, but good
        ;;scheme            ; a fully conniving family of lisps
        (sh                ; she sells {ba,z,fi}sh shells on the C xor
         +lsp)
        ;;sml
        ;;solidity          ; do you need a blockchain? No.
-       swift             ; who asked for emoji variables?
+       (swift             ; who asked for emoji variables?
+        +lsp
+        +tree-sitter)
        ;;terra             ; Earth and Moon in alignment for performance.
-       web               ; the tubes
+       (web +lsp)         ; the tubes
        yaml              ; JSON, but readable
 
        :email
@@ -195,7 +219,7 @@
        ;;(wanderlust +gmail)
 
        :app
-       ;;calendar
+       calendar
        ;;irc               ; how neckbeards socialize
        ;;(rss +org)        ; emacs as an RSS reader
        ;;twitter           ; twitter client https://twitter.com/vnought
@@ -203,3 +227,7 @@
        :config
        ;;literate
        (default +bindings +smartparens))
+
+;; (setq native-comp-deferred-compilation nil)
+;; (after! (doom-packages straight)
+;;   (setq straight--native-comp-available t))

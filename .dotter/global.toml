@@ -1,0 +1,8 @@
+# Doom Emacs configuration
+[doom.files]
+".doom.d/init.el" = "~/.doom.d/init.el"
+".doom.d/config.el" = "~/.doom.d/config.el"
+".doom.d/packages.el" = "~/.doom.d/packages.el"
+".doom.d/custom.el" = "~/.doom.d/custom.el"
+".doom.d/themes" = "~/.doom.d/themes"
+".doom.d/snippets" = "~/.doom.d/snippets"
