@@ -27,25 +27,21 @@
   (set-fontset-font t 'unicode "MesloLGS NF" nil 'prepend))
 
 (defun +claude/disable-emoji-fonts ()
-  "Force MesloLGS NF for symbols by clearing emoji fonts first."
-  
-  ;; CLEAR these ranges first (removes Apple Color Emoji)
-  (set-fontset-font t '(#x2300 . #x23FF) nil)  ;; Clear first
-  (set-fontset-font t '(#x2500 . #x257F) nil)
-  (set-fontset-font t '(#x2580 . #x259F) nil)
-  (set-fontset-font t '(#x25A0 . #x25FF) nil)
-  (set-fontset-font t '(#x2600 . #x26FF) nil)
-  (set-fontset-font t '(#x2700 . #x27BF) nil)
-  (set-fontset-font t '(#x2190 . #x21FF) nil)
-  
-  ;; THEN set MesloLGS NF (now it's the only option)
-  (set-fontset-font t '(#x2300 . #x23FF) (font-spec :family "MesloLGS NF"))
-  (set-fontset-font t '(#x2500 . #x257F) (font-spec :family "MesloLGS NF"))
-  (set-fontset-font t '(#x2580 . #x259F) (font-spec :family "MesloLGS NF"))
-  (set-fontset-font t '(#x25A0 . #x25FF) (font-spec :family "MesloLGS NF"))
-  (set-fontset-font t '(#x2600 . #x26FF) (font-spec :family "MesloLGS NF"))
-  (set-fontset-font t '(#x2700 . #x27BF) (font-spec :family "MesloLGS NF"))
-  (set-fontset-font t '(#x2190 . #x21FF) (font-spec :family "MesloLGS NF")))
+  "Force MesloLGS NF for Claude Code symbols only.
+Only override ranges used by Claude Code UI (⏺ ● ◆ etc.), leave actual emojis alone."
+  ;; Only override ranges Claude Code uses:
+  ;; - #x2300-#x23FF: Miscellaneous Technical (includes ⏺ U+23FA)
+  ;; - #x2500-#x257F: Box Drawing
+  ;; - #x2580-#x259F: Block Elements
+  ;; - #x25A0-#x25FF: Geometric Shapes (●, ◆, etc.)
+  (dolist (range '((#x2300 . #x23FF)   ; Misc Technical (⏺)
+                   (#x2500 . #x257F)   ; Box Drawing
+                   (#x2580 . #x259F)   ; Block Elements
+                   (#x25A0 . #x25FF))) ; Geometric Shapes
+    (set-fontset-font t range nil)
+    (set-fontset-font t range (font-spec :family "MesloLGS NF")))
+  ;; Leave #x2600-#x26FF (Misc Symbols ☀★☆) and #x2700-#x27BF (Dingbats ✓✗✨)
+  ;; as emojis for better visual appearance)
 
 (after! doom-themes
   (setq doom-themes-enable-bold t
