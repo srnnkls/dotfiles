@@ -783,6 +783,15 @@ Returns the eat buffer."
 
   (add-hook 'vterm-mode-hook #'+vterm/setup-fonts)
 
+  ;; Hide stray LF characters that appear as blue underscores in Claude Code
+  (defun +vterm/hide-control-chars ()
+    "Hide control characters that vterm renders visibly."
+    (let ((table (make-display-table)))
+      (aset table ?\n [])  ; Hide LF
+      (setq-local buffer-display-table table)))
+
+  (add-hook 'vterm-mode-hook #'+vterm/hide-control-chars)
+
   (map! :map vterm-mode-map
         :i "C-SPC" #'vterm--self-insert
         :i "C-h" #'vterm-send-backspace))
