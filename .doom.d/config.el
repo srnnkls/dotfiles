@@ -782,6 +782,8 @@ Returns the eat buffer."
 
 ;; vterm
 (after! vterm
+  ;; Use MesloLGS NF to properly render Claude Code symbols (⏺ etc.)
+  (setq vterm-font "MesloLGS NF-11")
   (map! :map vterm-mode-map
         :i "C-SPC" #'vterm--self-insert
         :i "C-h" #'vterm-send-backspace)
