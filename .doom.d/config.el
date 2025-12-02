@@ -1869,13 +1869,14 @@ ORIG-FUN is the original function, ARGS are its arguments."
 ;;   - Title: "calendar.google.com"
 ;;   - Field "client-id": your OAuth client ID
 ;;   - Field "client-secret": your OAuth client secret
-(setq org-gcal-client-id (auth-source-pick-first-password
-                          :host "calendar.google.com"
-                          :user "client-id")
-      org-gcal-client-secret (auth-source-pick-first-password
-                              :host "calendar.google.com"
-                              :user "client-secret")
-      org-gcal-fetch-file-alist '(("31724172+srnnkls@users.noreply.github.com" . "~/schedule.org")))
+(after! org-gcal
+  (setq org-gcal-client-id (auth-source-pick-first-password
+                            :host "calendar.google.com"
+                            :user "client-id")
+        org-gcal-client-secret (auth-source-pick-first-password
+                                :host "calendar.google.com"
+                                :user "client-secret")
+        org-gcal-fetch-file-alist '(("31724172+srnnkls@users.noreply.github.com" . "~/schedule.org"))))
 
 (after! org-roam
   (setq org-roam-dailies-capture-templates
