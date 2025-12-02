@@ -23,38 +23,9 @@
 (after! shr
   (set-face-attribute 'shr-text nil :inherit 'default))
 
-(defun set-unicode-meslo (&rest _)
-  (set-fontset-font t 'unicode "MesloLGS NF" nil 'prepend))
-
-(defun +claude/disable-emoji-fonts ()
-  "Force MesloLGS NF for symbols to fix Claude Code display.
-Overrides symbol ranges that Apple Color Emoji hijacks."
-  (dolist (range '((#x2300 . #x23FF)   ; Misc Technical (⏺ U+23FA)
-                   (#x2500 . #x257F)   ; Box Drawing
-                   (#x2580 . #x259F)   ; Block Elements
-                   (#x25A0 . #x25FF)   ; Geometric Shapes (●, ◆)
-                   (#x2600 . #x26FF)   ; Misc Symbols
-                   (#x2700 . #x27BF)   ; Dingbats
-                   (#x2190 . #x21FF))) ; Arrows
-    (set-fontset-font t range nil)
-    (set-fontset-font t range (font-spec :family "MesloLGS NF"))))
-
 (after! doom-themes
   (setq doom-themes-enable-bold t
-        doom-themes-enable-italic t)
-  (+claude/disable-emoji-fonts)
-  (set-unicode-meslo))
-
-(advice-add 'doom/increase-font-size :after #'+claude/disable-emoji-fonts)
-(advice-add 'doom/decrease-font-size :after #'+claude/disable-emoji-fonts)
-(advice-add 'doom/increase-font-size :after #'set-unicode-meslo)
-(advice-add 'doom/decrease-font-size :after #'set-unicode-meslo)
-
-(after! eat
-  (add-hook 'eat-mode-hook #'+claude/disable-emoji-fonts))
-
-(after! vterm
-  (add-hook 'vterm-mode-hook #'+claude/disable-emoji-fonts))
+        doom-themes-enable-italic t))
 
 ;; (set-frame-font "Menlo" nil t)
 (setq frame-title-format "%b")
@@ -782,8 +753,21 @@ Returns the eat buffer."
 
 ;; vterm
 (after! vterm
-  ;; Use MesloLGS NF to properly render Claude Code symbols (⏺ etc.)
+  ;; Use MesloLGS NF for Claude Code symbols
   (setq vterm-font "MesloLGS NF-11")
+
+  ;; Add emoji support - MesloLGS NF lacks emoji glyphs
+  (defun +vterm/setup-emoji-font ()
+    "Add Apple Color Emoji as fallback for emoji ranges in vterm."
+    (dolist (range '((#x1F300 . #x1F5FF)   ; Misc Symbols and Pictographs
+                     (#x1F600 . #x1F64F)   ; Emoticons
+                     (#x1F680 . #x1F6FF)   ; Transport and Map
+                     (#x1F900 . #x1F9FF)   ; Supplemental Symbols
+                     (#x1FA00 . #x1FAFF))) ; Extended
+      (set-fontset-font t range (font-spec :family "Apple Color Emoji") nil 'prepend)))
+
+  (add-hook 'vterm-mode-hook #'+vterm/setup-emoji-font)
+
   (map! :map vterm-mode-map
         :i "C-SPC" #'vterm--self-insert
         :i "C-h" #'vterm-send-backspace)
