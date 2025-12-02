@@ -764,9 +764,14 @@ Returns the eat buffer."
   ;; Use MesloLGS NF for Claude Code symbols
   (setq vterm-font "MesloLGS NF-11")
 
-  ;; Add emoji support - MesloLGS NF lacks emoji glyphs
-  (defun +vterm/setup-emoji-font ()
-    "Add Apple Color Emoji as fallback for emoji ranges in vterm."
+  ;; Fix Claude Code symbols (●, ⏺, etc.) while keeping emojis working
+  (defun +vterm/setup-fonts ()
+    "Override symbol ranges for Claude Code, keep emojis."
+    ;; Force MesloLGS NF for Claude Code UI symbols
+    (dolist (range '((#x2300 . #x23FF)   ; Misc Technical (⏺)
+                     (#x25A0 . #x25FF))) ; Geometric Shapes (●)
+      (set-fontset-font t range (font-spec :family "MesloLGS NF") nil))
+    ;; Ensure actual emojis use Apple Color Emoji
     (dolist (range '((#x1F300 . #x1F5FF)   ; Misc Symbols and Pictographs
                      (#x1F600 . #x1F64F)   ; Emoticons
                      (#x1F680 . #x1F6FF)   ; Transport and Map
@@ -774,7 +779,7 @@ Returns the eat buffer."
                      (#x1FA00 . #x1FAFF))) ; Extended
       (set-fontset-font t range (font-spec :family "Apple Color Emoji") nil 'prepend)))
 
-  (add-hook 'vterm-mode-hook #'+vterm/setup-emoji-font)
+  (add-hook 'vterm-mode-hook #'+vterm/setup-fonts)
 
   (map! :map vterm-mode-map
         :i "C-SPC" #'vterm--self-insert
