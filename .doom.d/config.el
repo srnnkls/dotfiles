@@ -23,9 +23,17 @@
 (after! shr
   (set-face-attribute 'shr-text nil :inherit 'default))
 
+(defun set-unicode-meslo (&rest _)
+  "Add MesloLGS NF as fallback for unicode (Nerd Font symbols)."
+  (set-fontset-font t 'unicode "MesloLGS NF" nil 'prepend))
+
 (after! doom-themes
   (setq doom-themes-enable-bold t
-        doom-themes-enable-italic t))
+        doom-themes-enable-italic t)
+  (set-unicode-meslo))
+
+(advice-add 'doom/increase-font-size :after #'set-unicode-meslo)
+(advice-add 'doom/decrease-font-size :after #'set-unicode-meslo)
 
 ;; (set-frame-font "Menlo" nil t)
 (setq frame-title-format "%b")
