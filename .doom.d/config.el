@@ -27,21 +27,17 @@
   (set-fontset-font t 'unicode "MesloLGS NF" nil 'prepend))
 
 (defun +claude/disable-emoji-fonts ()
-  "Force MesloLGS NF for Claude Code symbols only.
-Only override ranges used by Claude Code UI (⏺ ● ◆ etc.), leave actual emojis alone."
-  ;; Only override ranges Claude Code uses:
-  ;; - #x2300-#x23FF: Miscellaneous Technical (includes ⏺ U+23FA)
-  ;; - #x2500-#x257F: Box Drawing
-  ;; - #x2580-#x259F: Block Elements
-  ;; - #x25A0-#x25FF: Geometric Shapes (●, ◆, etc.)
-  (dolist (range '((#x2300 . #x23FF)   ; Misc Technical (⏺)
+  "Force MesloLGS NF for symbols to fix Claude Code display.
+Overrides symbol ranges that Apple Color Emoji hijacks."
+  (dolist (range '((#x2300 . #x23FF)   ; Misc Technical (⏺ U+23FA)
                    (#x2500 . #x257F)   ; Box Drawing
                    (#x2580 . #x259F)   ; Block Elements
-                   (#x25A0 . #x25FF))) ; Geometric Shapes
+                   (#x25A0 . #x25FF)   ; Geometric Shapes (●, ◆)
+                   (#x2600 . #x26FF)   ; Misc Symbols
+                   (#x2700 . #x27BF)   ; Dingbats
+                   (#x2190 . #x21FF))) ; Arrows
     (set-fontset-font t range nil)
-    (set-fontset-font t range (font-spec :family "MesloLGS NF")))
-  ;; Leave #x2600-#x26FF (Misc Symbols ☀★☆) and #x2700-#x27BF (Dingbats ✓✗✨)
-  ;; as emojis for better visual appearance)
+    (set-fontset-font t range (font-spec :family "MesloLGS NF"))))
 
 (after! doom-themes
   (setq doom-themes-enable-bold t
