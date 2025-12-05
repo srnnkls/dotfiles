@@ -25,10 +25,10 @@ mise x ubi:SuperCuber/dotter -- dotter deploy
 
 ### Post-Deploy Hook
 
-After deployment, dotter automatically runs `.dotter/post_deploy.sh` which:
+After deployment, dotter runs `.dotter/post_deploy.sh` which trusts and installs mise tools from:
 
-1. Trusts and installs global mise tools (dotter, gh, node, rust, etc.)
-2. Trusts and installs Claude Code dependencies (uv, dignity)
+1. `~/.config/mise/config.toml` (global tools)
+2. `~/.claude/mise.toml` (Claude Code tools)
 
 ## Structure
 
