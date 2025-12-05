@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "mise x -C $HOME/.claude -- env PYTHONPYCACHEPREFIX=${XDG_CACHE_HOME:-$HOME/.cache}/pycache uv run --directory $HOME/.claude/hooks python user-prompt-submit.py"
+            "command": "mise x -C $HOME/.claude -- env PYTHONPYCACHEPREFIX=${XDG_CACHE_HOME:-$HOME/.cache}/pycache uv run --directory $HOME/.claude/hooks user-prompt-submit.py"
           }
         ]
       }
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "mise x -C $HOME/.claude -- env PYTHONPYCACHEPREFIX=${XDG_CACHE_HOME:-$HOME/.cache}/pycache uv run --directory $HOME/.claude/hooks python stop.py"
+            "command": "mise x -C $HOME/.claude -- env PYTHONPYCACHEPREFIX=${XDG_CACHE_HOME:-$HOME/.cache}/pycache uv run --directory $HOME/.claude/hooks stop.py"
           }
         ]
       }
