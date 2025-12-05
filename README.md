@@ -4,10 +4,11 @@ Personal configuration files managed with [dotter](https://github.com/SuperCuber
 
 ## Contents
 
-| Config | Description |
-|--------|-------------|
-| `.claude/` | [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) configuration |
-| `.doom.d/` | [Doom Emacs](https://github.com/doomemacs/doomemacs) configuration |
+| Config          | Description                                                                                           |
+|-----------------|-------------------------------------------------------------------------------------------------------|
+| `.claude/`      | [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) configuration |
+| `.config/mise/` | [mise](https://mise.jdx.dev/) global tool versions                                                    |
+| `.doom.d/`      | [Doom Emacs](https://github.com/doomemacs/doomemacs) configuration                                    |
 
 ## Usage
 
@@ -15,27 +16,19 @@ Personal configuration files managed with [dotter](https://github.com/SuperCuber
 
 [mise](https://mise.jdx.dev/) must be installed and available in your PATH.
 
-Install dotter:
-
-```sh
-mise use -g ubi:SuperCuber/dotter
-```
-
 ### Deploy
 
 ```sh
 cd ~/dotfiles
-dotter deploy
+mise x ubi:SuperCuber/dotter -- dotter deploy
 ```
 
 ### Post-Deploy Hook
 
 After deployment, dotter automatically runs `.dotter/post_deploy.sh` which:
 
-1. Trusts the Claude Code mise configuration
-2. Installs Claude Code dependencies (uv, dignity)
-
-This ensures tools required by Claude Code hooks and commands are available.
+1. Trusts and installs global mise tools (dotter, gh, node, rust, etc.)
+2. Trusts and installs Claude Code dependencies (uv, dignity)
 
 ## Structure
 
@@ -43,10 +36,14 @@ This ensures tools required by Claude Code hooks and commands are available.
 .
 ├── .claude/
 │   ├── settings.json
+│   ├── mise.toml      # Claude Code tool dependencies
 │   ├── agents/        # Custom subagent definitions
 │   ├── commands/      # Slash commands (plan, code, pr)
 │   ├── hooks/         # Event hooks (validation, formatting)
 │   └── skills/        # Reusable skill prompts
+├── .config/
+│   └── mise/
+│       └── config.toml  # Global tool versions
 ├── .doom.d/
 │   ├── config.el
 │   ├── init.el
@@ -56,5 +53,6 @@ This ensures tools required by Claude Code hooks and commands are available.
 │   └── themes/
 └── .dotter/
     ├── global.toml    # Shared configuration
-    └── local.toml     # Machine-specific overrides
+    ├── local.toml     # Machine-specific overrides
+    └── post_deploy.sh # Runs after dotter deploy
 ```

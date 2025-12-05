@@ -1,0 +1,31 @@
+[settings]
+experimental = true
+idiomatic_version_file_enable_tools = []
+
+[settings.status]
+show_env = true
+
+[settings.python]
+uv_venv_auto = true
+
+[settings.npm]
+bun = true
+
+[tools]
+bat = "latest"
+bun = "latest"
+"cargo:emacs-lsp-booster" = "latest"
+copier = "latest"
+gh = "latest"
+node = "latest"
+"npm:@github/copilot-language-server" = "latest"
+"npm:@google/gemini-cli" = "latest"
+"npm:@openai/codex" = "latest"
+"npm:@upstash/context7-mcp" = "latest"
+"npm:degit" = "latest"
+"npm:jsonlint" = "latest"
+"pipx:hatch" = "latest"
+"pipx:pyflakes" = "latest"
+rust = "latest"
+"ubi:SuperCuber/dotter" = "latest"
+yq = "latest"

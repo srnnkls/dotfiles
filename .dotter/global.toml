@@ -1,3 +1,6 @@
+[mise.files]
+".config/mise/config.toml" = "~/.config/mise/config.toml"
+
 [doom.files]
 ".doom.d/init.el" = "~/.doom.d/init.el"
 ".doom.d/config.el" = "~/.doom.d/config.el"
