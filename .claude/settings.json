@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "PYTHONPYCACHEPREFIX=${XDG_CACHE_HOME:-$HOME/.cache}/pycache uv run --directory $HOME/.claude/hooks python user-prompt-submit.py"
+            "command": "mise x -C $HOME/.claude -- env PYTHONPYCACHEPREFIX=${XDG_CACHE_HOME:-$HOME/.cache}/pycache uv run --directory $HOME/.claude/hooks python user-prompt-submit.py"
           }
         ]
       }
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "PYTHONPYCACHEPREFIX=${XDG_CACHE_HOME:-$HOME/.cache}/pycache uv run --directory $HOME/.claude/hooks python stop.py"
+            "command": "mise x -C $HOME/.claude -- env PYTHONPYCACHEPREFIX=${XDG_CACHE_HOME:-$HOME/.cache}/pycache uv run --directory $HOME/.claude/hooks python stop.py"
           }
         ]
       }
@@ -23,21 +23,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "dignity statusline"
+    "command": "mise x -C $HOME/.claude -- dignity statusline"
   },
-  "alwaysThinkingEnabled": true,
-  "mcpServers": {
-    "zen": {
-      "command": "bash",
-      "args": [
-        "/usr/bin/env",
-        "uvx",
-        "--from",
-        "git+https://github.com/BeehiveInnovations/zen-mcp-server.git",
-        "zen-mcp-server"
-      ],
-      "env": {
-        "DISABLED_TOOLS": "analyze,refactor,testgen,secaudit,docgen,tracer",
-        "DEFAULT_MODEL": "auto"
   "alwaysThinkingEnabled": true
 }

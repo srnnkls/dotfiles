@@ -1,0 +1,5 @@
+[tools]
+uv = "latest"
+
+[tools.pipx]
+dignity = "git+https://github.com/srnnkls/dignity"
