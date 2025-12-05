@@ -1,5 +1,270 @@
 {
     "skills": {
+        "plan-brainstorm": {
+            "enforcement": "suggest",
+            "priority": "high",
+            "prompt_triggers": {
+                "keywords": [
+                    "design",
+                    "architecture",
+                    "approach",
+                    "idea",
+                    "feature",
+                    "new feature",
+                    "how should",
+                    "best way",
+                    "options",
+                    "alternatives",
+                    "trade-offs"
+                ],
+                "intent_patterns": [
+                    "(design|architect|plan).*(feature|system|component)",
+                    "(explore|consider|think about).*(approach|option|alternative)",
+                    "(new|add|create|implement).*(feature|capability)",
+                    "how should (we|I).*implement",
+                    "what('s| is) the best (way|approach)"
+                ]
+            },
+            "file_triggers": {
+                "path_patterns": [],
+                "content_patterns": []
+            }
+        },
+        "code-debug": {
+            "enforcement": "suggest",
+            "priority": "high",
+            "prompt_triggers": {
+                "keywords": [
+                    "bug",
+                    "debug",
+                    "error",
+                    "failing",
+                    "broken",
+                    "not working",
+                    "crash",
+                    "exception",
+                    "traceback",
+                    "stack trace",
+                    "unexpected",
+                    "investigate"
+                ],
+                "intent_patterns": [
+                    "(fix|debug|investigate|find).*(bug|error|issue|problem)",
+                    "test.*(fail|broken|error)",
+                    "(why|what).*(fail|error|crash|break)",
+                    "not (working|passing|correct)",
+                    "(trace|find).*(cause|source|origin)"
+                ]
+            },
+            "file_triggers": {
+                "path_patterns": [],
+                "content_patterns": []
+            }
+        },
+        "code-review": {
+            "enforcement": "suggest",
+            "priority": "medium",
+            "prompt_triggers": {
+                "keywords": [
+                    "review",
+                    "code review",
+                    "check code",
+                    "review changes",
+                    "look over"
+                ],
+                "intent_patterns": [
+                    "review.*(code|changes|implementation)",
+                    "(check|look at|examine).*(code|changes)",
+                    "before (PR|pull request|commit)"
+                ]
+            },
+            "file_triggers": {
+                "path_patterns": [],
+                "content_patterns": []
+            }
+        },
+        "code-review-receive": {
+            "enforcement": "suggest",
+            "priority": "medium",
+            "prompt_triggers": {
+                "keywords": [
+                    "feedback",
+                    "review comments",
+                    "reviewer said",
+                    "address comments",
+                    "fix review",
+                    "review feedback"
+                ],
+                "intent_patterns": [
+                    "(address|fix|handle).*(feedback|comments|review)",
+                    "reviewer.*(said|mentioned|asked|suggested)",
+                    "(implement|apply).*(feedback|suggestion)"
+                ]
+            },
+            "file_triggers": {
+                "path_patterns": [],
+                "content_patterns": []
+            }
+        },
+        "code-test": {
+            "enforcement": "suggest",
+            "priority": "high",
+            "prompt_triggers": {
+                "keywords": [
+                    "test",
+                    "tdd",
+                    "test-driven",
+                    "write test",
+                    "add test",
+                    "unit test",
+                    "test first",
+                    "red green"
+                ],
+                "intent_patterns": [
+                    "(write|add|create).*(test|spec)",
+                    "test.*(first|driven|before)",
+                    "(implement|build).*(with test|tdd)",
+                    "red.?green.?refactor"
+                ]
+            },
+            "file_triggers": {
+                "path_patterns": [
+                    "**/test_*.py",
+                    "**/*_test.py",
+                    "**/tests/**/*.py",
+                    "**/*.test.ts",
+                    "**/*.spec.ts"
+                ],
+                "content_patterns": []
+            }
+        },
+        "code-write": {
+            "enforcement": "suggest",
+            "priority": "medium",
+            "prompt_triggers": {
+                "keywords": [
+                    "python",
+                    "write code",
+                    "implement",
+                    "coding style",
+                    "best practice",
+                    "pattern"
+                ],
+                "intent_patterns": [
+                    "(write|implement|create).*(python|code|function|class)",
+                    "(python|code).*(pattern|style|convention)"
+                ]
+            },
+            "file_triggers": {
+                "path_patterns": [
+                    "src/**/*.py"
+                ],
+                "content_patterns": []
+            }
+        },
+        "task-completion-verify": {
+            "enforcement": "suggest",
+            "priority": "high",
+            "prompt_triggers": {
+                "keywords": [
+                    "done",
+                    "complete",
+                    "finished",
+                    "ready",
+                    "verify",
+                    "check if",
+                    "tests pass",
+                    "working now"
+                ],
+                "intent_patterns": [
+                    "(is it|are we).*(done|complete|ready)",
+                    "(verify|check|confirm).*(complete|done|working|pass)",
+                    "(should be|looks).*(done|complete|fixed)"
+                ]
+            },
+            "file_triggers": {
+                "path_patterns": [],
+                "content_patterns": []
+            }
+        },
+        "git-worktree-use": {
+            "enforcement": "suggest",
+            "priority": "medium",
+            "prompt_triggers": {
+                "keywords": [
+                    "worktree",
+                    "git worktree",
+                    "isolated",
+                    "isolation",
+                    "parallel branch",
+                    "separate workspace"
+                ],
+                "intent_patterns": [
+                    "(create|setup|use).*(worktree|isolated|workspace)",
+                    "(work|develop).*(parallel|isolation|separate)",
+                    "git worktree"
+                ]
+            },
+            "file_triggers": {
+                "path_patterns": [
+                    "**/.worktrees/**/*",
+                    "**/worktrees/**/*"
+                ],
+                "content_patterns": []
+            }
+        },
+        "pr-review": {
+            "enforcement": "suggest",
+            "priority": "high",
+            "prompt_triggers": {
+                "keywords": [
+                    "pr",
+                    "pull request",
+                    "github pr",
+                    "review pr",
+                    "gh pr"
+                ],
+                "intent_patterns": [
+                    "review.*(pr|pull request|#\\d+)",
+                    "(pr|pull request).*(review|comment|feedback)",
+                    "gh pr"
+                ]
+            },
+            "file_triggers": {
+                "path_patterns": [
+                    "**/reviews/*.yaml"
+                ],
+                "content_patterns": []
+            }
+        },
+        "task-dispatch": {
+            "enforcement": "suggest",
+            "priority": "medium",
+            "prompt_triggers": {
+                "keywords": [
+                    "execute plan",
+                    "implement plan",
+                    "run tasks",
+                    "dispatch",
+                    "subagent",
+                    "parallel tasks"
+                ],
+                "intent_patterns": [
+                    "(execute|implement|run).*(plan|tasks)",
+                    "(dispatch|spawn).*(subagent|task|agent)",
+                    "start (implementation|execution)"
+                ]
+            },
+            "file_triggers": {
+                "path_patterns": [
+                    "**/plans/**/*.md",
+                    "**/tasks.md"
+                ],
+                "content_patterns": [
+                    "- \\[ \\].*Task \\d+"
+                ]
+            }
+        },
         "skill-create": {
             "enforcement": "suggest",
             "priority": "medium",
@@ -28,7 +293,7 @@
                 "content_patterns": []
             }
         },
-        "manage-dotfiles": {
+        "dotfiles-manage": {
             "enforcement": "suggest",
             "priority": "medium",
             "prompt_triggers": {
