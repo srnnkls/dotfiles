@@ -13,6 +13,8 @@ Personal configuration files managed with [dotter](https://github.com/SuperCuber
 
 ### Prerequisites
 
+[mise](https://mise.jdx.dev/) must be installed and available in your PATH.
+
 Install dotter:
 
 ```sh
@@ -25,6 +27,15 @@ mise use -g ubi:SuperCuber/dotter
 cd ~/dotfiles
 dotter deploy
 ```
+
+### Post-Deploy Hook
+
+After deployment, dotter automatically runs `.dotter/post_deploy.sh` which:
+
+1. Trusts the Claude Code mise configuration
+2. Installs Claude Code dependencies (uv, dignity)
+
+This ensures tools required by Claude Code hooks and commands are available.
 
 ## Structure
 
