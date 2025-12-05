@@ -25,16 +25,25 @@ Create a skill when:
 
 ### Step 1: Determine Skill Name and Description
 
-**Name format:** `kebab-case`, descriptive (e.g., `plan-create`, `issue-draft`)
+**Name pattern:** `<namespace>[-<subnamespace>]-<action>`
+
+| Component | Description | Examples |
+|-----------|-------------|----------|
+| `namespace` | Domain/category | `code`, `plan`, `git`, `task`, `pr` |
+| `subnamespace` | Optional refinement | `review`, `worktree`, `completion` |
+| `action` | Verb describing what it does | `create`, `update`, `verify`, `debug` |
+
+**Examples:**
+- `code-debug` (namespace-action)
+- `code-review-receive` (namespace-subnamespace-action)
+- `git-worktree-use` (namespace-subnamespace-action)
+- `task-completion-verify` (namespace-subnamespace-action)
+- `plan-issues-create` (namespace-subnamespace-action)
 
 **Description format:**
 ```
 [What it does]. Use when [context for when to use it].
 ```
-
-**Examples:**
-- "Create comprehensive planning documents (plan.md, context.md, tasks.md) for multi-step development tasks. Use when starting large tasks, after plan acceptance, or for complex features requiring structured tracking."
-- "Generate GitHub issue drafts from plan or spec directories. Use when converting plans to GitHub issues or setting up issue tracking for features."
 
 **DO NOT include trigger strings in description** - those belong in skill-rules.json if needed.
 
@@ -159,6 +168,7 @@ See these skills for patterns:
 
 ## Success Criteria
 
+- Name follows `<namespace>[-<subnamespace>]-<action>` pattern
 - Directory created with templates/ and reference/
 - SKILL.md under 300 lines
 - Clear description (what + when)

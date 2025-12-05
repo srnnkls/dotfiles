@@ -1,5 +1,5 @@
 ---
-name: completion-verify
+name: task-completion-verify
 description: Evidence-based completion claims. Use before claiming work is complete, fixed, or passing - requires running verification commands and confirming output before any success claims.
 ---
 

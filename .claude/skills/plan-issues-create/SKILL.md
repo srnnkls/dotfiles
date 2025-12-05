@@ -1,5 +1,5 @@
 ---
-name: plan-issues
+name: plan-issues-create
 description: Generate GitHub issue drafts from plan or spec directories, creating initiative/feature/task markdown files with gh CLI commands. Use when converting plans to GitHub issues or setting up issue tracking for features.
 ---
 

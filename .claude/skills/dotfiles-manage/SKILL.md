@@ -1,5 +1,5 @@
 ---
-name: manage-dotfiles
+name: dotfiles-manage
 description: Manage dotfiles using dotter (symlink manager and templater). Use when deploying, adding, removing, or organizing configuration files in ~/dotfiles.
 ---
 

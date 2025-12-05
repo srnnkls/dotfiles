@@ -1,5 +1,5 @@
 ---
-name: brainstorm
+name: plan-brainstorm
 description: Socratic design refinement before coding. Use when creating or developing features - refines rough ideas into fully-formed designs through collaborative questioning and incremental validation.
 ---
 
