@@ -10,7 +10,7 @@
 ".doom.d/snippets" = "~/.doom.d/snippets"
 
 [claude.files]
-".claude/mise.toml" = "~/.claude/mise.toml"
+".claude/mise.toml" = { target = "~/.claude/mise.toml", type = "symbolic" }
 ".claude/CLAUDE.md" = "~/.claude/CLAUDE.md"
 ".claude/settings.json" = "~/.claude/settings.json"
 ".claude/commands" = "~/.claude/commands"
