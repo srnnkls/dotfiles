@@ -28,50 +28,79 @@ Help turn ideas into fully formed designs through natural collaborative dialogue
 
 ## The Process
 
-### Understanding the Idea
+### Step 1: Gather Context
 
-1. **Check Project Context First**
-   - Examine relevant files, docs, recent commits
-   - Understand existing patterns and constraints
+1. Examine relevant files, docs, recent commits
+2. Understand existing patterns and constraints
 
-2. **Ask Questions One at a Time**
-   - Prefer multiple choice when possible
-   - Only one question per message
-   - Focus on: purpose, constraints, success criteria
+### Step 2: Interactive Questioning
 
-3. **Break Complex Topics into Multiple Questions**
-   - If a topic needs more exploration, ask follow-ups
-   - Don't overwhelm with multiple questions at once
+**ALWAYS use AskUserQuestion tool** for structured dialogue:
 
-### Exploring Approaches
+**Question 1: Core Purpose**
+```
+What is the primary goal of this feature?
+- Option A: [inferred goal 1]
+- Option B: [inferred goal 2]
+- Option C: [inferred goal 3]
+```
 
-1. **Propose 2-3 Different Approaches**
-   - Each with clear trade-offs
-   - Present conversationally with reasoning
+**Question 2: Constraints**
+```
+What constraints should guide the design?
+- Performance critical
+- Must integrate with existing [X]
+- Minimal changes preferred
+- Future extensibility important
+```
 
-2. **Lead with Your Recommendation**
-   - Explain why you recommend it
-   - Be clear about alternatives and their trade-offs
+**Question 3: Success Criteria**
+```
+How will we know this is complete?
+- [specific criterion 1]
+- [specific criterion 2]
+- [specific criterion 3]
+```
 
-3. **Apply YAGNI Ruthlessly**
-   - Remove unnecessary features from all designs
-   - Question every "nice to have"
+Continue with follow-up questions as needed. **One question at a time.**
 
-### Presenting the Design
+### Step 3: Propose Approaches
 
-1. **Present in Small Sections**
-   - 200-300 words per section
-   - Ask after each: "Does this look right so far?"
+Use **AskUserQuestion** to present options:
 
-2. **Cover Key Areas**
-   - Architecture and components
-   - Data flow
-   - Error handling
-   - Testing approach
+```
+Which approach should we take?
+- Approach A: [brief description] - Trade-off: [X]
+- Approach B: [brief description] - Trade-off: [Y]
+- Approach C: [brief description] - Trade-off: [Z]
+```
 
-3. **Be Ready to Go Back**
-   - Clarify if something doesn't make sense
-   - Revise based on feedback
+Lead with your recommendation and explain why.
+
+**Apply YAGNI ruthlessly** - question every "nice to have".
+
+### Step 4: Incremental Design Presentation
+
+Present design in small sections (200-300 words each).
+
+After each section, use **AskUserQuestion**:
+```
+Does this section look right?
+- Yes, continue
+- Needs clarification on [specific point]
+- Go back and revise
+```
+
+Cover: Architecture → Data flow → Error handling → Testing approach
+
+### Step 5: Confirm and Transition
+
+```
+Ready to proceed?
+- Yes, create implementation plan
+- Need more refinement
+- Park this for now
+```
 
 ---
 
@@ -79,12 +108,12 @@ Help turn ideas into fully formed designs through natural collaborative dialogue
 
 | Principle | Why |
 |-----------|-----|
+| **AskUserQuestion always** | Structured interaction, not walls of text |
 | One question at a time | Don't overwhelm |
-| Multiple choice preferred | Easier to answer |
+| Multiple choice preferred | Easier to answer, faster iteration |
 | YAGNI ruthlessly | Remove unnecessary features |
 | Explore alternatives | Always 2-3 approaches before settling |
 | Incremental validation | Present in sections, validate each |
-| Be flexible | Go back and clarify when needed |
 
 ---
 
@@ -100,6 +129,7 @@ Help turn ideas into fully formed designs through natural collaborative dialogue
 
 ## Red Flags
 
+- **Not using AskUserQuestion** - walls of text instead of structured dialogue
 - Jumping to implementation without design
 - Asking multiple questions at once
 - Presenting huge design documents without checkpoints
