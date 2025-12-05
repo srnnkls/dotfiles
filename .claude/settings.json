@@ -1,0 +1,56 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PYTHONPYCACHEPREFIX=${XDG_CACHE_HOME:-$HOME/.cache}/pycache uv run --directory $HOME/.claude/hooks python user-prompt-submit.py"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PYTHONPYCACHEPREFIX=${XDG_CACHE_HOME:-$HOME/.cache}/pycache uv run --directory $HOME/.claude/hooks python stop.py"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/format_python.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "dignity statusline"
+  },
+  "alwaysThinkingEnabled": true,
+  "mcpServers": {
+    "zen": {
+      "command": "bash",
+      "args": [
+        "/usr/bin/env",
+        "uvx",
+        "--from",
+        "git+https://github.com/BeehiveInnovations/zen-mcp-server.git",
+        "zen-mcp-server"
+      ],
+      "env": {
+        "DISABLED_TOOLS": "analyze,refactor,testgen,secaudit,docgen,tracer",
+        "DEFAULT_MODEL": "auto"
+      }
+    }
+  }
+}

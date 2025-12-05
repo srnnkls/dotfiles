@@ -1,0 +1,98 @@
+# PR Review Artifact Template
+#
+# This template defines the structure for review artifacts.
+# Claude generates this YAML, then push-review.py pushes to GitHub.
+#
+# Usage:
+#   1. Claude generates ./reviews/{owner}-{repo}-{pr}.yaml
+#   2. User reviews/edits (optional)
+#   3. Push: uv run scripts/push-review.py reviews/owner-repo-123.yaml
+#   4. Dry-run: uv run scripts/push-review.py reviews/owner-repo-123.yaml --dry-run
+
+# Review metadata - filled from PR context and user configuration
+review:
+  pr: owner/repo#123                    # PR reference
+  commit_id: abc123def                  # HEAD commit SHA for inline comments
+  timestamp: "2025-01-01T00:00:00Z"     # ISO 8601 timestamp
+
+  # Configuration from user questions
+  scope: full                           # full | quick
+  focus:                                # Selected focus areas
+    - correctness
+    - style
+  severity_threshold: all               # blocking | high | all
+
+# Review summary - main review body with verdict
+summary:
+  verdict: request_changes              # request_changes | approve | comment
+
+  # Optional statistics
+  stats:
+    files_reviewed: 5
+    issues_found: 3
+    by_severity:
+      critical: 0
+      high: 1
+      medium: 2
+
+  # Markdown body for gh pr review --body
+  body: |
+    ## Review Summary
+
+    *Style Reference:* [Style Guide](link)
+
+    ---
+
+    ### Context: Requirements from #123
+
+    Brief description of expected patterns from related issues.
+
+    ---
+
+    ### Issues Summary
+
+    **Critical (blocking):**
+    - None
+
+    **High priority:**
+    - Issue description with file reference
+
+    **Medium priority:**
+    - Issue description
+    - Another issue
+
+    ---
+
+    ### Recommended Changes
+
+    1. Concrete recommendation with rationale
+    2. Another recommendation
+
+# Inline comments - posted via gh api
+inline_comments:
+  - path: src/module/file.py            # File path relative to repo root
+    position: 42                        # Line position in diff (NOT file line number)
+    severity: high                      # critical | high | medium
+    category: correctness               # correctness | style | performance | security
+    body: |
+      *Missing Error Handling*
+
+      This function doesn't handle the case when `input` is None.
+
+      ```suggestion
+      if input is None:
+          raise ValueError("input cannot be None")
+      ```
+
+  - path: src/module/another.py
+    position: 15
+    severity: medium
+    category: style
+    body: |
+      *Prefer Modern Union Syntax*
+
+      Use `X | None` instead of `Optional[X]` for Python 3.10+.
+
+      ```suggestion
+      def process(value: str | None) -> Result:
+      ```
