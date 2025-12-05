@@ -25,9 +25,9 @@ Orchestrate multi-perspective debates on a topic using color-coded team subagent
 ### Step 1: Initialize Debate
 
 1. Parse topic from user input
-2. Create slug from topic (e.g., "API Design" → `api-design`)
+2. Create slugs from topic and context (e.g., "API Design" → `api-design`, context max 3 words)
 3. Ensure `./debates/` directory exists
-4. Create scratchpad from template: `./debates/{slug}.md`
+4. Create scratchpad from template: `./debates/{topic}_{context}.md`
 
 ### Step 2: Configure Teams
 
@@ -36,10 +36,10 @@ Use **AskUserQuestion** to gather team configuration:
 **Question 1: Optional Teams (multiSelect: true)**
 ```
 Which additional teams should participate beyond Red and Blue?
+- None: Just Red and Blue
 - Green Team: Pragmatic/implementation focus
 - Yellow Team: Risk/safety analysis
 - Purple Team: Synthesis/integration bridge
-- None: Just Red and Blue
 ```
 
 **Question 2: Red Team Stance**
@@ -80,7 +80,7 @@ For deep research questions, spawn focused subagents:
   Task(subagent_type="general-purpose", prompt="Research {specific question}...")
 
 ## Writing Phase
-1. Read ./debates/{slug}.md
+1. Read ./debates/{topic}_{context}.md
 2. Edit your section: ### [{COLOR}]
 3. Structure: Position → Evidence → Implications
 4. Cite sources (files, URLs) for claims
@@ -149,7 +149,7 @@ Update scratchpad status to "Completed".
 
 ## Success Criteria
 
-- Scratchpad created at `./debates/{slug}.md`
+- Scratchpad created at `./debates/{topic}_{context}.md`
 - All active teams contributed arguments
 - Moderator interventions documented transparently
 - User controlled round progression

@@ -4,6 +4,35 @@ Extended guidance for moderating multi-team debates.
 
 ---
 
+## Scratchpad Template Structure
+
+```
+# Debate: {TOPIC}
+{CONTEXT}
+Status / Created
+
+## Team Positions
+  ### Red/Blue/Green/Yellow/Purple Team + Stance
+
+## Round 1: Opening Arguments
+  ### [RED] / [BLUE] / [GREEN] / [YELLOW] / [PURPLE]
+
+## Round 2: Rebuttals
+  ### [RED] / [BLUE] / [GREEN] / [YELLOW] / [PURPLE]
+
+## Round 3: Synthesis
+  ### [PURPLE]
+
+## Moderator Notes
+
+## Conclusion
+  ### Summary / Agreements / Disagreements / Recommendations
+```
+
+Full template: [templates/debate-scratchpad.md](templates/debate-scratchpad.md)
+
+---
+
 ## Team Perspective Definitions
 
 ### Red Team (Required)
