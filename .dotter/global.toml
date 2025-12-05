@@ -1,4 +1,3 @@
-# Doom Emacs configuration
 [doom.files]
 ".doom.d/init.el" = "~/.doom.d/init.el"
 ".doom.d/config.el" = "~/.doom.d/config.el"
@@ -7,7 +6,6 @@
 ".doom.d/themes" = "~/.doom.d/themes"
 ".doom.d/snippets" = "~/.doom.d/snippets"
 
-# Claude Code configuration
 [claude.files]
 ".claude/settings.json" = "~/.claude/settings.json"
 ".claude/commands" = "~/.claude/commands"
