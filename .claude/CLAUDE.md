@@ -1,42 +1,4 @@
-# Global Development Guide
-
-## Type-Driven Compositional Programming
-
-*Philosophy*: Domain-first modeling is the baseline, not over-engineering. Even small scripts benefit from explicit types over untyped containers. The overhead is minimal; the benefits (type safety, refactorability) compound over time.
-
-*DDD Through Types*: Apply Domain-Driven Design pragmatically:
-- *Value Objects*: Immutable data structures with validation
-- *Ubiquitous Language*: Named types create shared vocabulary
-- *Bounded Contexts*: Feature-based modules
-- *Rich Domain Models*: Behavior on types + composed functions
-- *Invariants*: Parse-don't-validate with type constraints
-
-Start with types (your domain vocabulary), grow behavior as needed. Types ARE the design.
-
-## Workflow
-
-1. *Before making changes*: Run type checker to ensure clean starting state
-2. *While coding*: Fix type errors incrementally, don't accumulate them
-3. *After changes*:
-   - Format code
-   - Type check
-   - Run relevant tests (prefer single tests over full suite for speed)
-4. *Before committing*: Ensure type checker passes with no errors
-5. *Commits*: Write clear commit messages following the existing style
-6. *Pull requests*: Only when explicitly requested
-
-## Core Architectural Rules (MUST FOLLOW)
-
-1. **No behavioral inheritance** - Only use inheritance for exceptions/errors. Use composition and interfaces/protocols.
-2. **Parse-don't-validate** - Validate at system boundaries, use validated types internally.
-3. **Type-driven development** - Make illegal states unrepresentable. Use discriminated unions.
-4. **Composition-first architecture** - Interfaces for contracts (default), abstract base only when runtime enforcement needed.
-5. **Pattern matching for control flow** - Use pattern matching for structural inspection where available.
-6. **Immutable by default** - Immutable data structures for value objects. Encapsulate mutation explicitly.
-7. **Radical explicitness** - No hidden behavior. Dependencies visible at call site.
-8. **Trustful delegation** - Validate YOUR invariants, not theirs. Don't duplicate validation across boundaries.
-9. **Exceptions by default** - Result/Either types only for: (a) async task coordination, (b) batching validation errors.
-10. **Pragmatic separation** - Keep simple logic on types. Extract when complex, shared, or pulls in dependencies.
+# General
 
 ## Avoid Focus Leakage
 
@@ -51,6 +13,37 @@ This is especially important for AI assistants: we have a natural tendency to na
 - Plans that include your uncertainties rather than clear decisions
 
 When creating any artifact, ask: "Is this about the thing itself, or about my process of creating it?"
+
+# Workflow
+
+## The Cycle: Design → Plan → Delegate → Review → Repeat
+
+1. **Design** (`plan-brainstorm` skill) - Interactive Socratic refinement through questioning and incremental validation
+2. **Plan** (`plan-create` skill) - Create plan.md, context.md, tasks.md in `./plans/current/[task-name]/`
+3. **Delegate** (`task-dispatch` skill) - Fresh subagent per task with quality gates between tasks
+4. **Review** (`code-review` skill) - Review completed work before continuing
+5. **Repeat** - Update plan (`plan-update`), continue cycle, archive when done (`plan-archive`)
+
+## Task Execution
+
+Subagent roles in `task-dispatch`:
+- **Implementer** - Writes code following TDD (red-green-refactor)
+- **Tester** - Verifies completeness
+- **Reviewer** - Provides actionable feedback
+
+Each task gets a fresh subagent to prevent context pollution.
+
+## Test-Driven Development
+
+Use `code-test` skill for TDD workflow:
+- **RED**: Write failing test first
+- **GREEN**: Minimal code to pass
+- **REFACTOR**: Clean up while green
+
+## Code Quality
+
+- `code-write` skill - Language-specific patterns and guidelines
+- `code-debug` skill - Root cause tracing before fixing
 
 ## Comments & Documentation
 
@@ -67,18 +60,3 @@ When creating any artifact, ask: "Is this about the thing itself, or about my pr
 - Structuring sections (`# ====`) - split into modules instead
 
 When you feel the urge to add a comment, ask yourself: "Can I make this code so clear through naming that the comment becomes unnecessary?"
-
-## Project Structure
-
-- *Feature-based organization*: Group by feature/domain, not by technical layer
-- *Module cohesion*: Keep related types + functions together (split at ~500 lines)
-- *Public APIs*: Explicit exports in module entry points
-
-## Common Mistakes to Avoid
-
-- Using inheritance for code reuse (use composition)
-- Classes as namespaces (use modules - most languages have a namespace mechanism)
-- Polluting domain with mixins (extract to adapter/renderer classes)
-- Missing timeouts on async I/O
-- Comments that restate code or compensate for bad names
-- Section divider comments (`# ====`, `// ----`) instead of splitting into modules
