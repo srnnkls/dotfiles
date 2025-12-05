@@ -19,17 +19,6 @@
           }
         ]
       }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/format_python.sh"
-          }
-        ]
-      }
     ]
   },
   "statusLine": {
@@ -50,7 +39,5 @@
       "env": {
         "DISABLED_TOOLS": "analyze,refactor,testgen,secaudit,docgen,tracer",
         "DEFAULT_MODEL": "auto"
-      }
-    }
-  }
+  "alwaysThinkingEnabled": true
 }
