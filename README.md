@@ -7,10 +7,7 @@ Personal configuration files managed with [dotter](https://github.com/SuperCuber
 | Config | Description |
 |--------|-------------|
 | `.claude/` | [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) configuration |
-| `.config/karabiner/` | [Karabiner-Elements](https://karabiner-elements.pqrs.org/) keyboard customization |
-| `.config/iterm2/` | iTerm2 settings |
 | `.doom.d/` | [Doom Emacs](https://github.com/doomemacs/doomemacs) configuration |
-| `.zshrc` | Zsh shell configuration |
 
 ## Usage
 
@@ -39,9 +36,6 @@ dotter deploy
 │   ├── commands/      # Slash commands (plan, code, pr)
 │   ├── hooks/         # Event hooks (validation, formatting)
 │   └── skills/        # Reusable skill prompts
-├── .config/
-│   ├── iterm2/
-│   └── karabiner/
 ├── .doom.d/
 │   ├── config.el
 │   ├── init.el
@@ -49,8 +43,7 @@ dotter deploy
 │   ├── custom.el
 │   ├── snippets/
 │   └── themes/
-├── .dotter/
-│   ├── global.toml    # Shared configuration
-│   └── local.toml     # Machine-specific overrides
-└── .zshrc
+└── .dotter/
+    ├── global.toml    # Shared configuration
+    └── local.toml     # Machine-specific overrides
 ```
