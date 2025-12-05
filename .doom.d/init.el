@@ -27,7 +27,7 @@
        :completion
        ;; (company +childframe)       ; the ultimate code completion backend
        (corfu
-        +icors)
+        +icons)
        ;;helm              ; the *other* search engine for love and life
        ;;ido               ; the other *other* search engine...
        (

@@ -1,6 +1,10 @@
                                         ; -*- no-byte-compile: t; -*-
 ;;; ~/.doom.d/packages.el
 
+;; cond-let is required by transient but only available in Emacs 31+
+;; This provides a backport for Emacs 30
+(package! cond-let)
+
 (package! academic-phrases :recipe (:host github :repo "nashamri/academic-phrases"))
 (package! company-quickhelp :recipe (:host github :repo "expez/company-quickhelp"))
 (package! dap-mode :recipe (:host github :repo "emacs-lsp/dap-mode"))
@@ -88,11 +92,6 @@
 
 (package! minuet
   :recipe (:host github :repo "milanglacier/minuet-ai.el"))
-
-(package! opencode
-  :recipe (:host github :repo "colobas/opencode.el"))
-
-(package! aidermacs :recipe (:host github :repo "MatthewZMD/aidermacs" :files ("*.el")))
 
 (package! simple-httpd
   :recipe (:host github :repo "skeeto/emacs-web-server"

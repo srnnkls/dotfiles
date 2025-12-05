@@ -783,15 +783,6 @@ Returns the eat buffer."
 
   (add-hook 'vterm-mode-hook #'+vterm/setup-fonts)
 
-  ;; Hide stray LF characters that appear as blue underscores in Claude Code
-  (defun +vterm/hide-control-chars ()
-    "Hide control characters that vterm renders visibly."
-    (let ((table (make-display-table)))
-      (aset table ?\n [])  ; Hide LF
-      (setq-local buffer-display-table table)))
-
-  (add-hook 'vterm-mode-hook #'+vterm/hide-control-chars)
-
   (map! :map vterm-mode-map
         :i "C-SPC" #'vterm--self-insert
         :i "C-h" #'vterm-send-backspace))
@@ -1107,7 +1098,7 @@ Returns nil or an empty string if no details found or input is invalid."
            (if cutoff-date cutoff-date ""))))))
 
   (after! marginalia
-    (add-to-list 'marginalia-annotator-registry
+    (add-to-list 'marginalia-annotators
                  '(gptel-model +gptel--marginalia-annotate-model)))
 
   (defun +gptel--marginalia-annotate-model (cand)
@@ -1281,10 +1272,10 @@ Returns a list of unique prompt strings, most recent first."
       ;; Return in reverse order (most recent first) and limit
       (seq-take (nreverse history-entries) +claude-code-prompt-history-max))))
 
-(defun +claude-code/send-prompt-with-history ()
+(defun +claude-code/send-with-history ()
   "Send a prompt to Claude Code with history via consult.
-Shows recent prompts from Claude's actual history file, filtered by current project
-if `+claude-code-filter-by-project' is non-nil."
+Shows recent prompts from Claude's actual history file, filtered by current
+project if `+claude-code-filter-by-project' is non-nil."
   (interactive)
   (let* ((current-project (when +claude-code-filter-by-project
                             default-directory))
@@ -1300,13 +1291,13 @@ if `+claude-code-filter-by-project' is non-nil."
                   :require-match nil
                   :category 'claude-prompt)))
     (when (and prompt (not (string-empty-p prompt)))
-      (claude-code-ide-send-prompt prompt))))
+      (claude-code-ide-send prompt))))
 
-(defun +claude-code/send-prompt-with-history-all-projects ()
+(defun +claude-code/send-with-history-all-projects ()
   "Send a prompt to Claude Code showing history from all projects."
   (interactive)
   (let ((+claude-code-filter-by-project nil))
-    (+claude-code/send-prompt-with-history)))
+    (+claude-code/send-with-history)))
 
 
 (after! git-commit
@@ -1321,12 +1312,6 @@ if `+claude-code-filter-by-project' is non-nil."
   (setq minuet-provider 'openai-fim-compatible)
   (add-hook! 'minuet-active-mode-hook #'evil-normalize-keymaps))
 
-;; opencode
-(use-package! opencode
-  :after gptel
-  :config
-  (opencode-setup))
-
 ;; claude-code-ide
 (use-package! claude-code-ide
   :commands (claude-code-ide-menu)
@@ -1338,14 +1323,12 @@ if `+claude-code-filter-by-project' is non-nil."
         claude-code-ide-focus-on-open t
         claude-code-ide-vterm-anti-flicker t
         claude-code-ide-vterm-render-delay 0.005)
-  ;; Set up global keybindings before package loads
   (map! :leader
-        (:prefix "o"
+        (:prefix ("o" . "open")
          :desc "Claude code menu" "c" #'claude-code-ide-menu))
   (map! :g "s-c" #'+claude-code/toggle
-        :g "s-M-c" #'+claude-code/send-prompt-with-history)
+        :g "s-M-c" #'+claude-code/send-with-history)
   :config
-  ;; Mode-specific keybindings after package loads
   (map! :map vterm-mode-map
         :n "p" #'vterm-yank
         :n "u" #'+claude-code/undo
@@ -1872,19 +1855,23 @@ ORIG-FUN is the original function, ARGS are its arguments."
 
 ;; (add-hook! 'org-mode-hook #'org-persistent-overlays)
 
-;; org-gcal credentials - stored in 1Password
-;; Create a 1Password item with:
-;;   - Title: "calendar.google.com"
-;;   - Field "client-id": your OAuth client ID
-;;   - Field "client-secret": your OAuth client secret
+;; org-gcal credentials - lazy + cached from 1Password
+(defvar +org-gcal--credentials-loaded nil)
+
+(defun +org-gcal/load-credentials ()
+  "Load org-gcal credentials from 1Password (once)."
+  (unless +org-gcal--credentials-loaded
+    (setq org-gcal-client-id (auth-source-pick-first-password
+                              :host "calendar.google.com" :user "client-id")
+          org-gcal-client-secret (auth-source-pick-first-password
+                                  :host "calendar.google.com" :user "client-secret")
+          +org-gcal--credentials-loaded t)))
+
 (after! org-gcal
-  (setq org-gcal-client-id (auth-source-pick-first-password
-                            :host "calendar.google.com"
-                            :user "client-id")
-        org-gcal-client-secret (auth-source-pick-first-password
-                                :host "calendar.google.com"
-                                :user "client-secret")
-        org-gcal-fetch-file-alist '(("31724172+srnnkls@users.noreply.github.com" . "~/schedule.org"))))
+  (setq org-gcal-fetch-file-alist '(("31724172+srnnkls@users.noreply.github.com" . "~/schedule.org")))
+  ;; Load credentials lazily before first sync
+  (advice-add 'org-gcal-sync :before #'+org-gcal/load-credentials)
+  (advice-add 'org-gcal-fetch :before #'+org-gcal/load-credentials))
 
 (after! org-roam
   (setq org-roam-dailies-capture-templates
