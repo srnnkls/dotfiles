@@ -1,0 +1,149 @@
+---
+name: plan-validate
+description: Validation loop for planning. Clarifies requirements through structured questioning before document creation.
+---
+
+# Plan Validate Skill
+
+Validate requirements through structured clarification. Produces validation data for plan-create.
+
+> **Reference:** See [reference/issue-types.md](reference/issue-types.md) for type definitions and [reference/question-taxonomy.md](reference/question-taxonomy.md) for question templates.
+
+---
+
+## When to Use
+
+**Use for:**
+- New features before implementation
+- Unclear requirements needing refinement
+- Complex changes needing design exploration
+- When multiple approaches seem viable
+
+**Don't use for:**
+- Clear mechanical tasks (use `plan-create --fast`)
+- Simple bug fixes
+- Well-specified changes
+
+---
+
+## Workflow
+
+### Step 1: Issue Type Selection
+
+**FIRST QUESTION (Always)** - Use AskUserQuestion:
+
+```
+Header: Work type
+Question: What type of work is this?
+multiSelect: false
+Options:
+- Initiative: Strategic coordination (months) - Multiple features toward business goal
+- Feature: User-facing capability (weeks) - Deliverable value, multiple tasks
+- Task: Implementation item (days) - Single concrete deliverable
+- Exploratory: Not sure yet - Gather context first, then classify
+```
+
+This selection determines:
+- **Question limit:** Tasks get 3, Features/Initiatives get 5
+- **Taxonomy areas:** Tasks get minimal (3), Features/Initiatives get full (7)
+
+**If Exploratory:** Gather context, ask 3 questions to understand scope, present classification recommendation, restart with correct type.
+
+### Step 2: Gather Context
+
+1. Examine relevant files, docs, recent commits
+2. Understand existing patterns and constraints
+3. Initialize taxonomy tracking based on issue type
+
+**Taxonomy by type:**
+
+| Type | Areas to Cover |
+|------|----------------|
+| Initiative | Scope, Behavior, Data Model, Constraints, Edge Cases, Integration, Terminology |
+| Feature | Scope, Behavior, Data Model, Constraints, Edge Cases, Integration, Terminology |
+| Task | Scope, Behavior, Integration |
+
+### Step 3: Validation Loop
+
+Ask clarifying questions using multiSelect, one at a time, up to the limit.
+
+**Process:**
+1. Identify uncovered taxonomy areas
+2. Prioritize by (Impact × Uncertainty)
+3. Generate multiSelect question (2-4 options)
+4. Receive answer
+5. Update taxonomy coverage
+6. Repeat until limit reached or all Primary areas covered
+
+**Question format:**
+
+```
+Header: [Area, max 12 chars]
+Question: [Clear question ending with ?]
+multiSelect: false
+Options:
+- Option A: [choice] - [implication]
+- Option B: [choice] - [implication]
+- Option C: [choice] - [implication]
+- None: [default/skip]
+```
+
+**Limits:**
+- Tasks: 3 questions max
+- Features/Initiatives: 5 questions max
+
+### Step 4: Propose Approaches
+
+Use AskUserQuestion to present options:
+
+```
+Header: Approach
+Question: Which approach should we take?
+multiSelect: false
+Options:
+- Approach A: [brief] - Trade-off: [X]
+- Approach B: [brief] - Trade-off: [Y] (Recommended)
+- Approach C: [brief] - Trade-off: [Z]
+```
+
+Lead with your recommendation. Apply YAGNI ruthlessly.
+
+### Step 5: Generate Validation Data
+
+Compile validation data for plan-create:
+
+- **Issue type:** Selected in Step 1
+- **Questions used:** N / limit
+- **Taxonomy coverage:** Status per area (Covered / Gap / N/A)
+- **Clarification log:** Question → Answer → Integration point
+- **Approach selected:** From Step 4
+
+This data passes to plan-create for validation-checklist.md.
+
+---
+
+## Key Principles
+
+| Principle | Why |
+|-----------|-----|
+| **Issue type first** | Branches workflow, sets question limit |
+| **MultiSelect always** | Structured options, faster iteration |
+| **Question limits** | Forces prioritization |
+| **Taxonomy tracking** | Ensures coverage of important areas |
+| **YAGNI ruthlessly** | Remove unnecessary features |
+
+---
+
+## Output
+
+This skill produces **validation data**, not documents. The data flows to `plan-create` which generates:
+- plan.md, context.md, tasks.md, validation-checklist.md
+
+---
+
+## Integration
+
+**Invoked by:** `/plan.create` command (default behavior)
+**Skipped by:** `/plan.create --fast`
+
+**Standalone use:** Can be invoked directly via `plan-validate` skill for validation without document creation.

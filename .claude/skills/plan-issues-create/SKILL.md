@@ -35,17 +35,42 @@ Parse path from command argument and verify:
 
 Validate directory exists and contains appropriate files.
 
-### Step 2: Detect Source Type
+### Step 2: Detect Source Type and Issue Type
 
 **Plan indicators:**
 - Has `{name}-plan.md`
 - Has `{name}-tasks.md`
 - Has `{name}-context.md`
+- Has `{name}-validation-checklist.md` (optional, from brainstorm)
 
 **Spec indicators:**
 - Has `spec.md`
 - Has `plan.md`
 - Has `tasks.md`
+
+**Issue type detection:**
+
+1. Read plan.md frontmatter for `issue_type` field:
+   ```yaml
+   ---
+   issue_type: [Initiative|Feature|Task]
+   created: [Date]
+   status: Active
+   ---
+   ```
+
+2. If `issue_type` present in frontmatter:
+   - Skip type selection question
+   - Use frontmatter value directly for template selection
+
+3. If `issue_type` absent:
+   - Fall back to current detection logic (plan overview analysis)
+   - Consider asking user to classify
+
+**Template selection based on issue_type:**
+- `Initiative` → `templates/initiative.md`
+- `Feature` → `templates/feature.md`
+- `Task` → `templates/task.md`
 
 Read appropriate files based on detected type.
 

@@ -16,13 +16,32 @@ When creating any artifact, ask: "Is this about the thing itself, or about my pr
 
 # Workflow
 
-## The Cycle: Design → Plan → Delegate → Review → Repeat
+## The Cycle: Plan → Delegate → Review → Repeat
 
-1. **Design** (`plan-brainstorm` skill) - Interactive Socratic refinement through questioning and incremental validation
-2. **Plan** (`plan-create` skill) - Create plan.md, context.md, tasks.md in `./plans/current/[task-name]/`
-3. **Delegate** (`task-dispatch` skill) - Fresh subagent per task with quality gates between tasks
-4. **Review** (`code-review` skill) - Review completed work before continuing
-5. **Repeat** - Update plan (`plan-update`), continue cycle, archive when done (`plan-archive`)
+1. **Plan** (`plan-validate` → `plan-create`) - Validate requirements, create tracking documents
+2. **Delegate** (`task-dispatch` skill) - Fresh subagent per task with quality gates
+3. **Review** (`code-review` skill) - Review completed work before continuing
+4. **Repeat** - Update plan (`plan-update`), continue cycle, archive when done (`plan-archive`)
+
+## Planning Pipeline
+
+```
+/plan.create [name]           # validate → create (default)
+/plan.create [name] --fast    # create only (skip validation)
+```
+
+**Issue type selection (first question):**
+- Initiative (months) → 5 questions, full taxonomy
+- Feature (weeks) → 5 questions, full taxonomy
+- Task (days) → 3 questions, minimal taxonomy
+- Exploratory → classify first, then restart
+
+**Validation loop:** Prioritized clarifications using multiSelect, tracked by taxonomy (Scope, Behavior, Data Model, Constraints, Edge Cases, Integration, Terminology).
+
+**Output:** 4 documents with `issue_type` in plan.md frontmatter:
+- plan.md, context.md, tasks.md, validation-checklist.md
+
+**Fast mode (`--fast`):** Skip validation loop for well-understood work.
 
 ## Task Execution
 
