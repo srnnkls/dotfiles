@@ -309,7 +309,7 @@ internal/github/
 
 ---
 
-## Related Files
+## Related Rules
 
 - **composition.md**: When to use packages vs structs
 - **quality.md**: When to split files (section dividers = split signal)

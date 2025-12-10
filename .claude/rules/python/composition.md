@@ -182,16 +182,11 @@ def format_message_detailed(message: Message) -> str:
 
 ---
 
-## Related Skills
+## Related Rules
 
-- **python-domain-types**: When to add methods to value objects
-- **python-modules**: Organizing functions into cohesive modules
-- **python-quality**: When simple logic belongs on class vs extracted
-
-## Supporting Documentation
-
-- `patterns.md`: Protocols, decorators, generics, context managers
-- `state-management.md`: When to use classes, encapsulation patterns
+- **domain-types.md**: When to add methods to value objects
+- **modules.md**: Organizing functions into cohesive modules
+- **quality.md**: When simple logic belongs on class vs extracted
 
 ## References
 

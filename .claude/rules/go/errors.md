@@ -299,7 +299,7 @@ defer file.Close()  // Error ignored
 
 ---
 
-## Related Files
+## Related Rules
 
 - **quality.md**: Error message conventions
 - **composition.md**: When to create custom error types

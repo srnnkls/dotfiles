@@ -187,9 +187,6 @@ class LLMConfig:  # Unnecessary wrapper
 
 ---
 
-## Related Skills
-- **python-composition**: Classes vs modules (use modules for namespacing)
-- **python-quality**: When to split files (section dividers = time to split)
-
-## Supporting Documentation
-- `examples.md`: Package structures, public API patterns, dependency flows
+## Related Rules
+- **composition.md**: Classes vs modules (use modules for namespacing)
+- **quality.md**: When to split files (section dividers = time to split)

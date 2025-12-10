@@ -5,7 +5,7 @@ description: Language-specific coding guidelines. Use when implementing code in 
 
 # Code Implement Skill
 
-Language-specific patterns, anti-patterns, and best practices for writing code.
+Language-agnostic workflow guidance and language-specific coding patterns.
 
 ---
 
@@ -22,23 +22,54 @@ Language-specific patterns, anti-patterns, and best practices for writing code.
 
 ---
 
+## Implementation Workflow
+
+### Test-Driven Development (TDD)
+
+**Always follow RED → GREEN → REFACTOR:**
+
+1. **RED**: Write a failing test first
+   - One behavior per test
+   - Clear name describing expected behavior
+   - Run it - confirm it fails for the right reason
+
+2. **GREEN**: Write minimal code to pass
+   - Just enough to pass, nothing more
+   - No refactoring yet
+   - Run tests - confirm green
+
+3. **REFACTOR**: Clean up while green
+   - Remove duplication
+   - Improve names
+   - Extract helpers
+   - Keep tests passing
+
+**The Iron Law:** No production code without a failing test first.
+
+See `code-test` skill for detailed TDD workflow and evidence format.
+
+### General Principles
+
+- **Types first**: Model domain with types before writing logic
+- **Parse don't validate**: Accept permissive input at boundaries, parse to strict types
+- **Composition over inheritance**: Use protocols/interfaces, not base classes
+- **Immutable by default**: Frozen dataclasses, explicit mutation APIs
+- **Feature-based organization**: Group by domain, not by technical layer
+
+---
+
 ## Supported Languages
 
-Language-specific guidelines are in `resources/languages/{language}/`.
+Language-specific guidelines are path-scoped rules in `.claude/rules/{language}/`.
 
-Each language directory follows this structure:
+| Language | Rules Location | Auto-loads for |
+|----------|---------------|----------------|
+| Python | `.claude/rules/python/` | `**/*.py`, `**/pyproject.toml` |
+| Go | `.claude/rules/go/` | `**/*.go`, `**/go.mod` |
 
-```
-resources/languages/{language}/
-├── README.md              # Overview, core principles, anti-patterns checklist
-├── quality.md             # Naming, comments, documentation conventions
-├── composition.md         # Structuring behavior (classes/functions/modules)
-├── modules.md             # Package structure, organization, public APIs
-├── errors.md              # Error handling patterns and practices
-└── ...                    # Additional language-specific resources as needed
-```
-
-**Start with the language README** for quick reference and core principles, then dive into specific topic files as needed.
+Rules auto-load when working on matching file types. Each language has:
+- `README.md` - Overview, core principles, anti-patterns checklist
+- Topic files - quality, composition, modules, errors, etc.
 
 ---
 

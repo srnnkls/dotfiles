@@ -145,12 +145,7 @@ async def stream_logs(source: str) -> AsyncIterator[LogEntry]:
 
 ---
 
-## Related Skills
+## Related Rules
 
-- **python-errors**: Result types for async error coordination
-- **python-control-flow**: Generators vs lists
-
-## Supporting Documentation
-
-- `patterns.md`: TaskGroups, async context managers, async generators
-- `pitfalls.md`: Event loop blocking, exhausted generators, missing timeouts
+- **errors.md**: Result types for async error coordination
+- **control-flow.md**: Generators vs lists
