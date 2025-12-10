@@ -1,0 +1,41 @@
+#! /usr/bin/env zsh
+
+create_venv () {
+    if [[ -z $1 ]]; then
+        py_version=$(pyenv global)
+    else
+        py_version=$1
+    fi
+    if [[ -d ".venv" ]]; then
+        if [[ $py_version = $PYENV_VERSION ]]; then
+            echo "venv already exists for version: $py_version"
+            return 1
+        fi
+        switch_env $py_version
+    fi
+    echo "layout pyenv $py_version" > .envrc && direnv allow
+}
+
+switch_env () {
+    sed -i'' -e "s/\(layout pyenv \).*/\1$1/" .envrc && direnv allow
+}
+
+case $1 in
+    create)
+    create_venv $2
+    ;;
+    switch)
+    switch_env $2
+    ;;
+    versions)
+    [[ -z $2 ]] && pattern='^' || pattern=$2
+    pyenv versions | grep $pattern
+    ;;
+    list)
+    [[ -z $2 ]] && pattern='^' || pattern=$2
+    pyenv install -l | tr -d ' ' | grep $pattern
+    ;;
+    *)
+    pyenv $@
+    ;;
+esac

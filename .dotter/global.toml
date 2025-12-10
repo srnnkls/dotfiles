@@ -9,6 +9,10 @@
 ".doom.d/themes" = "~/.doom.d/themes"
 ".doom.d/snippets" = "~/.doom.d/snippets"
 
+[zsh.files]
+".zshrc" = "~/.zshrc"
+".zfunc" = "~/.zfunc"
+
 [claude.files]
 ".claude/mise.toml" = { target = "~/.claude/mise.toml", type = "symbolic" }
 ".claude/CLAUDE.md" = "~/.claude/CLAUDE.md"
