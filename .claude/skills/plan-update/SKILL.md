@@ -27,7 +27,7 @@ Synchronize plan documents with actual project state by analyzing git commits an
 
 1. **Find plan file:**
    - If path provided: use that
-   - Else: search `./plans/current/**/*-plan.md` for most recent
+   - Else: search `./plans/current/**/plan.md` for most recent
 
 2. **Parse structure:**
    - Identify task format (checkboxes, numbered lists, sections)
@@ -59,6 +59,16 @@ git diff <baseline>..HEAD --name-status
 - Files created/modified/deleted
 - Working directory changes
 - Branch/sync status
+
+### Step 2.5: Sync TodoWrite to tasks.md (if active)
+
+If TodoWrite has entries matching plan tasks:
+
+1. For each "completed" todo, ensure corresponding task in tasks.md is `- [x]`
+2. For each "in_progress" todo, optionally mark as `- [•]`
+3. Edit tasks.md to update any mismatched checkboxes
+
+This catches any completions that weren't synced immediately during task execution.
 
 ### Step 3: Map Evidence to Tasks
 
@@ -115,7 +125,7 @@ Also update structure:
 ```
 ## Plan Update Summary
 
-Plan: ./plans/current/refactor/refactor-plan.md
+Plan: ./plans/current/refactor/plan.md
 Baseline: c228fea (2025-11-06)
 
 Status:
@@ -164,9 +174,9 @@ Next actions:
 
 ### Locate Plans
 Search in priority order:
-1. `./plans/current/**/*-plan.md`
-2. `./.plan/**/*-plan.md`
-3. `./dev/active/**/*-plan.md`
+1. `./plans/current/**/plan.md`
+2. `./.plan/**/plan.md`
+3. `./dev/active/**/plan.md`
 
 ---
 
@@ -183,7 +193,7 @@ Search in priority order:
 /plan.update --context="Task 5 blocked waiting for API docs"
 
 # Specific plan
-/plan.update ./plans/current/auth/auth-plan.md --mode=full
+/plan.update ./plans/current/auth/plan.md --mode=full
 ```
 
 ---

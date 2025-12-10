@@ -24,6 +24,10 @@ Write the test first. Watch it fail. Write minimal code to pass.
 - Generated code
 - Configuration files
 
+**Workflow Integration:**
+- **Multiple independent tasks from a plan?** → Use `task-dispatch` skill (it enforces TDD per task with quality gates)
+- **Single implementation task?** → Use this skill directly for TDD workflow
+
 ---
 
 ## The Iron Law
@@ -124,6 +128,28 @@ Before marking work complete:
 - [ ] Wrote minimal code to pass each test
 - [ ] All tests pass
 - [ ] No errors or warnings in output
+
+---
+
+## TDD Evidence Format (For Subagent Verification)
+
+When implementing as a subagent, you MUST output this evidence block:
+
+```yaml
+tdd_evidence:
+  tests_written:
+    - name: "test_feature_x"
+      file: "tests/test_x.py"
+      red_output: "FAILED - [actual failure message]"
+      green_output: "PASSED - 1 passed in 0.05s"
+  implementation_files:
+    - path: "src/feature.py"
+  all_tests_pass: true
+  test_command: "pytest tests/test_x.py -v"
+  final_output: "[full test output]"
+```
+
+**This is REQUIRED for SubagentStop hook verification.**
 
 ---
 

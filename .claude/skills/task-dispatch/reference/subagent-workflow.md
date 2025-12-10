@@ -1,8 +1,19 @@
 # Subagent Workflow Details
 
+## Task Batching
+
+Before dispatching, analyze tasks.md for parallelizable batches:
+
+1. Parse all `- [ ]` lines with task IDs
+2. Identify `[P]` markers (parallelizable)
+3. Group consecutive `[P]` tasks that modify different files into batches
+4. Non-`[P]` tasks form single-task batches
+
+> **Reference:** See [parallel-detection.md](parallel-detection.md) for detection algorithm.
+
 ## Subagent Dispatch Template
 
-When dispatching a task implementation subagent:
+**For single-task batch:**
 
 ```
 Task tool (general-purpose):
@@ -23,9 +34,30 @@ Task tool (general-purpose):
     test results, files changed, any issues
 ```
 
-## Code Review Between Tasks
+**For parallel batch (multiple `[P]` tasks):**
 
-After each task, dispatch code reviewer:
+Dispatch ALL tasks in a SINGLE message with multiple Task tool calls:
+
+```
+[Single message - launch simultaneously]
+Task tool (general-purpose):
+  description: "Implement Task N1: [task name]"
+  prompt: [same template as above]
+
+Task tool (general-purpose):
+  description: "Implement Task N2: [task name]"
+  prompt: [same template as above]
+
+Task tool (general-purpose):
+  description: "Implement Task N3: [task name]"
+  prompt: [same template as above]
+```
+
+Wait for ALL subagents to complete before proceeding to review.
+
+## Code Review Between Batches
+
+After each batch completes, dispatch code reviewer for all changes:
 
 ```
 Task tool (code-reviewer or general-purpose):
@@ -72,38 +104,48 @@ Task tool (general-purpose):
     Report: What you fixed, test results
 ```
 
-## Workflow Diagram
+## Workflow Diagram (DAG-Aware)
 
 ```
 Load Plan
     |
     v
-[For each task]
+Parse Task DAG → Build Batches
     |
-    +--> Dispatch Implementation Subagent
+    v
+[For each batch]
+    |
+    +--> Single task batch?
+    |         |
+    |    YES: Dispatch ONE implementation subagent
+    |         |
+    |    NO (parallel [P] tasks):
+    |         Dispatch ALL subagents simultaneously
+    |         (single message, multiple Task tool calls)
     |         |
     |         v
-    |    Subagent Reports
+    +--> Wait for ALL subagents in batch
     |         |
     |         v
-    +--> Review Changes
+    +--> Review ALL changes from batch
     |         |
     |         v
-    |    Issues Found? --YES--> Dispatch Fix Subagent
+    |    Issues Found? --YES--> Dispatch Fix Subagent(s)
     |         |                      |
     |         NO                     |
     |         |                      v
-    |         v               Verify Fix
-    |    Mark Complete <-----------+
+    |         v               Verify Fixes
+    |    Mark Batch Complete <-------+
     |         |
     v         v
-[Next Task or Final Review]
+[Next Batch or Final Review]
 ```
 
 ## Best Practices
 
-1. **One task at a time** - Don't dispatch parallel implementation subagents (conflicts)
-2. **Fresh context** - Each subagent starts clean, no pollution from previous work
-3. **Review every task** - Don't skip reviews, issues compound
-4. **Fix before proceeding** - Critical issues block, Important issues fix first
-5. **Track with TodoWrite** - Maintain visibility into progress
+1. **Parallel when safe** - Dispatch `[P]` tasks simultaneously if they modify different files
+2. **Never parallel on same file** - File conflicts make merging impossible
+3. **Fresh context** - Each subagent starts clean, no pollution from previous work
+4. **Review every batch** - Don't skip reviews, issues compound
+5. **Fix before proceeding** - Critical issues block, Important issues fix first
+6. **Track with TodoWrite** - Maintain visibility into progress

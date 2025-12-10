@@ -29,8 +29,7 @@ Before reviewing code, understand:
 
 ### Step 2: Detect Language and Load Guidelines
 
-Identify the primary language and load appropriate guidelines:
-- **Python**: Reference `code-write` skill resources for patterns and anti-patterns
+Identify the primary language and load appropriate guidelines from the `code-implement` skill
 
 ### Step 3: Review by Category
 
@@ -73,17 +72,11 @@ See [resources/checklist.md](resources/checklist.md) for a generic review checkl
 
 For language-specific patterns and anti-patterns, delegate to:
 
-- **code-write**: Language guidelines (Python patterns, anti-patterns)
-
-Example for Python:
-```
-Load: code-write/resources/python/quality.md (anti-patterns)
-Load: code-write/resources/python/composition.md (structure)
-```
+- **code-implement**: Language guidelines and implementation patterns
 
 ---
 
 ## Related Skills
 
-- **code-write**: Language-specific coding guidelines
+- **code-implement**: Language-specific coding guidelines
 - **pr-review**: GitHub PR workflow (delegates here for methodology)

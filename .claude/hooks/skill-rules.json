@@ -1,32 +1,115 @@
 {
     "skills": {
-        "plan-brainstorm": {
+        "plan-validate": {
             "enforcement": "suggest",
             "priority": "high",
             "prompt_triggers": {
                 "keywords": [
-                    "design",
-                    "architecture",
-                    "approach",
-                    "idea",
-                    "feature",
-                    "new feature",
-                    "how should",
-                    "best way",
-                    "options",
-                    "alternatives",
-                    "trade-offs"
+                    "plan",
+                    "planning",
+                    "validate plan",
+                    "clarify requirements",
+                    "requirements",
+                    "scope",
+                    "unclear",
+                    "ambiguous",
+                    "not sure",
+                    "multiple approaches",
+                    "trade-offs",
+                    "which approach",
+                    "options"
                 ],
                 "intent_patterns": [
-                    "(design|architect|plan).*(feature|system|component)",
-                    "(explore|consider|think about).*(approach|option|alternative)",
-                    "(new|add|create|implement).*(feature|capability)",
-                    "how should (we|I).*implement",
-                    "what('s| is) the best (way|approach)"
+                    "(plan|design|architect).*(feature|implementation|system)",
+                    "(validate|clarify|confirm).*(requirement|scope|approach)",
+                    "(unclear|ambiguous|not sure).*(how|what|which)",
+                    "(multiple|several).*(approach|way|option)",
+                    "(explore|consider).*(trade-?off|alternative|option)"
                 ]
             },
             "file_triggers": {
                 "path_patterns": [],
+                "content_patterns": []
+            }
+        },
+        "plan-create": {
+            "enforcement": "suggest",
+            "priority": "high",
+            "prompt_triggers": {
+                "keywords": [
+                    "create plan",
+                    "document plan",
+                    "write plan",
+                    "plan documents",
+                    "done planning",
+                    "ready to implement",
+                    "start implementation",
+                    "let's implement",
+                    "approved",
+                    "looks good",
+                    "exit planning",
+                    "planning complete",
+                    "finalize plan"
+                ],
+                "intent_patterns": [
+                    "(create|write|document|generate).*(plan|planning doc)",
+                    "(done|finished).*(planning|plan)",
+                    "(ready|start|begin).*(implement|execution|work)",
+                    "(let'?s|we can|time to).*(implement|start|begin)",
+                    "(approve|approved|looks good|lgtm).*plan",
+                    "(exit|finish|complete).*(plan|planning)"
+                ]
+            },
+            "file_triggers": {
+                "path_patterns": [],
+                "content_patterns": []
+            }
+        },
+        "plan-archive": {
+            "enforcement": "suggest",
+            "priority": "low",
+            "prompt_triggers": {
+                "keywords": [
+                    "archive plan",
+                    "plan complete",
+                    "plan done",
+                    "move to archive",
+                    "cleanup plans",
+                    "finished project"
+                ],
+                "intent_patterns": [
+                    "(archive|move|cleanup).*(plan|planning doc)",
+                    "(plan|project|work).*(complete|done|finished)",
+                    "clean.*up.*plan"
+                ]
+            },
+            "file_triggers": {
+                "path_patterns": ["./plans/current/**/*.md"],
+                "content_patterns": []
+            }
+        },
+        "plan-issues-create": {
+            "enforcement": "suggest",
+            "priority": "medium",
+            "prompt_triggers": {
+                "keywords": [
+                    "github issue",
+                    "create issue",
+                    "issues from plan",
+                    "convert to issues",
+                    "issue tracking"
+                ],
+                "intent_patterns": [
+                    "(create|generate|make).*(issue|github issue)",
+                    "(convert|transform).*(plan|spec).*(issue|github)",
+                    "issue.*from.*plan"
+                ]
+            },
+            "file_triggers": {
+                "path_patterns": [
+                    "./plans/**/*.md",
+                    "./specs/**/*.md"
+                ],
                 "content_patterns": []
             }
         },
@@ -118,13 +201,22 @@
                     "add test",
                     "unit test",
                     "test first",
-                    "red green"
+                    "red green",
+                    "implement",
+                    "add feature",
+                    "create function",
+                    "write code",
+                    "fix bug",
+                    "new feature"
                 ],
                 "intent_patterns": [
                     "(write|add|create).*(test|spec)",
                     "test.*(first|driven|before)",
                     "(implement|build).*(with test|tdd)",
-                    "red.?green.?refactor"
+                    "red.?green.?refactor",
+                    "(implement|add|create|write).*(feature|function|class|module)",
+                    "(fix|resolve).*(bug|issue|error)",
+                    "let'?s (implement|add|create|write)"
                 ]
             },
             "file_triggers": {
@@ -138,7 +230,7 @@
                 "content_patterns": []
             }
         },
-        "code-write": {
+        "code-implement": {
             "enforcement": "suggest",
             "priority": "medium",
             "prompt_triggers": {
@@ -239,29 +331,35 @@
         },
         "task-dispatch": {
             "enforcement": "suggest",
-            "priority": "medium",
+            "priority": "high",
             "prompt_triggers": {
                 "keywords": [
                     "execute plan",
-                    "implement plan",
+                    "execute tasks",
                     "run tasks",
+                    "dispatch tasks",
                     "dispatch",
                     "subagent",
-                    "parallel tasks"
+                    "parallel tasks",
+                    "multiple tasks",
+                    "several tasks",
+                    "independent tasks",
+                    "work on tasks"
                 ],
                 "intent_patterns": [
-                    "(execute|implement|run).*(plan|tasks)",
+                    "(execute|run|dispatch).*(plan|task)",
                     "(dispatch|spawn).*(subagent|task|agent)",
-                    "start (implementation|execution)"
+                    "(start|begin).*(execution|dispatch)",
+                    "(multiple|several|parallel).*(task|feature|item)",
+                    "(work on|tackle).*(task|item|feature).*(from|in).*plan"
                 ]
             },
             "file_triggers": {
                 "path_patterns": [
-                    "**/plans/**/*.md",
-                    "**/tasks.md"
+                    "./plans/current/**/tasks.md"
                 ],
                 "content_patterns": [
-                    "- \\[ \\].*Task \\d+"
+                    "- \\[ \\]"
                 ]
             }
         },

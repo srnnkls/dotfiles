@@ -28,6 +28,19 @@ Validate requirements through structured clarification. Produces validation data
 
 ## Workflow
 
+### Step 0: Check Native Plan Context
+
+Before starting validation, check if the user has existing context from Claude's native `/plan`:
+
+1. **Check for context:** Ask if `/plan` was used or if there's existing plan context
+2. **If present:** Extract key elements:
+   - Goal/objective → Seeds **Scope** taxonomy area
+   - Approach/strategy → Seeds **Integration/Architecture** areas
+   - Open questions → Become priority clarification targets
+3. **If absent:** Proceed directly to Step 1
+
+This step bridges native Claude planning with structured validation.
+
 ### Step 1: Issue Type Selection
 
 **FIRST QUESTION (Always)** - Use AskUserQuestion:

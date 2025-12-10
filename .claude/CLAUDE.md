@@ -45,12 +45,25 @@ When creating any artifact, ask: "Is this about the thing itself, or about my pr
 
 ## Task Execution
 
+**CRITICAL: Always use TDD workflow for implementation tasks**
+
+When implementing features or fixing bugs:
+1. Use `code-test` skill FIRST to write failing tests (RED)
+2. Write minimal code to pass tests (GREEN)
+3. Refactor while staying green
+4. NEVER write implementation code before tests
+
 Subagent roles in `task-dispatch`:
 - **Implementer** - Writes code following TDD (red-green-refactor)
 - **Tester** - Verifies completeness
 - **Reviewer** - Provides actionable feedback
 
 Each task gets a fresh subagent to prevent context pollution.
+
+**When to use what:**
+- Single implementation task → Use `code-test` skill directly
+- Multiple independent tasks → Use `task-dispatch` to parallelize
+- Large feature → Use planning pipeline, then `task-dispatch`
 
 ## Test-Driven Development
 
@@ -61,7 +74,7 @@ Use `code-test` skill for TDD workflow:
 
 ## Code Quality
 
-- `code-write` skill - Language-specific patterns and guidelines
+- `code-implement` skill - Language-specific patterns and guidelines
 - `code-debug` skill - Root cause tracing before fixing
 
 ## Comments & Documentation

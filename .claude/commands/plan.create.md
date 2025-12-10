@@ -2,45 +2,16 @@
 description: Create planning documents for task
 ---
 
-## User Input
+Create comprehensive tracking documents for this development task.
 
+**User's request:**
 ```text
 $ARGUMENTS
 ```
 
-## Task
+**Flow:**
+1. Check for native Claude `/plan` context (if present, use as seed context)
+2. If `--fast` flag absent → Invoke `plan-validate` skill first
+3. Then invoke `plan-create` skill with validation results
 
-Create comprehensive tracking documents for this development task.
-
-**Arguments:** `$ARGUMENTS`
-- Task name (optional): kebab-case identifier
-- `--fast` flag (optional): Skip validation loop
-
----
-
-### Default Flow (full validation)
-
-1. **Run `plan-validate` skill:**
-   - Issue type selection (Initiative/Feature/Task/Exploratory)
-   - Gather context from codebase
-   - Validation loop: prioritized clarifications (3-5 questions)
-   - Approach selection with trade-offs
-
-2. **Run `plan-create` skill:**
-   - Create `./plans/current/[task-name]/`
-   - Generate: plan.md, context.md, tasks.md, validation-checklist.md
-   - Populate validation-checklist.md with brainstorm data
-
----
-
-### Fast Flow (`--fast`)
-
-Skip brainstorm, run `plan-create` directly:
-- Ask for issue type only
-- Create documents with `Source: fast-mode` in validation-checklist.md
-
-Use when requirements are already well-understood.
-
----
-
-> **See:** `.claude/skills/plan-validate/SKILL.md` and `.claude/skills/plan-create/SKILL.md`
+**Native plan integration:** If `/plan` was used before this command, the goal, approach, and open questions seed the validation taxonomy.

@@ -1,4 +1,26 @@
-Don't let your focus leak into the code via comments. Stick to the 5x rule w.r.t. comments!
+**The user triggered this hint because focus leaked into your recent output.**
+
+## Response Workflow
+
+1. Review your last changes (code comments, markdown documents, plans)
+2. Identify the focus leakage
+3. Fix it immediately
+4. Do not defend or explain - just fix
+
+## Example
+
+```python
+# ✘ WRONG: Comment restates what the function name already says
+# Check for ExitPlanMode
+if detect_exit_plan_mode(input_data):
+
+# ✓ CORRECT: Function name is self-documenting
+if detect_exit_plan_mode(input_data):
+```
+
+---
+
+Don't let your focus leak into artifacts. Stick to the 5x rule w.r.t. comments!
 
 **The 5x Rule:** Spend 5x more time finding good names than writing comments.
 

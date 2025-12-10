@@ -19,11 +19,21 @@
           }
         ]
       }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mise x -C $HOME/.claude -- env PYTHONPYCACHEPREFIX=${XDG_CACHE_HOME:-$HOME/.cache}/pycache uv run --directory $HOME/.claude/hooks subagent-stop.py"
+          }
+        ]
+      }
     ]
   },
   "statusLine": {
     "type": "command",
     "command": "mise x -C $HOME/.claude -- dignity statusline"
   },
-  "alwaysThinkingEnabled": true
+  "alwaysThinkingEnabled": false
 }

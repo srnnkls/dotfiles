@@ -3,11 +3,11 @@
 **Issue Type:** [Initiative|Feature|Task]
 **Clarifications:** [N]/[limit] used
 **Created:** [Date]
-**Source:** [plan-brainstorm | standalone]
+**Source:** [plan-validate | standalone]
 
 <!--
 If Source is "standalone" (plan-create invoked directly):
-- Taxonomy Coverage will show "N/A - Skipped brainstorm"
+- Taxonomy Coverage will show "N/A - Skipped validation"
 - Clarification Log will be empty
 - This is valid for well-understood work
 -->
@@ -72,11 +72,11 @@ Items identified but not clarified (if any):
 ### Next Steps
 
 - [ ] Ready for implementation planning
-- [ ] Plan documents created (plan.md, context.md, tasks.md)
+- [ ] Plan documents created (plan.md, context.md, tasks.md, dependencies.md)
 - [ ] First phase tasks added to TodoWrite
 
 ---
 
 ## Notes
 
-[Any additional context, assumptions, or decisions made during brainstorming]
+[Any additional context, assumptions, or decisions made during validation]

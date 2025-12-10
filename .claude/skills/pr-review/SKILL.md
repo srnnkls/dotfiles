@@ -5,9 +5,9 @@ description: Review GitHub PRs with inline comments and structured summaries. Us
 
 # PR Review Skill
 
-GitHub-specific PR review workflow: fetch PR, generate review artifact, push comments.
+Interactive GitHub PR review workflow: fetch PR, iterate findings with clarification, manage draft comments, submit when ready.
 
-**Delegates to:** `code-review` for methodology, `code-write` for language guidelines.
+**Delegates to:** `code-review` for methodology, `code-implement` for language guidelines.
 
 ---
 
@@ -36,13 +36,23 @@ gh pr diff {pr} --repo {owner}/{repo}
 gh api repos/{owner}/{repo}/pulls/{pr} --jq '.head.sha'  # Get commit SHA
 ```
 
-### Step 3: Check Related Issues
+### Step 3: Check Existing Drafts
+
+Fetch any pending review from previous session:
+
+```bash
+uv run ~/.claude/skills/pr-review/scripts/drafts.py list {owner}/{repo}#{pr}
+```
+
+If drafts exist, display them and offer to continue or discard.
+
+### Step 4: Check Related Issues
 
 ```bash
 gh issue view {issue} --repo {owner}/{repo} --json title,body
 ```
 
-### Step 4: Delegate to Review Skills
+### Step 5: Delegate to Review Skills
 
 **Detect language** from file extensions:
 ```bash
@@ -54,66 +64,96 @@ gh pr view {pr} --repo {owner}/{repo} --json files --jq '.files[].path' | \
 - `code-review` - Generic review process and checklist
 
 **Load language guidelines:**
-- `code-write/resources/python/*` - For Python PRs
+- `code-implement/resources/languages/{language}/*` - Load language-specific resources based on file extensions
 
-### Step 5: Reference Style Guides
+### Step 6: Reference Style Guides
 
 Compare against:
 - Project style guides (STYLE.md, CLAUDE.md)
 - Established patterns from related issues
 
-### Step 6: Generate YAML Artifact
+### Step 7: Iterate Findings with Clarification
 
-Create `./reviews/{owner}-{repo}-{pr}.yaml` using:
-- [templates/review-artifact.yaml](templates/review-artifact.yaml)
+For each potential issue identified:
+
+1. **Present finding** - Show code context and concern
+2. **Ask context-aware questions** via `AskUserQuestion` with `multiSelect`:
+   - Type changes → "Is type widening intentional?"
+   - Error handling removed → "Was this error path obsolete?"
+   - Performance-sensitive code → "Acceptable trade-off?"
+   - General → "Flag this?", "Severity level?"
+3. **Batch decisions** - Allow selecting multiple findings to flag/dismiss
+
+### Step 8: Create/Update Draft Comments
+
+For each confirmed finding, add to pending review:
 
 ```bash
-mkdir -p ./reviews
-# Claude writes the YAML artifact
+uv run ~/.claude/skills/pr-review/scripts/drafts.py add {owner}/{repo}#{pr} \
+  --path {file_path} --position {diff_position} --body "{comment_body}"
 ```
 
-### Step 7: Push Review
-
+To update an existing draft:
 ```bash
-# Dry run - inspect without pushing
-uv run ~/.claude/skills/pr-review/scripts/push-review.py \
-  ./reviews/{owner}-{repo}-{pr}.yaml --dry-run
+uv run ~/.claude/skills/pr-review/scripts/drafts.py edit {owner}/{repo}#{pr} \
+  --comment-id {id} --body "{updated_body}"
+```
 
-# Push to GitHub
-uv run ~/.claude/skills/pr-review/scripts/push-review.py \
-  ./reviews/{owner}-{repo}-{pr}.yaml
+To remove a draft:
+```bash
+uv run ~/.claude/skills/pr-review/scripts/drafts.py delete {owner}/{repo}#{pr} \
+  --comment-id {id}
+```
 
-# Options:
-#   --dry-run, -n          Show what would be posted
-#   --only-summary, -s     Post only review summary
-#   --filter-severity, -f  Filter by severity (critical, high, medium)
+### Step 9: Submit or Keep Draft
+
+Use **AskUserQuestion** to determine action:
+
+**Options:**
+- **Submit now** → Choose verdict (approve, request_changes, comment)
+- **Keep as draft** → Leave pending for later continuation
+
+To submit:
+```bash
+uv run ~/.claude/skills/pr-review/scripts/drafts.py submit {owner}/{repo}#{pr} \
+  --verdict {approve|request_changes|comment} --body "{summary}"
+```
+
+To discard and start fresh:
+```bash
+uv run ~/.claude/skills/pr-review/scripts/drafts.py discard {owner}/{repo}#{pr}
 ```
 
 ---
 
 ## Key Gotchas
 
-- **`position` vs `line`**: Use `position` (line number in diff)
-- **`-F` vs `-f`**: Use `-F` for integers, `-f` for strings
-- **Comment format**: Use `*italics*` for emphasis
+- **`position` vs `line`**: Use `position` (line number in diff), NOT file line number
+- **`-F` vs `-f`**: Use `-F` for integers, `-f` for strings in gh API calls
+- **Comment format**: Use `*italics*` for emphasis, supports suggestion blocks
 
 ---
 
-## Templates
-
-- [templates/review-artifact.yaml](templates/review-artifact.yaml) - YAML output format
-- [templates/review-summary.md](templates/review-summary.md) - Review summary format
-
 ## Scripts
 
-- [scripts/push-review.py](scripts/push-review.py) - Push YAML to GitHub
+- [scripts/drafts.py](scripts/drafts.py) - Manage draft comments
+
+**Commands:**
+| Command | Description |
+|---------|-------------|
+| `list` | Show pending review comments |
+| `add` | Add draft comment to pending review |
+| `edit` | Update existing draft comment |
+| `delete` | Remove draft comment |
+| `submit` | Submit review with verdict |
+| `discard` | Delete pending review |
 
 ---
 
 ## Related Skills
 
 - **code-review**: Review methodology (focus, severity, checklist)
-- **code-write**: Language guidelines (Python patterns, anti-patterns)
+- **code-implement**: Language guidelines and implementation patterns
 
 ---
 
@@ -121,4 +161,4 @@ uv run ~/.claude/skills/pr-review/scripts/push-review.py \
 
 - `gh pr review --help`
 - `gh api --help`
-- `uv run push-review.py --help`
+- `uv run ~/.claude/skills/pr-review/scripts/drafts.py --help`

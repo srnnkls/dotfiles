@@ -1,6 +1,6 @@
 # Code Review Checklist
 
-Generic review checklist applicable to any language. For language-specific checks, reference `code-write` resources.
+Generic review checklist applicable to any language. For language-specific checks, reference `code-implement` resources.
 
 ---
 

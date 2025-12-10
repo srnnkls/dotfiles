@@ -1,6 +1,6 @@
 ---
 name: plan-create
-description: Create planning documents (plan.md, context.md, tasks.md, validation-checklist.md). Receives validation data from plan-brainstorm or runs standalone with --fast.
+description: Create planning documents (plan.md, context.md, tasks.md, dependencies.md, validation-checklist.md). Receives validation data from plan-validate or runs standalone with --fast.
 ---
 
 # Plan Creation Skill
@@ -69,7 +69,8 @@ Generate these files:
 1. **`plan.md`** - Strategic plan
 2. **`context.md`** - Implementation context
 3. **`tasks.md`** - Work checklist
-4. **`validation-checklist.md`** - Design validation record
+4. **`dependencies.md`** - Task dependency graph (DAG)
+5. **`validation-checklist.md`** - Design validation record
 
 **Document scaling by issue type:**
 
@@ -78,6 +79,7 @@ Generate these files:
 | plan.md | Full strategic | Standard | Lightweight |
 | context.md | High-level | Standard | Minimal |
 | tasks.md | Feature breakdown | Task breakdown | Single task |
+| dependencies.md | Full DAG | Phase-based | Minimal/skip |
 | validation-checklist.md | Full (7 areas) | Full (7 areas) | Abbreviated (3 areas) |
 
 **Frontmatter for plan.md:**
@@ -87,19 +89,42 @@ Generate these files:
 issue_type: [Initiative|Feature|Task]
 created: [Date]
 status: Active
+claude_plan: [path to native Claude plan file, if exists]
 ---
 ```
 
-### Step 5: Create TodoWrite Items
+If a native Claude plan exists (from EnterPlanMode/ExitPlanMode), include its path in the `claude_plan` field. This links the detailed plan to its originating design document.
 
-Extract first 5-10 tasks from `tasks.md` and add to TodoWrite.
+### Step 5: Populate TodoWrite from tasks.md
+
+Parse the just-created `tasks.md` and populate TodoWrite:
+
+1. Find all lines matching `- [ ]` (uncompleted tasks)
+2. Extract task content (text after `- [ ] `)
+3. Create TodoWrite with up to 10 tasks:
+   - status: "pending" for all
+   - content: task text
+   - activeForm: present continuous form (e.g., "Create X" → "Creating X")
+
+**Example:**
+```
+tasks.md:
+- [ ] Create implement.md command
+- [ ] Create docs-implement SKILL.md
+
+TodoWrite:
+[
+  {"content": "Create implement.md command", "status": "pending", "activeForm": "Creating implement.md command"},
+  {"content": "Create docs-implement SKILL.md", "status": "pending", "activeForm": "Creating docs-implement SKILL.md"}
+]
+```
 
 ### Step 6: Present Summary
 
 Show user:
 - Directory created: `./plans/current/[task-name]/`
-- Four files created with brief overview
-- Validation coverage (if from brainstorm)
+- Five files created with brief overview
+- Validation coverage (if from plan-validate)
 - Next action: "Ready to start with [first task]?"
 
 ---
@@ -109,9 +134,27 @@ Show user:
 - **plan.md** - Strategic "why" and "how" (approach, decisions, risks)
 - **context.md** - Tactical "lab notebook" (key files, decisions log, learnings)
 - **tasks.md** - Granular work checklist (setup, implementation, testing)
+- **dependencies.md** - Task dependency graph for parallel dispatch (DAG structure)
 - **validation-checklist.md** - Design validation record (taxonomy coverage, clarification log)
 
 See [guidelines.md](guidelines.md) for detailed breakdown.
+
+### Native Plan Integration
+
+If a native Claude plan exists (from EnterPlanMode), add a **Native Plan** section to `context.md`:
+
+```markdown
+## Native Plan
+
+**Source:** `/path/to/.claude/plans/plan-name.md`
+
+Summary of the original design:
+- Goal: [brief goal from native plan]
+- Approach: [key approach decisions]
+- Open questions resolved: [any clarifications made]
+```
+
+This preserves the connection to the original design discussion and rationale.
 
 ---
 
@@ -119,6 +162,7 @@ See [guidelines.md](guidelines.md) for detailed breakdown.
 
 Located in `templates/` directory:
 - [validation-checklist.md](templates/validation-checklist.md)
+- [dependencies.md](templates/dependencies.md)
 
 ---
 
