@@ -1,6 +1,3 @@
 #!/usr/bin/env bash
-mise trust ~/.config/mise/config.toml
-mise install
-
-mise trust ~/.claude/mise.toml
-mise install -C ~/.claude
+[[ -n "$(mise ls --missing -q)" ]] && mise install || true
+[[ -n "$(mise ls --missing -q -C ~/.claude)" ]] && mise install -C ~/.claude || true

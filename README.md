@@ -14,7 +14,7 @@ Personal configuration files managed with [dotter](https://github.com/SuperCuber
 
 ### Prerequisites
 
-[mise](https://mise.jdx.dev/) must be installed and available in your PATH.
+    [mise](https://mise.jdx.dev/) must be installed and available in your PATH.
 
 ### Deploy
 

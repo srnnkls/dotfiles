@@ -1,6 +1,7 @@
 [settings]
 experimental = true
 idiomatic_version_file_enable_tools = []
+trusted_config_paths = ["~/.config/mise", "~/.claude"]
 
 [settings.status]
 show_env = true
@@ -18,10 +19,12 @@ bun = "latest"
 copier = "latest"
 gh = "latest"
 node = "latest"
+"npm:@anthropic-ai/claude-code" = "latest"
 "npm:@github/copilot-language-server" = "latest"
 "npm:@google/gemini-cli" = "latest"
 "npm:@openai/codex" = "latest"
 "npm:@upstash/context7-mcp" = "latest"
+"npm:ccusage" = "latest"
 "npm:degit" = "latest"
 "npm:jsonlint" = "latest"
 "pipx:hatch" = "latest"
