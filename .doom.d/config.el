@@ -459,7 +459,7 @@ Stylistic guidelines:
    :niv "C-c C-<return>" #'gptel-send)
   (gptel-make-gemini "Gemini" :key (lambda () (+gemini/get-api-key)) :stream t)
   (setq! gptel-api-key (lambda () (+openai/get-api-key))
-         gptel-model 'gpt-5
+         gptel-model 'gpt-5.1
          gptel-default-mode 'org-mode
          gptel-prompt-prefix-alist
          '((markdown-mode . "# ")
@@ -1170,7 +1170,7 @@ Returns nil or an empty string if no details found or input is invalid."
      'gptel--rewrite-dispatch-actions '(?i "inline-diff")
      'append)))
 
-(setq +gptel-commit-model "gemini-2.5-flash-preview-04-17")
+(setq +gptel-commit-model "gemini-flash-lite-latest")
 
 (defun +gptel-create-commit-message ()
   "Generate a commit message for staged changes using gptel-request"
