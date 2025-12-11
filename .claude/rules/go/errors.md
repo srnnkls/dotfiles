@@ -1,3 +1,7 @@
+---
+paths: "**/*.go, **/go.mod"
+---
+
 # Go Errors - Imperative Skill
 
 **When to invoke**: Error handling, error types, error wrapping, error checking patterns.

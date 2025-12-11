@@ -1,3 +1,7 @@
+---
+paths: "**/*.go, **/go.mod"
+---
+
 # Go Quality - Imperative Skill
 
 **When to invoke**: Code review, refactoring, cleanup, naming, documentation.

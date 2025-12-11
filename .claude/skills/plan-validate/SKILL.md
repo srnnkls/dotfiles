@@ -78,17 +78,36 @@ This selection determines:
 
 ### Step 3: Validation Loop
 
-Ask clarifying questions using multiSelect, one at a time, up to the limit.
+Ask clarifying questions in taxonomy-based batches, with re-evaluation between rounds.
 
 **Process:**
 1. Identify uncovered taxonomy areas
-2. Prioritize by (Impact × Uncertainty)
-3. Generate multiSelect question (2-4 options)
-4. Receive answer
-5. Update taxonomy coverage
-6. Repeat until limit reached or all Primary areas covered
+2. Prioritize areas by (Impact × Uncertainty)
+3. Group questions by taxonomy area into batches
+4. Use AskUserQuestion with multiple questions from the same area
+5. Receive answers
+6. Re-evaluate remaining questions for relevance (skip questions invalidated by answers)
+7. Update taxonomy coverage
+8. Repeat with next taxonomy area until limit reached or all Primary areas covered
 
-**Question format:**
+**Batch format:**
+
+```
+AskUserQuestion with questions array (1-4 questions per batch):
+
+Question 1:
+  Header: [Area, max 12 chars]
+  Question: [Clear question ending with ?]
+  multiSelect: false
+  Options: [2-4 options with implications]
+
+Question 2:
+  Header: [Same area]
+  Question: [Related question]
+  ...
+```
+
+**Single question format (when only one question in area):**
 
 ```
 Header: [Area, max 12 chars]
@@ -101,9 +120,23 @@ Options:
 - None: [default/skip]
 ```
 
-**Limits:**
-- Tasks: 3 questions max
-- Features/Initiatives: 5 questions max
+**Batching rules:**
+- One batch per taxonomy area (questions grouped by area)
+- Multiple trigger fields within a batch combine with OR (any match)
+
+**Batch counts:**
+- Tasks: up to 3 batches (Scope, Behavior, Integration)
+- Features/Initiatives: up to 7 batches (all taxonomy areas)
+- Plus: additional clarification batches if "Other" answers need follow-up
+
+**Batch size limits:**
+- Tasks: up to 3 questions per batch
+- Features/Initiatives: up to 4 questions per batch (AskUserQuestion max)
+
+**Re-evaluation between batches:**
+- After receiving answers, check if pending questions are still relevant
+- Skip questions invalidated by previous answers
+- If user provides ambiguous "Other" answer spanning areas, add follow-up to next batch
 
 ### Step 4: Propose Approaches
 

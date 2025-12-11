@@ -6,7 +6,34 @@ Templates for generating multiSelect clarification questions by taxonomy area.
 
 ## Question Format
 
-All questions use AskUserQuestion with this structure:
+Questions are batched by taxonomy area using AskUserQuestion with multiple questions.
+
+**Batch format (multiple questions in same area):**
+
+```
+AskUserQuestion with questions array:
+
+[
+  {
+    question: "First question about [area]?",
+    header: "[Area]",
+    multiSelect: false,
+    options: [
+      { label: "Option A", description: "[implication]" },
+      { label: "Option B", description: "[implication]" },
+      { label: "Option C", description: "[implication]" }
+    ]
+  },
+  {
+    question: "Second question about [area]?",
+    header: "[Area]",
+    multiSelect: false,
+    options: [...]
+  }
+]
+```
+
+**Single question format:**
 
 ```
 Question: [Clear question ending with ?]
@@ -18,6 +45,10 @@ Options:
 - Option C: [choice] - [implication/trade-off]
 - None: [default behavior / skip this concern]
 ```
+
+**Batch limits:**
+- Tasks: up to 3 questions per batch, up to 3 batches
+- Features/Initiatives: up to 4 questions per batch (AskUserQuestion max), up to 7 batches
 
 ---
 
@@ -74,7 +105,7 @@ Question: How should [component] handle [scenario]?
 - None: Use standard/existing behavior patterns
 ```
 
-**Example:**
+**Example (single question):**
 ```
 Header: Behavior
 Question: How should export handle invalid data?
@@ -83,6 +114,30 @@ Question: How should export handle invalid data?
 - Skip and continue: Log errors, export valid rows - Best effort, may lose data
 - Quarantine: Separate valid/invalid into different files - Complete audit trail
 - None: Follow existing error handling patterns in codebase
+```
+
+**Example (batch with multiple Behavior questions):**
+```
+AskUserQuestion([
+  {
+    question: "How should export handle invalid data?",
+    header: "Behavior",
+    options: [
+      { label: "Fail immediately", description: "Stop on first error" },
+      { label: "Skip and continue", description: "Log errors, export valid rows" },
+      { label: "Quarantine", description: "Separate valid/invalid files" }
+    ]
+  },
+  {
+    question: "Should export operations be cancellable mid-stream?",
+    header: "Behavior",
+    options: [
+      { label: "Yes, immediate", description: "Cancel and clean up partial output" },
+      { label: "Yes, graceful", description: "Finish current batch, then stop" },
+      { label: "No", description: "Run to completion once started" }
+    ]
+  }
+])
 ```
 
 ---
@@ -270,6 +325,26 @@ When selecting which taxonomy area to ask about next:
 4. Lower scores → Ask if questions remain
 
 **Stop conditions:**
-- Question limit reached
-- All Primary areas covered
+- All taxonomy areas covered
 - User signals "enough clarification"
+
+---
+
+## Re-evaluation Between Batches
+
+After receiving answers, re-evaluate pending questions before the next batch:
+
+**Check for invalidated questions:**
+- If answer A makes question B irrelevant, skip B
+- Example: If user says "no authentication needed", skip questions about auth flows
+
+**Handle ambiguous "Other" answers:**
+- If custom answer spans multiple areas, add follow-up clarification to next batch
+- Keep follow-ups focused on the specific ambiguity
+
+**Example re-evaluation:**
+```
+Batch 1 (Scope): User answers "MVP only - no advanced features"
+→ Re-evaluate: Skip questions about advanced feature edge cases
+→ Batch 2 (Behavior): Only ask about core behavior, not advanced scenarios
+```

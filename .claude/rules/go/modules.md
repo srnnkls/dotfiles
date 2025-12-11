@@ -1,3 +1,7 @@
+---
+paths: "**/*.go, **/go.mod"
+---
+
 # Go Modules - Imperative Skill
 
 **When to invoke**: Organizing code, creating packages, exposing public APIs, project structure.

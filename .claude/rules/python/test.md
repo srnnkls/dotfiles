@@ -1,3 +1,6 @@
+---
+paths: "**/*.py, **/pyproject.toml"
+---
 
 # Python Testing - Type-Driven Test Architecture
 

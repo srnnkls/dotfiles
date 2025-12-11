@@ -1,3 +1,6 @@
+---
+paths: "**/*.py, **/pyproject.toml"
+---
 
 # Python Control Flow - Imperative Skill
 

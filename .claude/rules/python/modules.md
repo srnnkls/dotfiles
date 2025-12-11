@@ -1,3 +1,6 @@
+---
+paths: "**/*.py, **/pyproject.toml"
+---
 
 # Python Modules - Imperative Skill
 

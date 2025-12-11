@@ -1,3 +1,7 @@
+---
+paths: "**/*.go, **/go.mod"
+---
+
 # Go Composition - Imperative Skill
 
 **When to invoke**: Structuring behavior, deciding structs vs interfaces vs packages, composing functionality.

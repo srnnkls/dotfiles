@@ -1,7 +1,5 @@
 ---
-paths:
-  - "**/*.go"
-  - "**/go.mod"
+paths: "**/*.go, **/go.mod"
 ---
 
 @quality.md @composition.md @modules.md @errors.md

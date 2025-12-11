@@ -1,7 +1,5 @@
 ---
-paths:
-  - "**/*.py"
-  - "**/pyproject.toml"
+paths: "**/*.py, **/pyproject.toml"
 ---
 
 @quality.md @composition.md @control-flow.md @domain-types.md @errors.md @modules.md @async-io.md @test.md
