@@ -1,11 +1,11 @@
 ---
-name: plan-validate
-description: Validation loop for planning. Clarifies requirements through structured questioning before document creation.
+name: spec-validate
+description: Validation loop for speccing. Clarifies requirements through structured questioning before document creation.
 ---
 
-# Plan Validate Skill
+# Spec Validate Skill
 
-Validate requirements through structured clarification. Produces validation data for plan-create.
+Validate requirements through structured clarification. Produces validation data for spec-create.
 
 > **Reference:** See [reference/issue-types.md](reference/issue-types.md) for type definitions and [reference/question-taxonomy.md](reference/question-taxonomy.md) for question templates.
 
@@ -20,9 +20,9 @@ Validate requirements through structured clarification. Produces validation data
 - When multiple approaches seem viable
 
 **Don't use for:**
-- Clear mechanical tasks (use `plan-create --fast`)
 - Simple bug fixes
 - Well-specified changes
+- Clear mechanical tasks (use Claude's native planning)
 
 ---
 
@@ -156,7 +156,7 @@ Lead with your recommendation. Apply YAGNI ruthlessly.
 
 ### Step 5: Generate Validation Data
 
-Compile validation data for plan-create:
+Compile validation data for spec-create:
 
 - **Issue type:** Selected in Step 1
 - **Questions used:** N / limit
@@ -164,7 +164,7 @@ Compile validation data for plan-create:
 - **Clarification log:** Question → Answer → Integration point
 - **Approach selected:** From Step 4
 
-This data passes to plan-create for validation-checklist.md.
+This data passes to spec-create for validation-checklist.md.
 
 ---
 
@@ -182,14 +182,13 @@ This data passes to plan-create for validation-checklist.md.
 
 ## Output
 
-This skill produces **validation data**, not documents. The data flows to `plan-create` which generates:
-- plan.md, context.md, tasks.md, validation-checklist.md
+This skill produces **validation data**, not documents. The data flows to `spec-create` which generates:
+- spec.md, context.md, tasks.md, validation-checklist.md
 
 ---
 
 ## Integration
 
-**Invoked by:** `/plan.create` command (default behavior)
-**Skipped by:** `/plan.create --fast`
+**Invoked by:** `/spec.create` command (default behavior)
 
-**Standalone use:** Can be invoked directly via `plan-validate` skill for validation without document creation.
+**Standalone use:** Can be invoked directly via `spec-validate` skill for validation without document creation.

@@ -19,7 +19,7 @@ Before dispatching, analyze tasks.md for parallelizable batches:
 Task tool (general-purpose):
   description: "Implement Task N: [task name]"
   prompt: |
-    You are implementing Task N from [plan-file].
+    You are implementing Task N from [spec-file].
 
     Read that task carefully. Your job is to:
     1. Implement exactly what the task specifies
@@ -66,7 +66,7 @@ Task tool (code-reviewer or general-purpose):
     Review the changes made for Task N.
 
     WHAT_WAS_IMPLEMENTED: [from subagent's report]
-    PLAN_OR_REQUIREMENTS: Task N from [plan-file]
+    SPEC_OR_REQUIREMENTS: Task N from [spec-file]
     BASE_SHA: [commit before task]
     HEAD_SHA: [current commit]
 
@@ -107,7 +107,7 @@ Task tool (general-purpose):
 ## Workflow Diagram (DAG-Aware)
 
 ```
-Load Plan
+Load Spec
     |
     v
 Parse Task DAG → Build Batches

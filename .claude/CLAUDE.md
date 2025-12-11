@@ -32,18 +32,17 @@ When creating any artifact, ask: "Is this about the thing itself, or about my pr
 
 # Workflow
 
-## The Cycle: Plan → Delegate → Review → Repeat
+## The Cycle: Spec → Delegate → Review → Repeat
 
-1. **Plan** (`plan-validate` → `plan-create`) - Validate requirements, create tracking documents
+1. **Spec** (`spec-validate` → `spec-create`) - Validate requirements, create tracking documents
 2. **Delegate** (`task-dispatch` skill) - Fresh subagent per task with quality gates
 3. **Review** (`code-review` skill) - Review completed work before continuing
-4. **Repeat** - Update plan (`plan-update`), continue cycle, archive when done (`plan-archive`)
+4. **Repeat** - Update spec (`spec-update`), continue cycle, archive when done (`spec-archive`)
 
-## Planning Pipeline
+## Spec Pipeline
 
 ```
-/plan.create [name]           # validate → create (default)
-/plan.create [name] --fast    # create only (skip validation)
+/spec.create [name]           # validate → create
 ```
 
 **Issue type selection (first question):**
@@ -54,10 +53,8 @@ When creating any artifact, ask: "Is this about the thing itself, or about my pr
 
 **Validation loop:** Prioritized clarifications using multiSelect, tracked by taxonomy (Scope, Behavior, Data Model, Constraints, Edge Cases, Integration, Terminology).
 
-**Output:** 4 documents with `issue_type` in plan.md frontmatter:
-- plan.md, context.md, tasks.md, validation-checklist.md
-
-**Fast mode (`--fast`):** Skip validation loop for well-understood work.
+**Output:** 4 documents with `issue_type` in spec.md frontmatter:
+- spec.md, context.md, tasks.md, validation-checklist.md
 
 ## Task Execution
 
@@ -79,7 +76,7 @@ Each task gets a fresh subagent to prevent context pollution.
 **When to use what:**
 - Single implementation task → Use `code-test` skill directly
 - Multiple independent tasks → Use `task-dispatch` to parallelize
-- Large feature → Use planning pipeline, then `task-dispatch`
+- Large feature → Use spec pipeline, then `task-dispatch`
 
 ## Test-Driven Development
 

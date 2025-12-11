@@ -1,32 +1,32 @@
-# Plan Archive Best Practices
+# Spec Archive Best Practices
 
 ## Archive Organization
 
-1. **One archive per completed plan** - Don't combine multiple plans
+1. **One archive per completed spec** - Don't combine multiple specs
 2. **Preserve directory structure** - Keep all three files together
-3. **Update immediately when done** - Don't let completed plans linger in current/
+3. **Update immediately when done** - Don't let completed specs linger in active/
 4. **Write good summaries** - Future you will thank present you
-5. **Document the why** - Especially for abandoned/incomplete plans
+5. **Document the why** - Especially for abandoned/incomplete specs
 6. **Keep git history** - Don't delete branches until merged and verified
 
 ## After Archiving
 
-The `./plans/current/` directory should be empty (or contain only active plans).
+The `./specs/active/` directory should be empty (or contain only active specs).
 
-If starting new work immediately, use `/plan.create` to set up new documents.
+If starting new work immediately, use `/spec.create` to set up new documents.
 
 ## Troubleshooting
 
-**Q: What if the user didn't provide a plan name?**
-A: List available plans in `./plans/current/` and ask: "Which plan should I archive? Usage: `/plan.archive <plan-name>`"
+**Q: What if the user didn't provide a spec name?**
+A: List available specs in `./specs/active/` and ask: "Which spec should I archive? Usage: `/spec.archive <spec-name>`"
 
-**Q: What if no ./plans/current/ directory exists?**
-A: Nothing to archive. Inform user: "No current plans found at ./plans/current/"
+**Q: What if no ./specs/active/ directory exists?**
+A: Nothing to archive. Inform user: "No active specs found at ./specs/active/"
 
-**Q: What if the plan has no associated branch?**
+**Q: What if the spec has no associated branch?**
 A: Skip Git Operations step. Document as "Branch: N/A" in archive index.
 
-**Q: What if multiple people worked on this plan?**
+**Q: What if multiple people worked on this spec?**
 A: In Archive Notes, add "### Contributors" section listing who worked on what.
 
 **Q: Should I archive if tests are failing?**

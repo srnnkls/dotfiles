@@ -32,4 +32,4 @@ Domain-specific reference documents for non-code artifacts.
 ## Related Skills
 
 - **code-implement**: Language-specific coding guidelines
-- **plan-create**: Planning documents with validation
+- **spec-create**: Spec documents with validation

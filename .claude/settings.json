@@ -35,5 +35,5 @@
     "type": "command",
     "command": "mise x -C $HOME/.claude -- dignity statusline"
   },
-  "alwaysThinkingEnabled": false
+  "alwaysThinkingEnabled": true
 }

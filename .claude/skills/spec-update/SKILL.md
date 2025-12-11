@@ -1,33 +1,33 @@
 ---
-name: plan-update
-description: Update plan documents by analyzing git history to sync task status with reality.
+name: spec-update
+description: Update spec documents by analyzing git history to sync task status with reality.
 ---
 
-# Plan Update Skill
+# Spec Update Skill
 
-Synchronize plan documents with actual project state by analyzing git commits and working directory changes.
+Synchronize spec documents with actual project state by analyzing git commits and working directory changes.
 
 ## Command Syntax
 
 ```
-/plan.update [plan-path] [--mode=status|content|full] [--context="user instructions"]
+/spec.update [spec-path] [--mode=status|content|full] [--context="user instructions"]
 ```
 
 **Arguments:**
-- `plan-path` (optional): Path to plan file. If omitted, finds most recent in `./plans/current/*/`
+- `spec-path` (optional): Path to spec file. If omitted, finds most recent in `./specs/active/*/`
 - `--mode` (optional):
   - `status` (default): Update completion status only
-  - `content`: Update plan structure based on learnings
+  - `content`: Update spec structure based on learnings
   - `full`: Both status and content updates
 - `--context` (optional): Manual overrides/clarifications
 
 ## Core Workflow
 
-### Step 1: Locate and Parse Plan
+### Step 1: Locate and Parse Spec
 
-1. **Find plan file:**
+1. **Find spec file:**
    - If path provided: use that
-   - Else: search `./plans/current/**/plan.md` for most recent
+   - Else: search `./specs/active/**/spec.md` for most recent
 
 2. **Parse structure:**
    - Identify task format (checkboxes, numbered lists, sections)
@@ -35,7 +35,7 @@ Synchronize plan documents with actual project state by analyzing git commits an
    - Preserve formatting
 
 3. **Determine baseline:**
-   - Use file creation time or first commit mentioning plan
+   - Use file creation time or first commit mentioning spec
 
 ### Step 2: Analyze Current State
 
@@ -62,7 +62,7 @@ git diff <baseline>..HEAD --name-status
 
 ### Step 2.5: Sync TodoWrite to tasks.md (if active)
 
-If TodoWrite has entries matching plan tasks:
+If TodoWrite has entries matching spec tasks:
 
 1. For each "completed" todo, ensure corresponding task in tasks.md is `- [x]`
 2. For each "in_progress" todo, optionally mark as `- [•]`
@@ -91,7 +91,7 @@ For each task:
    - Which files changed
    - Test/build results
 
-### Step 4: Update Plan Document
+### Step 4: Update Spec Document
 
 **Status mode** (`--mode=status`):
 
@@ -123,9 +123,9 @@ Also update structure:
 ### Step 5: Present Summary
 
 ```
-## Plan Update Summary
+## Spec Update Summary
 
-Plan: ./plans/current/refactor/plan.md
+Spec: ./specs/active/refactor/spec.md
 Baseline: c228fea (2025-11-06)
 
 Status:
@@ -172,37 +172,29 @@ Next actions:
 - Sections with subsections
 - Mixed formats
 
-### Locate Plans
-Search in priority order:
-1. `./plans/current/**/plan.md`
-2. `./.plan/**/plan.md`
-3. `./dev/active/**/plan.md`
-
----
-
 ## Examples
 
 ```bash
-# Update most recent plan status
-/plan.update
+# Update most recent spec status
+/spec.update
 
 # Full update with content changes
-/plan.update --mode=full
+/spec.update --mode=full
 
 # Manual override for blocker
-/plan.update --context="Task 5 blocked waiting for API docs"
+/spec.update --context="Task 5 blocked waiting for API docs"
 
-# Specific plan
-/plan.update ./plans/current/auth/plan.md --mode=full
+# Specific spec
+/spec.update ./specs/active/auth/spec.md --mode=full
 ```
 
 ---
 
 ## Integration
 
-- Created by `/plan.create` during "Starting Large Tasks"
+- Created by `/spec.create`
 - Updated regularly as work progresses
 - Provides visibility into completion status
-- Informs `/plan.archive` decision
+- Informs `/spec.archive` decision
 
 **Best practice:** Run at end of each work session to keep synchronized with reality.

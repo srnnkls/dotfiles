@@ -1,5 +1,5 @@
 ---
-description: Execute plan tasks using subagent dispatch with quality gates
+description: Execute spec tasks using subagent dispatch with quality gates
 ---
 
 Invoke the `task-dispatch` skill with the Skill tool.

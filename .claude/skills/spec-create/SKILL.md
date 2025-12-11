@@ -1,9 +1,9 @@
 ---
-name: plan-create
-description: Create planning documents (plan.md, context.md, tasks.md, dependencies.md, validation-checklist.md). Receives validation data from plan-validate or runs standalone with --fast.
+name: spec-create
+description: Create spec documents (spec.md, context.md, tasks.md, dependencies.md, validation-checklist.md). Receives validation data from spec-validate.
 ---
 
-# Plan Creation Skill
+# Spec Creation Skill
 
 Creates structured tracking documents for complex development tasks.
 
@@ -29,25 +29,10 @@ Creates structured tracking documents for complex development tasks.
 
 ### Step 1: Check for Validation Data
 
-**If invoked after plan-validate:**
+**If invoked after spec-validate:**
 - Issue type, taxonomy coverage, and clarification log are available
 - Use this data to populate frontmatter and validation-checklist.md
 - Proceed to Step 2
-
-**If invoked with `--fast` (standalone):**
-- Ask for issue type only:
-
-```
-Header: Work type
-Question: What type of work is this?
-multiSelect: false
-Options:
-- Initiative: Strategic coordination (months)
-- Feature: User-facing capability (weeks)
-- Task: Implementation item (days)
-```
-
-- Create validation-checklist.md with `Source: fast-mode`
 
 ### Step 2: Determine Task Name
 
@@ -61,12 +46,12 @@ Read relevant files to understand: task goal, key files, central types, architec
 ### Step 4: Create Directory and Documents
 
 ```bash
-mkdir -p ./plans/current/[task-name]/
+mkdir -p ./specs/active/[task-name]/
 ```
 
 Generate these files:
 
-1. **`plan.md`** - Strategic plan
+1. **`spec.md`** - Strategic spec
 2. **`context.md`** - Implementation context
 3. **`tasks.md`** - Work checklist
 4. **`dependencies.md`** - Task dependency graph (DAG)
@@ -76,13 +61,13 @@ Generate these files:
 
 | Document | Initiative | Feature | Task |
 |----------|-----------|---------|------|
-| plan.md | Full strategic | Standard | Lightweight |
+| spec.md | Full strategic | Standard | Lightweight |
 | context.md | High-level | Standard | Minimal |
 | tasks.md | Feature breakdown | Task breakdown | Single task |
 | dependencies.md | Full DAG | Phase-based | Minimal/skip |
 | validation-checklist.md | Full (7 areas) | Full (7 areas) | Abbreviated (3 areas) |
 
-**Frontmatter for plan.md:**
+**Frontmatter for spec.md:**
 
 ```yaml
 ---
@@ -93,7 +78,7 @@ claude_plan: [path to native Claude plan file, if exists]
 ---
 ```
 
-If a native Claude plan exists (from EnterPlanMode/ExitPlanMode), include its path in the `claude_plan` field. This links the detailed plan to its originating design document.
+If a native Claude plan exists (from EnterPlanMode/ExitPlanMode), include its path in the `claude_plan` field. This links the detailed spec to its originating design document.
 
 ### Step 5: Populate TodoWrite from tasks.md
 
@@ -122,16 +107,16 @@ TodoWrite:
 ### Step 6: Present Summary
 
 Show user:
-- Directory created: `./plans/current/[task-name]/`
+- Directory created: `./specs/active/[task-name]/`
 - Five files created with brief overview
-- Validation coverage (if from plan-validate)
+- Validation coverage (if from spec-validate)
 - Next action: "Ready to start with [first task]?"
 
 ---
 
 ## Document Purposes
 
-- **plan.md** - Strategic "why" and "how" (approach, decisions, risks)
+- **spec.md** - Strategic "why" and "how" (approach, decisions, risks)
 - **context.md** - Tactical "lab notebook" (key files, decisions log, learnings)
 - **tasks.md** - Granular work checklist (setup, implementation, testing)
 - **dependencies.md** - Task dependency graph for parallel dispatch (DAG structure)
@@ -146,7 +131,7 @@ If a native Claude plan exists (from EnterPlanMode), add a **Native Plan** secti
 ```markdown
 ## Native Plan
 
-**Source:** `/path/to/.claude/plans/plan-name.md`
+**Source:** `/path/to/.claude/specs/spec-name.md`
 
 Summary of the original design:
 - Goal: [brief goal from native plan]
@@ -168,11 +153,10 @@ Located in `templates/` directory:
 
 ## Integration
 
-**Invoked by:** `/plan.create` command
-- Default: runs `plan-validate` first, then this skill
-- With `--fast`: runs this skill directly, skips validation
+**Invoked by:** `/spec.create` command
+- Runs `spec-validate` first, then this skill
 
 **Related commands:**
-- `/plan.update` - Sync plan with git history
-- `/plan.archive` - Archive completed plan
-- `/plan.issues` - Generate GitHub issues from plan
+- `/spec.update` - Sync spec with git history
+- `/spec.archive` - Archive completed spec
+- `/spec.issues` - Generate GitHub issues from spec

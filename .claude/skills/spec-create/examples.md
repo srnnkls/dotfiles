@@ -1,6 +1,6 @@
-# Plan Creation Examples
+# Spec Creation Examples
 
-Example workflows for invoking the plan-create skill in different contexts.
+Example workflows for invoking the spec-create skill in different contexts.
 
 ---
 
@@ -10,10 +10,10 @@ User accepts plan after planning phase:
 
 ```
 User accepts plan for "Add Temporal Join Support"
-→ Invoke plan-creation skill
+→ Invoke spec-creation skill
 → Task name: add-temporal-joins
 → Gather context from codebase
-→ Create ./plans/current/add-temporal-joins/
+→ Create ./specs/active/add-temporal-joins/
 → Generate 3 documents with actual code context
 → Extract first phase tasks to TodoWrite
 → Start implementation
@@ -28,8 +28,8 @@ User accepts plan for "Add Temporal Join Support"
 Explicit command invocation:
 
 ```
-/plan.create nested-view-refactor
-→ Invoke plan-creation skill
+/spec.create nested-view-refactor
+→ Invoke spec-creation skill
 → Task name: nested-view-refactor
 → Follow workflow steps
 ```
@@ -40,12 +40,12 @@ Explicit command invocation:
 
 ## Autonomous Invocation
 
-Claude recognizes need for plan based on task complexity:
+Claude recognizes need for spec based on task complexity:
 
 ```
 User: "Let me start working on this, I need to track it properly"
-Claude recognizes: Complex task, should create plan
-→ Autonomously invokes plan-creation skill
+Claude recognizes: Complex task, should create spec
+→ Autonomously invokes spec-creation skill
 → Asks for task name if unclear
 → Creates documents
 ```
@@ -60,7 +60,7 @@ Using helper script for quick scaffolding:
 
 ```bash
 # Quick directory + template setup
-uv run .claude/skills/plan-create/scripts/setup-plan.py --task-name add-temporal-joins
+uv run .claude/skills/spec-create/scripts/setup-spec.py --task-name add-temporal-joins
 
 # Then fill in project-specific context manually
 ```

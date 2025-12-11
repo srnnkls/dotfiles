@@ -1,11 +1,11 @@
 ---
 name: task-dispatch
-description: Subagent-driven task execution with quality gates. Use when executing implementation plans with independent tasks - dispatches fresh subagent per task with code review between tasks.
+description: Subagent-driven task execution with quality gates. Use when executing implementation specs with independent tasks - dispatches fresh subagent per task with code review between tasks.
 ---
 
 # Subagent-Driven Task Execution
 
-Execute plans by dispatching fresh subagent per task, with review after each.
+Execute specs by dispatching fresh subagent per task, with review after each.
 
 **Core principle:** Fresh subagent per task + review between tasks = high quality, fast iteration.
 
@@ -14,12 +14,12 @@ Execute plans by dispatching fresh subagent per task, with review after each.
 ## When to Use
 
 **Use when:**
-- Executing an implementation plan (created with `plan-create`)
+- Executing an implementation spec (created with `spec-create`)
 - Tasks are mostly independent
 - Want continuous progress with quality gates
 
 **Don't use when:**
-- No plan exists yet (use `plan-validate` → `plan-create` first)
+- No spec exists yet (use `spec-validate` → `spec-create` first)
 - Tasks are tightly coupled (manual execution better)
 - Single small task (just do it directly)
 
@@ -27,9 +27,9 @@ Execute plans by dispatching fresh subagent per task, with review after each.
 
 ## The Process
 
-### 1. Load Plan and Populate TodoWrite
+### 1. Load Spec and Populate TodoWrite
 
-1. Find most recent plan in `./plans/current/*/`
+1. Find most recent spec in `./specs/active/*/`
 2. Read `tasks.md` from that directory
 3. Parse all lines matching `- [ ]` (uncompleted tasks)
 4. Create TodoWrite with ALL uncompleted tasks:
@@ -64,7 +64,7 @@ Parse tasks.md to identify parallelizable batches:
 Task tool (general-purpose):
   description: "Implement Task N: [task name]"
   prompt: |
-    You are implementing Task N from [plan-file].
+    You are implementing Task N from [spec-file].
 
     Read that task carefully. Your job is to:
     1. Implement exactly what the task specifies
@@ -94,7 +94,7 @@ Wait for ALL subagents in batch to complete before proceeding to review.
 
 After each batch completes, review the changes:
 
-- Check diff against plan requirements
+- Check diff against spec requirements
 - Identify issues by severity:
   - **Critical** - Blocks progress, must fix immediately
   - **Important** - Fix before next task
@@ -123,7 +123,7 @@ This keeps tasks.md as the source of truth, visible in git.
 
 After all tasks complete:
 - Review entire implementation
-- Check all plan requirements met
+- Check all spec requirements met
 - Validate overall architecture
 
 ---
@@ -145,7 +145,7 @@ After all tasks complete:
 - Proceed with unfixed Critical issues
 - Dispatch parallel subagents that modify the same file (conflicts)
 - Dispatch parallel subagents across phase boundaries (dependency violation)
-- Implement without reading plan task
+- Implement without reading spec task
 
 **If subagent fails task:**
 - Dispatch fix subagent with specific instructions
@@ -156,7 +156,7 @@ After all tasks complete:
 ## Example Workflow
 
 ```
-[Load plan, create TodoWrite]
+[Load spec, create TodoWrite]
 
 Task 1: Implement feature X
 [Dispatch implementation subagent]
@@ -182,7 +182,7 @@ All requirements met, ready to merge
 ## Integration
 
 **Use with:**
-- `plan-validate` → `plan-create` - Create plan before dispatch
+- `spec-validate` → `spec-create` - Create spec before dispatch
 - `code-test` - Subagents follow TDD for each task
 - `code-implement` - Subagents apply language guidelines
 - `code-review` - Review changes between tasks

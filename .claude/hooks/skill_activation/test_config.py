@@ -4,6 +4,7 @@ Tests cover:
 - JSON config loading via pydantic-settings
 - Regex pattern validation
 - Skill name injection
+- Trigger transformation
 - Logging configuration
 - Environment variable handling
 """
@@ -12,13 +13,12 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from pathlib import Path
 
 import pytest
 
-from skill_activation.config import SkillActivationConfig, load_skill_rules
-from skill_activation.types import FileTrigger, PromptTrigger, SkillRule
+from skill_activation.config import SkillActivationConfig
+from skill_activation.types import SkillRule, TriggerSpec
 
 
 @pytest.fixture
@@ -29,13 +29,15 @@ def valid_config_data() -> dict:
             "python-domain-types": {
                 "enforcement": "suggest",
                 "priority": "high",
-                "prompt_triggers": {
-                    "keywords": ["dataclass", "frozen"],
-                    "intent_patterns": ["create.*dataclass"],
-                },
-                "file_triggers": {
-                    "path_patterns": ["src/**/*.py"],
-                    "content_patterns": ["@dataclass"],
+                "triggers": {
+                    "UserPromptSubmit": {
+                        "keywords": ["dataclass", "frozen"],
+                        "intent_patterns": ["create.*dataclass"],
+                    },
+                    "FilesChanged": {
+                        "path_patterns": ["src/**/*.py"],
+                        "content_patterns": ["@dataclass"],
+                    },
                 },
             }
         }
@@ -50,138 +52,161 @@ def temp_config_file(tmp_path: Path, valid_config_data: dict) -> Path:
     return config_file
 
 
-class TestSkillActivationConfig:
-    """Tests for SkillActivationConfig class."""
+# --- SkillActivationConfig tests ---
 
-    def test_skill_name_injection(self, valid_config_data: dict) -> None:
-        """Inject skill_name from dict keys."""
-        config = SkillActivationConfig(**valid_config_data)
 
-        skill = config.skills["python-domain-types"]
-        assert skill.skill_name == "python-domain-types"
+def test_config_skill_name_injection(valid_config_data: dict) -> None:
+    """Inject skill_name from dict keys."""
+    config = SkillActivationConfig(**valid_config_data)
 
-    def test_validate_regex_patterns(self) -> None:
-        """Validate regex patterns compile successfully."""
-        invalid_config = {
-            "skills": {
-                "test-skill": {
-                    "enforcement": "suggest",
-                    "priority": "medium",
-                    "prompt_triggers": {"intent_patterns": ["[invalid"]},
-                    "file_triggers": {},
-                }
+    skill = config.skills["python-domain-types"]
+    assert skill.skill_name == "python-domain-types"
+
+
+def test_config_trigger_transformation(valid_config_data: dict) -> None:
+    """Transform triggers to TriggerSpec with frozensets."""
+    config = SkillActivationConfig(**valid_config_data)
+
+    skill = config.skills["python-domain-types"]
+    trigger = skill.triggers["UserPromptSubmit"]
+
+    assert isinstance(trigger, TriggerSpec)
+    assert isinstance(trigger.patterns["keywords"], frozenset)
+    assert "dataclass" in trigger.patterns["keywords"]
+
+
+def test_config_validate_regex_patterns() -> None:
+    """Validate regex patterns compile successfully."""
+    invalid_config = {
+        "skills": {
+            "test-skill": {
+                "enforcement": "suggest",
+                "priority": "medium",
+                "triggers": {
+                    "UserPromptSubmit": {
+                        "intent_patterns": ["[invalid"],
+                    },
+                },
             }
         }
+    }
 
-        with pytest.raises(ValueError, match="Invalid regex"):
-            SkillActivationConfig(**invalid_config)
-
-    def test_default_log_level(self, valid_config_data: dict) -> None:
-        """Default log level is ERROR."""
-        config = SkillActivationConfig(**valid_config_data)
-
-        assert config.log_level == "ERROR"
-
-    def test_log_level_from_env(
-        self, valid_config_data: dict, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Load log level from environment variable."""
-        monkeypatch.setenv("SKILL_ACTIVATION_LOG_LEVEL", "DEBUG")
-
-        config = SkillActivationConfig(**valid_config_data)
-
-        assert config.log_level == "DEBUG"
-
-    def test_configure_logging(self, valid_config_data: dict) -> None:
-        """Configure logging based on settings."""
-        config = SkillActivationConfig(**valid_config_data, log_level="DEBUG")
-
-        config.configure_logging()
-
-        logger = logging.getLogger("test")
-        assert logger.getEffectiveLevel() == logging.DEBUG
+    with pytest.raises(ValueError, match="Invalid regex"):
+        SkillActivationConfig(**invalid_config)
 
 
-class TestSkillRule:
-    """Tests for SkillRule validation."""
+def test_config_default_log_level(valid_config_data: dict) -> None:
+    """Default log level is ERROR."""
+    config = SkillActivationConfig(**valid_config_data)
 
-    def test_valid_rule(self) -> None:
-        """Create valid SkillRule."""
-        rule = SkillRule(
-            skill_name="test-skill",
-            enforcement="suggest",
-            priority="high",
-            prompt_triggers=PromptTrigger(
-                keywords=frozenset({"test"}),
-                intent_patterns=frozenset(),
+    assert config.log_level == "ERROR"
+
+
+def test_config_log_level_from_env(
+    valid_config_data: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Load log level from environment variable."""
+    monkeypatch.setenv("SKILL_ACTIVATION_LOG_LEVEL", "DEBUG")
+
+    config = SkillActivationConfig(**valid_config_data)
+
+    assert config.log_level == "DEBUG"
+
+
+def test_config_configure_logging(valid_config_data: dict) -> None:
+    """Configure logging based on settings."""
+    config = SkillActivationConfig(**valid_config_data, log_level="DEBUG")
+
+    config.configure_logging()
+
+    logger = logging.getLogger("test")
+    assert logger.getEffectiveLevel() == logging.DEBUG
+
+
+# --- SkillRule tests ---
+
+
+def test_skill_rule_valid() -> None:
+    """Create valid SkillRule."""
+    rule = SkillRule(
+        skill_name="test-skill",
+        enforcement="suggest",
+        priority="high",
+        triggers={
+            "UserPromptSubmit": TriggerSpec(
+                patterns={
+                    "keywords": frozenset({"test"}),
+                }
             ),
-            file_triggers=FileTrigger(
-                path_patterns=frozenset({"*.py"}),
-                content_patterns=frozenset(),
-            ),
-        )
+        },
+    )
 
-        assert rule.skill_name == "test-skill"
-        assert rule.enforcement == "suggest"
-        assert rule.priority == "high"
-
-    def test_default_enforcement(self) -> None:
-        """Default enforcement is suggest."""
-        rule = SkillRule(
-            skill_name="test-skill",
-        )
-
-        assert rule.enforcement == "suggest"
-
-    def test_default_priority(self) -> None:
-        """Default priority is medium."""
-        rule = SkillRule(
-            skill_name="test-skill",
-        )
-
-        assert rule.priority == "medium"
-
-    def test_empty_skill_name_rejected(self) -> None:
-        """Reject empty skill name."""
-        with pytest.raises(ValueError):
-            SkillRule(skill_name="")
+    assert rule.skill_name == "test-skill"
+    assert rule.enforcement == "suggest"
+    assert rule.priority == "high"
 
 
-class TestLoadSkillRules:
-    """Tests for load_skill_rules function."""
+def test_skill_rule_default_enforcement() -> None:
+    """Default enforcement is suggest."""
+    rule = SkillRule(skill_name="test-skill")
 
-    def test_returns_skill_rule_set(self, valid_config_data: dict) -> None:
-        """Return SkillRuleSet (dict of SkillRule)."""
-        config = SkillActivationConfig(**valid_config_data)
-        rules = config.skills
-
-        assert isinstance(rules, dict)
-        for skill_name, rule in rules.items():
-            assert isinstance(skill_name, str)
-            assert isinstance(rule, SkillRule)
-            assert rule.skill_name == skill_name
+    assert rule.enforcement == "suggest"
 
 
-class TestTriggerTypes:
-    """Tests for PromptTrigger and FileTrigger types."""
+def test_skill_rule_default_priority() -> None:
+    """Default priority is medium."""
+    rule = SkillRule(skill_name="test-skill")
 
-    def test_prompt_trigger_defaults(self) -> None:
-        """PromptTrigger has empty defaults."""
-        trigger = PromptTrigger()
+    assert rule.priority == "medium"
 
-        assert trigger.keywords == frozenset()
-        assert trigger.intent_patterns == frozenset()
 
-    def test_file_trigger_defaults(self) -> None:
-        """FileTrigger has empty defaults."""
-        trigger = FileTrigger()
+def test_skill_rule_empty_name_rejected() -> None:
+    """Reject empty skill name."""
+    with pytest.raises(ValueError):
+        SkillRule(skill_name="")
 
-        assert trigger.path_patterns == frozenset()
-        assert trigger.content_patterns == frozenset()
 
-    def test_immutable_triggers(self) -> None:
-        """Triggers are frozen (immutable)."""
-        trigger = PromptTrigger(keywords=frozenset({"test"}))
+# --- load_skill_rules tests ---
 
-        with pytest.raises(Exception):
-            trigger.keywords = frozenset({"modified"})  # type: ignore
+
+def test_load_skill_rules_returns_skill_rule_set(valid_config_data: dict) -> None:
+    """Return SkillRuleSet (dict of SkillRule)."""
+    config = SkillActivationConfig(**valid_config_data)
+    rules = config.skills
+
+    assert isinstance(rules, dict)
+    for skill_name, rule in rules.items():
+        assert isinstance(skill_name, str)
+        assert isinstance(rule, SkillRule)
+        assert rule.skill_name == skill_name
+
+
+# --- TriggerSpec tests ---
+
+
+def test_trigger_spec_defaults() -> None:
+    """TriggerSpec has empty defaults."""
+    trigger = TriggerSpec()
+
+    assert trigger.patterns == {}
+
+
+def test_trigger_spec_with_patterns() -> None:
+    """TriggerSpec with patterns."""
+    trigger = TriggerSpec(
+        patterns={
+            "keywords": frozenset({"test", "foo"}),
+            "intent_patterns": frozenset({"create.*"}),
+        }
+    )
+
+    assert "keywords" in trigger.patterns
+    assert "test" in trigger.patterns["keywords"]
+
+
+def test_trigger_spec_immutable() -> None:
+    """TriggerSpec is frozen (immutable)."""
+    trigger = TriggerSpec(patterns={"keywords": frozenset({"test"})})
+
+    with pytest.raises(Exception):
+        trigger.patterns = {}  # type: ignore

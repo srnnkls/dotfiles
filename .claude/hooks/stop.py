@@ -141,16 +141,16 @@ def detect_completed_todos(data: dict) -> bool:
     return False
 
 
-def detect_plan_create_completed(data: dict) -> bool:
-    """Detect if plan-create skill was just invoked.
+def detect_spec_create_completed(data: dict) -> bool:
+    """Detect if spec-create skill was just invoked.
 
     Args:
         data: JSON data from stdin containing tool results.
 
     Returns:
-        True if plan-create skill was called, False otherwise.
+        True if spec-create skill was called, False otherwise.
     """
-    logger.debug("Checking for plan-create skill invocation")
+    logger.debug("Checking for spec-create skill invocation")
 
     for result in data.get("tool_results", []):
         if not isinstance(result, dict):
@@ -158,16 +158,16 @@ def detect_plan_create_completed(data: dict) -> bool:
         if result.get("tool_name") != "Skill":
             continue
         params = result.get("parameters", {})
-        if params.get("skill") == "plan-create":
-            logger.debug("Found plan-create skill invocation")
+        if params.get("skill") == "spec-create":
+            logger.debug("Found spec-create skill invocation")
             return True
 
-    logger.debug("No plan-create skill invocation found")
+    logger.debug("No spec-create skill invocation found")
     return False
 
 
 def detect_all_todos_completed(data: dict) -> bool:
-    """Detect if all todos are now completed (plan finished).
+    """Detect if all todos are now completed (spec finished).
 
     Args:
         data: JSON data from stdin containing tool results.
@@ -216,44 +216,44 @@ def main() -> None:
             logger.debug("Found %d skill matches from file analysis", len(matches))
 
         if detect_completed_todos(input_data):
-            logger.debug("Completed todo detected, adding plan-update reminder")
-            plan_update_match = SkillMatch(
-                skill_name="plan-update",
+            logger.debug("Completed todo detected, adding spec-update reminder")
+            spec_update_match = SkillMatch(
+                skill_name="spec-update",
                 priority="low",
-                reason="Task completed - sync to tasks.md with /plan.update or edit directly",
+                reason="Task completed - sync to tasks.md with /spec.update or edit directly",
                 matched_patterns=frozenset({"todo:completed"}),
             )
-            matches.append(plan_update_match)
+            matches.append(spec_update_match)
 
         if detect_exit_plan_mode(input_data):
-            logger.debug("ExitPlanMode detected, adding plan-create reminder")
-            plan_create_match = SkillMatch(
-                skill_name="plan-create",
+            logger.debug("ExitPlanMode detected, adding spec-create reminder")
+            spec_create_match = SkillMatch(
+                skill_name="spec-create",
                 priority="high",
-                reason="Plan approved - use /plan.create to generate tracking documents",
+                reason="Plan approved - use /spec.create to generate tracking documents",
                 matched_patterns=frozenset({"tool:ExitPlanMode"}),
             )
-            matches.append(plan_create_match)
+            matches.append(spec_create_match)
 
-        if detect_plan_create_completed(input_data):
-            logger.debug("plan-create completed, adding plan.execute reminder")
-            plan_execute_match = SkillMatch(
-                skill_name="plan.execute",
+        if detect_spec_create_completed(input_data):
+            logger.debug("spec-create completed, adding spec.execute reminder")
+            spec_execute_match = SkillMatch(
+                skill_name="spec.execute",
                 priority="high",
-                reason="Plan created - run /plan.execute to begin task execution",
-                matched_patterns=frozenset({"skill:plan-create"}),
+                reason="Spec created - run /spec.execute to begin task execution",
+                matched_patterns=frozenset({"skill:spec-create"}),
             )
-            matches.append(plan_execute_match)
+            matches.append(spec_execute_match)
 
         if detect_all_todos_completed(input_data):
-            logger.debug("All todos completed, adding plan.archive reminder")
-            plan_archive_match = SkillMatch(
-                skill_name="plan.archive",
+            logger.debug("All todos completed, adding spec.archive reminder")
+            spec_archive_match = SkillMatch(
+                skill_name="spec.archive",
                 priority="high",
-                reason="All tasks completed - run /plan.archive to archive the plan",
+                reason="All tasks completed - run /spec.archive to archive the spec",
                 matched_patterns=frozenset({"todos:all-completed"}),
             )
-            matches.append(plan_archive_match)
+            matches.append(spec_archive_match)
 
         if matches:
             skill_names = [m.skill_name for m in matches]

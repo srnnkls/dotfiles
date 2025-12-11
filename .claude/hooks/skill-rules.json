@@ -1,13 +1,13 @@
 {
     "skills": {
-        "plan-validate": {
+        "spec-validate": {
             "priority": "high",
             "triggers": {
                 "UserPromptSubmit": {
                     "keywords": [
-                        "plan",
-                        "planning",
-                        "validate plan",
+                        "spec",
+                        "specification",
+                        "validate spec",
                         "clarify requirements",
                         "requirements",
                         "scope",
@@ -20,7 +20,7 @@
                         "options"
                     ],
                     "intent_patterns": [
-                        "(plan|design|architect).*(feature|implementation|system)",
+                        "(spec|design|architect).*(feature|implementation|system)",
                         "(validate|clarify|confirm).*(requirement|scope|approach)",
                         "(unclear|ambiguous|not sure).*(how|what|which)",
                         "(multiple|several).*(approach|way|option)",
@@ -29,81 +29,80 @@
                 }
             }
         },
-        "plan-create": {
+        "spec-create": {
             "priority": "high",
             "triggers": {
                 "UserPromptSubmit": {
                     "keywords": [
-                        "create plan",
-                        "document plan",
-                        "write plan",
-                        "plan documents",
-                        "done planning",
+                        "create spec",
+                        "document spec",
+                        "write spec",
+                        "spec documents",
+                        "done speccing",
                         "ready to implement",
                         "start implementation",
                         "let's implement",
                         "approved",
                         "looks good",
                         "exit planning",
-                        "planning complete",
-                        "finalize plan"
+                        "speccing complete",
+                        "finalize spec"
                     ],
                     "intent_patterns": [
-                        "(create|write|document|generate).*(plan|planning doc)",
-                        "(done|finished).*(planning|plan)",
+                        "(create|write|document|generate).*(spec|specification)",
+                        "(done|finished).*(speccing|spec)",
                         "(ready|start|begin).*(implement|execution|work)",
                         "(let'?s|we can|time to).*(implement|start|begin)",
-                        "(approve|approved|looks good|lgtm).*plan",
-                        "(exit|finish|complete).*(plan|planning)"
+                        "(approve|approved|looks good|lgtm).*spec",
+                        "(exit|finish|complete).*(spec|speccing)"
                     ]
                 }
             }
         },
-        "plan-archive": {
+        "spec-archive": {
             "priority": "low",
             "triggers": {
                 "UserPromptSubmit": {
                     "keywords": [
-                        "archive plan",
-                        "plan complete",
-                        "plan done",
+                        "archive spec",
+                        "spec complete",
+                        "spec done",
                         "move to archive",
-                        "cleanup plans",
+                        "cleanup specs",
                         "finished project"
                     ],
                     "intent_patterns": [
-                        "(archive|move|cleanup).*(plan|planning doc)",
-                        "(plan|project|work).*(complete|done|finished)",
-                        "clean.*up.*plan"
+                        "(archive|move|cleanup).*(spec|specification)",
+                        "(spec|project|work).*(complete|done|finished)",
+                        "clean.*up.*spec"
                     ]
                 },
                 "FilesChanged": {
                     "path_patterns": [
-                        "./plans/current/**/*.md"
+                        "./specs/active/**/*.md"
                     ]
                 }
             }
         },
-        "plan-issues-create": {
+        "spec-issues-create": {
             "priority": "medium",
             "triggers": {
                 "UserPromptSubmit": {
                     "keywords": [
                         "github issue",
                         "create issue",
-                        "issues from plan",
+                        "issues from spec",
                         "convert to issues",
                         "issue tracking"
                     ],
                     "intent_patterns": [
                         "(create|generate|make).*(issue|github issue)",
-                        "(convert|transform).*(plan|spec).*(issue|github)",
-                        "issue.*from.*plan"
+                        "(convert|transform).*spec.*(issue|github)",
+                        "issue.*from.*spec"
                     ]
                 },
                 "FilesChanged": {
                     "path_patterns": [
-                        "./plans/**/*.md",
                         "./specs/**/*.md"
                     ]
                 }
@@ -318,7 +317,7 @@
             "triggers": {
                 "UserPromptSubmit": {
                     "keywords": [
-                        "execute plan",
+                        "execute spec",
                         "execute tasks",
                         "run tasks",
                         "dispatch tasks",
@@ -331,16 +330,16 @@
                         "work on tasks"
                     ],
                     "intent_patterns": [
-                        "(execute|run|dispatch).*(plan|task)",
+                        "(execute|run|dispatch).*(spec|task)",
                         "(dispatch|spawn).*(subagent|task|agent)",
                         "(start|begin).*(execution|dispatch)",
                         "(multiple|several|parallel).*(task|feature|item)",
-                        "(work on|tackle).*(task|item|feature).*(from|in).*plan"
+                        "(work on|tackle).*(task|item|feature).*(from|in).*spec"
                     ]
                 },
                 "FilesChanged": {
                     "path_patterns": [
-                        "./plans/current/**/tasks.md"
+                        "./specs/active/**/tasks.md"
                     ],
                     "content_patterns": [
                         "- \\[ \\]"
@@ -411,7 +410,7 @@
                 }
             }
         },
-        "plan-update": {
+        "spec-update": {
             "priority": "low",
             "triggers": {
                 "UserPromptSubmit": {
@@ -456,7 +455,7 @@
                 },
                 "FilesChanged": {
                     "path_patterns": [
-                        "./plans/current/**/plan.md"
+                        "./specs/active/**/spec.md"
                     ],
                     "content_patterns": [
                         "- \\[ \\]",

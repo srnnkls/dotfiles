@@ -6,7 +6,7 @@ Analysis of patterns from existing skills in this project.
 
 ### 1. Operational Skills (Workflow + State Changes)
 
-**Examples:** `plan-create`, `plan-archive`
+**Examples:** `spec-create`, `spec-archive`
 
 **Characteristics:**
 - Multi-step workflow that modifies files/state
@@ -28,7 +28,7 @@ Analysis of patterns from existing skills in this project.
 
 ### 2. Generation Skills (Transform Input → Structured Output)
 
-**Examples:** `plan-issues`
+**Examples:** `spec-issues`
 
 **Characteristics:**
 - Transform one format to another

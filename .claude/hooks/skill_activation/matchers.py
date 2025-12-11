@@ -113,12 +113,12 @@ def match_trigger(trigger: TriggerSpec, context: HookContext) -> frozenset[str]:
 # Legacy functions for backward compatibility during migration
 def match_keywords(text: str, keywords: frozenset[str]) -> frozenset[str]:
     """Match keywords in text with case-insensitive word boundary matching."""
-    return KeywordMatcher().match(text, keywords)
+    return match_word_boundaries(text, keywords)
 
 
 def match_regex_patterns(text: str, patterns: frozenset[str]) -> frozenset[str]:
     """Match regex patterns in text."""
-    return RegexMatcher().match(text, patterns)
+    return match_regex(text, patterns)
 
 
 def match_file_paths(path: Path, patterns: frozenset[str]) -> bool:

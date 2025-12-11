@@ -3,10 +3,10 @@
 **Issue Type:** [Initiative|Feature|Task]
 **Clarifications:** [N]/[limit] used
 **Created:** [Date]
-**Source:** [plan-validate | standalone]
+**Source:** [spec-validate | standalone]
 
 <!--
-If Source is "standalone" (plan-create invoked directly):
+If Source is "standalone" (spec-create invoked directly):
 - Taxonomy Coverage will show "N/A - Skipped validation"
 - Clarification Log will be empty
 - This is valid for well-understood work

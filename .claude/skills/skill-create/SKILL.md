@@ -38,7 +38,7 @@ Create a skill when:
 - `code-review-receive` (namespace-subnamespace-action)
 - `git-worktree-use` (namespace-subnamespace-action)
 - `task-completion-verify` (namespace-subnamespace-action)
-- `plan-issues-create` (namespace-subnamespace-action)
+- `spec-issues-create` (namespace-subnamespace-action)
 
 **Description format:**
 ```
@@ -150,8 +150,8 @@ Follow the {skill-name} skill workflow to {steps}.
 ## Template Patterns
 
 Three common skill types:
-- **Operational** (plan-create, plan-archive): Multi-step workflow with state changes, document templates
-- **Generation** (plan-issues): Transform input to structured output, format templates, scripts
+- **Operational** (spec-create, spec-archive): Multi-step workflow with state changes, document templates
+- **Generation** (spec-issues): Transform input to structured output, format templates, scripts
 - **Guidance** (python-*): Imperative instructions, code examples, extended patterns
 
 ---
@@ -159,9 +159,9 @@ Three common skill types:
 ## Examples
 
 See these skills for patterns:
-- `plan-create`: Operational with document templates
-- `plan-issues`: Generation with framework reference
-- `plan-archive`: Operational with completion handling
+- `spec-create`: Operational with document templates
+- `spec-issues`: Generation with framework reference
+- `spec-archive`: Operational with completion handling
 - `python-domain-types`: Guidance with code patterns
 
 ---
