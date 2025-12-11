@@ -176,10 +176,15 @@ def fetch_user(user_id: str) -> User:
 
 ---
 
-## Related Rules
+## Related Skills
 
-- **composition.md**: Classes vs modules (modules for namespacing)
-- **modules.md**: When to split files (section dividers = split signal)
+- **python-composition**: Classes vs modules (modules for namespacing)
+- **python-modules**: When to split files (section dividers = split signal)
+
+## Supporting Documentation
+
+- `guidelines.md`: Detailed comments philosophy, docstrings, logging, typing hygiene
+- `anti-patterns.md`: Comprehensive anti-patterns checklist with examples
 
 ## References
 

@@ -164,7 +164,11 @@ def find_path(root: Node, target: Node) -> list[Node] | None:
 
 ---
 
-## Related Rules
+## Related Skills
 
-- **domain-types.md**: Pattern matching on discriminated unions
-- **errors.md**: Pattern matching on Result types
+- **python-domain-types**: Pattern matching on discriminated unions
+- **python-errors**: Pattern matching on Result types
+
+## Supporting Documentation
+
+- `examples.md`: Pattern matching patterns, iterative algorithms

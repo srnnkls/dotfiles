@@ -187,7 +187,11 @@ def save_normalized_path(raw_path: str) -> None:
 
 ---
 
-## Related Rules
+## Related Skills
 
-- **async-io.md**: Result types for async error coordination
-- **domain-types.md**: Parse-don't-validate at boundaries
+- **python-async-io**: Result types for async error coordination
+- **python-domain-types**: Parse-don't-validate at boundaries
+
+## Supporting Documentation
+
+- `patterns.md`: Exception hierarchies, Result type patterns, async error coordination

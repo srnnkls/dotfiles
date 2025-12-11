@@ -1,9 +1,3 @@
----
-paths: "**/*.py, **/pyproject.toml"
----
-
-@quality.md @composition.md @control-flow.md @domain-types.md @errors.md @modules.md @async-io.md @test.md
-
 # Python Style Guide
 
 Language-specific patterns, anti-patterns, and best practices for writing Python code.
@@ -123,7 +117,7 @@ Use type hints consistently:
 
 ---
 
-## Related Rules
+## Related Skills
 
 - **code-review**: Review methodology (delegates here for Python specifics)
 - **pr-review**: GitHub PR workflow (delegates to code-review)

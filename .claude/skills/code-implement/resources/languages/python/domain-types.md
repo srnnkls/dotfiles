@@ -142,7 +142,7 @@ def parse[T](data: str, parser: Callable[[str], T]) -> Result[T, ValueError]:
 - **Ubiquitous Language**: Named types = explicit vocabulary
 - **Invariants**: Parse-don't-validate + Pydantic constraints
 
-**Progression**: Define value objects -> Add methods -> Extract shared behavior -> Extract complex logic
+**Progression**: Define value objects → Add methods → Extract shared behavior → Extract complex logic
 
 ---
 
@@ -163,11 +163,16 @@ def parse[T](data: str, parser: Callable[[str], T]) -> Result[T, ValueError]:
 
 ---
 
-## Related Rules
+## Related Skills
 
-- **composition.md**: When to add methods vs extract functions
-- **control-flow.md**: Pattern matching on discriminated unions
-- **modules.md**: Organizing domain types into bounded contexts
+- **python-composition**: When to add methods vs extract functions
+- **python-control-flow**: Pattern matching on discriminated unions
+- **python-modules**: Organizing domain types into bounded contexts
+
+## Supporting Documentation
+
+- `philosophy.md`: Full DDD concepts and rationale
+- `examples.md`: Extensive value object and type design examples
 
 ## References
 

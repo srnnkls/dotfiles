@@ -286,7 +286,7 @@ type User struct {
 
 ---
 
-## Related Rules
+## Related Files
 
 - **quality.md**: When methods belong on type vs extracted to functions
 - **modules.md**: Organizing functions into cohesive packages

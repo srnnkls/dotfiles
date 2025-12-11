@@ -272,7 +272,7 @@ defer file.Close()
 
 ---
 
-## Related Rules
+## Related Files
 
 - **composition.md**: Structs vs interfaces, when to use methods
 - **modules.md**: Package organization, internal vs public APIs
