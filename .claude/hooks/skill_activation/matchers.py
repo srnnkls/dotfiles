@@ -1,95 +1,128 @@
-"""Pure pattern matching functions.
+"""Pattern matching functions and matcher registry.
 
-All functions are pure (no side effects), explicit dependencies.
-Case-insensitive keyword matching, regex pattern matching, file matching.
+Provides matcher functions for different matching strategies
+and a registry for looking up matchers by field name.
 """
 
 from __future__ import annotations
 
+import logging
 import re
+from collections.abc import Callable
 from pathlib import Path
 
+from skill_activation.types import HookContext, TriggerSpec
 
-def match_keywords(text: str, keywords: frozenset[str]) -> frozenset[str]:
-    """Match keywords in text with case-insensitive word boundary matching.
+logger = logging.getLogger(__name__)
 
-    Args:
-        text: Text to search in (will be lowercased).
-        keywords: Keywords to match (should be lowercase).
+Matcher = Callable[[str, frozenset[str]], frozenset[str]]
 
-    Returns:
-        Frozenset of keywords that matched.
 
-    Examples:
-        >>> match_keywords("Create a dataclass", frozenset({"dataclass", "type"}))
-        frozenset({'dataclass'})
-        >>> match_keywords("Use match/case", frozenset({"match", "case"}))
-        frozenset({'match', 'case'})
-    """
-    if not text or not keywords:
+def match_word_boundaries(value: str, patterns: frozenset[str]) -> frozenset[str]:
+    """Match patterns as whole words (case-insensitive)."""
+    if not value or not patterns:
         return frozenset()
 
-    # Lowercase for case-insensitive matching
-    text_lower = text.lower()
-
-    # Match each keyword with word boundaries
+    value_lower = value.lower()
     matched = set()
-    for keyword in keywords:
-        # Simple word boundary check - keyword appears as whole word
-        # Using regex word boundaries \b
-        pattern = rf"\b{re.escape(keyword)}\b"
-        if re.search(pattern, text_lower):
+
+    for keyword in patterns:
+        pattern = rf"\b{re.escape(keyword.lower())}\b"
+        if re.search(pattern, value_lower):
             matched.add(keyword)
 
     return frozenset(matched)
 
 
-def match_regex_patterns(text: str, patterns: frozenset[str]) -> frozenset[str]:
-    """Match regex patterns in text.
-
-    Args:
-        text: Text to search in.
-        patterns: Regex patterns to match.
-
-    Returns:
-        Frozenset of patterns that matched.
-
-    Examples:
-        >>> patterns = frozenset({"(create|add).*dataclass"})
-        >>> match_regex_patterns("create a dataclass", patterns)
-        frozenset({'(create|add).*dataclass'})
-    """
-    if not text or not patterns:
+def match_regex(value: str, patterns: frozenset[str]) -> frozenset[str]:
+    """Match regex patterns (case-insensitive)."""
+    if not value or not patterns:
         return frozenset()
 
     matched = set()
+
     for pattern in patterns:
         try:
-            if re.search(pattern, text, re.IGNORECASE):
+            if re.search(pattern, value, re.IGNORECASE):
                 matched.add(pattern)
         except re.error:
-            # Skip invalid regex patterns (should be caught in validation)
             continue
 
     return frozenset(matched)
 
 
-def match_file_paths(path: Path, patterns: frozenset[str]) -> bool:
-    """Match file path against glob patterns.
+def match_exact(value: str, patterns: frozenset[str]) -> frozenset[str]:
+    """Match exact string (case-insensitive)."""
+    if not value or not patterns:
+        return frozenset()
 
-    Args:
-        path: File path to match.
-        patterns: Glob patterns (e.g., "src/**/*.py").
+    value_lower = value.lower()
+    return frozenset(p for p in patterns if p.lower() == value_lower)
 
-    Returns:
-        True if path matches any pattern, False otherwise.
 
-    Examples:
-        >>> match_file_paths(Path("src/types.py"), frozenset({"src/**/*.py"}))
-        True
-        >>> match_file_paths(Path("test.txt"), frozenset({"src/**/*.py"}))
-        False
+def match_substring(value: str, patterns: frozenset[str]) -> frozenset[str]:
+    """Match substring (case-insensitive)."""
+    if not value or not patterns:
+        return frozenset()
+
+    value_lower = value.lower()
+    return frozenset(p for p in patterns if p.lower() in value_lower)
+
+
+FIELD_MATCHERS: dict[str, Matcher] = {
+    "keywords": match_word_boundaries,
+    "intent_patterns": match_regex,
+    "prompt": match_word_boundaries,
+    "description_patterns": match_regex,
+    "agent_types": match_exact,
+    "subagent_type": match_exact,
+    "tool_names": match_exact,
+    "tool_name": match_exact,
+    "output_patterns": match_regex,
+    "content_patterns": match_regex,
+    "path_patterns": match_regex,
+}
+
+
+def match_trigger(trigger: TriggerSpec, context: HookContext) -> frozenset[str]:
+    """Match trigger patterns against hook context.
+
+    Uses OR semantics: returns all matched patterns from any field.
+    Unknown field names are logged and skipped.
     """
+    all_matched: set[str] = set()
+
+    for field_name, patterns in trigger.patterns.items():
+        if not patterns:
+            continue
+
+        match = FIELD_MATCHERS.get(field_name)
+        if match is None:
+            logger.warning("Unknown field '%s' in trigger, skipping", field_name)
+            continue
+
+        value = context.get(field_name, "")
+        if not value:
+            continue
+
+        all_matched.update(match(str(value), patterns))
+
+    return frozenset(all_matched)
+
+
+# Legacy functions for backward compatibility during migration
+def match_keywords(text: str, keywords: frozenset[str]) -> frozenset[str]:
+    """Match keywords in text with case-insensitive word boundary matching."""
+    return KeywordMatcher().match(text, keywords)
+
+
+def match_regex_patterns(text: str, patterns: frozenset[str]) -> frozenset[str]:
+    """Match regex patterns in text."""
+    return RegexMatcher().match(text, patterns)
+
+
+def match_file_paths(path: Path, patterns: frozenset[str]) -> bool:
+    """Match file path against glob patterns."""
     if not patterns:
         return False
 
@@ -98,7 +131,6 @@ def match_file_paths(path: Path, patterns: frozenset[str]) -> bool:
             if path.match(pattern):
                 return True
         except Exception:
-            # Skip invalid patterns
             continue
 
     return False
@@ -110,30 +142,12 @@ def match_file_content(
     *,
     max_bytes: int = 10_000,
 ) -> frozenset[str]:
-    """Match regex patterns in file content.
-
-    Reads up to max_bytes of the file for performance.
-
-    Args:
-        path: Path to file to read.
-        patterns: Regex patterns to match in content.
-        max_bytes: Maximum bytes to read (default 10KB).
-
-    Returns:
-        Frozenset of patterns that matched in file content.
-
-    Examples:
-        >>> # Assuming file contains "@dataclass"
-        >>> match_file_content(Path("types.py"), frozenset({"@dataclass"}))
-        frozenset({'@dataclass'})
-    """
+    """Match regex patterns in file content."""
     if not patterns or not path.exists() or not path.is_file():
         return frozenset()
 
     try:
-        # Read limited bytes for performance
         content = path.read_text(encoding="utf-8", errors="ignore")[:max_bytes]
         return match_regex_patterns(content, patterns)
     except Exception:
-        # File read errors, encoding issues, etc. - return no matches
         return frozenset()

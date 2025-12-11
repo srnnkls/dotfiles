@@ -6,8 +6,8 @@ from fixed config file location. Parse-don't-validate pattern.
 
 from __future__ import annotations
 
-import re
 import logging
+import re
 from pathlib import Path
 from typing import Any
 
@@ -19,16 +19,19 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
-from skill_activation.types import SkillRule, SkillRuleSet
+from skill_activation.types import SkillRule, SkillRuleSet, TriggerSpec
 
 _CONFIG_PATH = Path(__file__).parent.parent / "skill-rules.json"
+
+# Fields that contain regex patterns
+REGEX_FIELDS = {"intent_patterns", "description_patterns", "output_patterns", "content_patterns"}
 
 
 class SkillActivationConfig(BaseSettings):
     """Configuration for skill activation system.
 
     Uses pydantic-settings JsonConfigSettingsSource to automatically
-    load from skill-rules.json. Additional settings loaded from environment.
+    load from skill-rules.json.
     """
 
     model_config = SettingsConfigDict(
@@ -50,21 +53,44 @@ class SkillActivationConfig(BaseSettings):
 
     @model_validator(mode="before")
     @classmethod
-    def inject_skill_names(cls, data: Any) -> Any:
-        """Inject skill_name from dict keys into each SkillRule.
+    def transform_skill_rules(cls, data: Any) -> Any:
+        """Transform skill rules from JSON to internal format.
 
-        Transforms:
-            {"skills": {"python-domain-types": {...}, ...}}
-        Into:
-            {"skills": {"python-domain-types": {"skill_name": "python-domain-types", ...}, ...}}
+        - Injects skill_name from dict keys
+        - Converts trigger patterns to frozensets
         """
-        if isinstance(data, dict) and "skills" in data:
-            skills_data = data["skills"]
-            if isinstance(skills_data, dict):
-                # Inject skill_name into each rule
-                for skill_name, rule_data in skills_data.items():
-                    if isinstance(rule_data, dict):
-                        rule_data["skill_name"] = skill_name
+        if not isinstance(data, dict) or "skills" not in data:
+            return data
+
+        skills_data = data["skills"]
+        if not isinstance(skills_data, dict):
+            return data
+
+        for skill_name, rule_data in skills_data.items():
+            if not isinstance(rule_data, dict):
+                continue
+
+            rule_data["skill_name"] = skill_name
+
+            triggers = rule_data.get("triggers", {})
+            if not isinstance(triggers, dict):
+                continue
+
+            transformed_triggers = {}
+            for hook_event, trigger_data in triggers.items():
+                if not isinstance(trigger_data, dict):
+                    continue
+
+                patterns = {}
+                for field_name, field_patterns in trigger_data.items():
+                    if isinstance(field_patterns, list):
+                        patterns[field_name] = frozenset(field_patterns)
+                    elif isinstance(field_patterns, set | frozenset):
+                        patterns[field_name] = frozenset(field_patterns)
+
+                transformed_triggers[hook_event] = TriggerSpec(patterns=patterns)
+
+            rule_data["triggers"] = transformed_triggers
 
         return data
 
@@ -72,23 +98,19 @@ class SkillActivationConfig(BaseSettings):
     def validate_regex_patterns(self) -> SkillActivationConfig:
         """Validate that all regex patterns compile successfully."""
         for skill_name, rule in self.skills.items():
-            # Validate intent_patterns
-            for pattern in rule.prompt_triggers.intent_patterns:
-                try:
-                    re.compile(pattern)
-                except re.error as e:
-                    raise ValueError(
-                        f"Invalid regex in '{skill_name}' intent_patterns: '{pattern}' - {e}"
-                    ) from e
+            for hook_event, trigger in rule.triggers.items():
+                for field_name, patterns in trigger.patterns.items():
+                    if field_name not in REGEX_FIELDS:
+                        continue
 
-            # Validate content_patterns
-            for pattern in rule.file_triggers.content_patterns:
-                try:
-                    re.compile(pattern)
-                except re.error as e:
-                    raise ValueError(
-                        f"Invalid regex in '{skill_name}' content_patterns: '{pattern}' - {e}"
-                    ) from e
+                    for pattern in patterns:
+                        try:
+                            re.compile(pattern)
+                        except re.error as e:
+                            raise ValueError(
+                                f"Invalid regex in '{skill_name}' "
+                                f"triggers.{hook_event}.{field_name}: '{pattern}' - {e}"
+                            ) from e
 
         if not self.skills:
             raise ValueError("Configuration must have at least one skill")
@@ -104,13 +126,7 @@ class SkillActivationConfig(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        """Customize settings sources to use JsonConfigSettingsSource.
-
-        Priority order:
-        1. init_settings (constructor arguments - highest priority for tests)
-        2. env_settings (environment variables)
-        3. JsonConfigSettingsSource (loads from json_file in model_config)
-        """
+        """Customize settings sources to use JsonConfigSettingsSource."""
         return (
             init_settings,
             env_settings,
@@ -131,9 +147,6 @@ class SkillActivationConfig(BaseSettings):
 def load_skill_rules() -> SkillRuleSet:
     """Load skill rules from JSON configuration file.
 
-    Uses pydantic-settings to automatically load from skill-rules.json
-    in the current directory.
-
     Returns:
         Dictionary mapping skill names to validated SkillRule objects.
 
@@ -142,3 +155,9 @@ def load_skill_rules() -> SkillRuleSet:
     """
     config = SkillActivationConfig()
     return config.skills
+
+
+def configure_logging() -> None:
+    """Configure logging from environment variable."""
+    config = SkillActivationConfig()
+    config.configure_logging()

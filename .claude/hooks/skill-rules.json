@@ -1,736 +1,758 @@
 {
     "skills": {
         "plan-validate": {
-            "enforcement": "suggest",
             "priority": "high",
-            "prompt_triggers": {
-                "keywords": [
-                    "plan",
-                    "planning",
-                    "validate plan",
-                    "clarify requirements",
-                    "requirements",
-                    "scope",
-                    "unclear",
-                    "ambiguous",
-                    "not sure",
-                    "multiple approaches",
-                    "trade-offs",
-                    "which approach",
-                    "options"
-                ],
-                "intent_patterns": [
-                    "(plan|design|architect).*(feature|implementation|system)",
-                    "(validate|clarify|confirm).*(requirement|scope|approach)",
-                    "(unclear|ambiguous|not sure).*(how|what|which)",
-                    "(multiple|several).*(approach|way|option)",
-                    "(explore|consider).*(trade-?off|alternative|option)"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [],
-                "content_patterns": []
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "plan",
+                        "planning",
+                        "validate plan",
+                        "clarify requirements",
+                        "requirements",
+                        "scope",
+                        "unclear",
+                        "ambiguous",
+                        "not sure",
+                        "multiple approaches",
+                        "trade-offs",
+                        "which approach",
+                        "options"
+                    ],
+                    "intent_patterns": [
+                        "(plan|design|architect).*(feature|implementation|system)",
+                        "(validate|clarify|confirm).*(requirement|scope|approach)",
+                        "(unclear|ambiguous|not sure).*(how|what|which)",
+                        "(multiple|several).*(approach|way|option)",
+                        "(explore|consider).*(trade-?off|alternative|option)"
+                    ]
+                }
             }
         },
         "plan-create": {
-            "enforcement": "suggest",
             "priority": "high",
-            "prompt_triggers": {
-                "keywords": [
-                    "create plan",
-                    "document plan",
-                    "write plan",
-                    "plan documents",
-                    "done planning",
-                    "ready to implement",
-                    "start implementation",
-                    "let's implement",
-                    "approved",
-                    "looks good",
-                    "exit planning",
-                    "planning complete",
-                    "finalize plan"
-                ],
-                "intent_patterns": [
-                    "(create|write|document|generate).*(plan|planning doc)",
-                    "(done|finished).*(planning|plan)",
-                    "(ready|start|begin).*(implement|execution|work)",
-                    "(let'?s|we can|time to).*(implement|start|begin)",
-                    "(approve|approved|looks good|lgtm).*plan",
-                    "(exit|finish|complete).*(plan|planning)"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [],
-                "content_patterns": []
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "create plan",
+                        "document plan",
+                        "write plan",
+                        "plan documents",
+                        "done planning",
+                        "ready to implement",
+                        "start implementation",
+                        "let's implement",
+                        "approved",
+                        "looks good",
+                        "exit planning",
+                        "planning complete",
+                        "finalize plan"
+                    ],
+                    "intent_patterns": [
+                        "(create|write|document|generate).*(plan|planning doc)",
+                        "(done|finished).*(planning|plan)",
+                        "(ready|start|begin).*(implement|execution|work)",
+                        "(let'?s|we can|time to).*(implement|start|begin)",
+                        "(approve|approved|looks good|lgtm).*plan",
+                        "(exit|finish|complete).*(plan|planning)"
+                    ]
+                }
             }
         },
         "plan-archive": {
-            "enforcement": "suggest",
             "priority": "low",
-            "prompt_triggers": {
-                "keywords": [
-                    "archive plan",
-                    "plan complete",
-                    "plan done",
-                    "move to archive",
-                    "cleanup plans",
-                    "finished project"
-                ],
-                "intent_patterns": [
-                    "(archive|move|cleanup).*(plan|planning doc)",
-                    "(plan|project|work).*(complete|done|finished)",
-                    "clean.*up.*plan"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": ["./plans/current/**/*.md"],
-                "content_patterns": []
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "archive plan",
+                        "plan complete",
+                        "plan done",
+                        "move to archive",
+                        "cleanup plans",
+                        "finished project"
+                    ],
+                    "intent_patterns": [
+                        "(archive|move|cleanup).*(plan|planning doc)",
+                        "(plan|project|work).*(complete|done|finished)",
+                        "clean.*up.*plan"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "./plans/current/**/*.md"
+                    ]
+                }
             }
         },
         "plan-issues-create": {
-            "enforcement": "suggest",
             "priority": "medium",
-            "prompt_triggers": {
-                "keywords": [
-                    "github issue",
-                    "create issue",
-                    "issues from plan",
-                    "convert to issues",
-                    "issue tracking"
-                ],
-                "intent_patterns": [
-                    "(create|generate|make).*(issue|github issue)",
-                    "(convert|transform).*(plan|spec).*(issue|github)",
-                    "issue.*from.*plan"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [
-                    "./plans/**/*.md",
-                    "./specs/**/*.md"
-                ],
-                "content_patterns": []
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "github issue",
+                        "create issue",
+                        "issues from plan",
+                        "convert to issues",
+                        "issue tracking"
+                    ],
+                    "intent_patterns": [
+                        "(create|generate|make).*(issue|github issue)",
+                        "(convert|transform).*(plan|spec).*(issue|github)",
+                        "issue.*from.*plan"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "./plans/**/*.md",
+                        "./specs/**/*.md"
+                    ]
+                }
             }
         },
         "code-debug": {
-            "enforcement": "suggest",
             "priority": "high",
-            "prompt_triggers": {
-                "keywords": [
-                    "bug",
-                    "debug",
-                    "error",
-                    "failing",
-                    "broken",
-                    "not working",
-                    "crash",
-                    "exception",
-                    "traceback",
-                    "stack trace",
-                    "unexpected",
-                    "investigate"
-                ],
-                "intent_patterns": [
-                    "(fix|debug|investigate|find).*(bug|error|issue|problem)",
-                    "test.*(fail|broken|error)",
-                    "(why|what).*(fail|error|crash|break)",
-                    "not (working|passing|correct)",
-                    "(trace|find).*(cause|source|origin)"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [],
-                "content_patterns": []
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "bug",
+                        "debug",
+                        "error",
+                        "failing",
+                        "broken",
+                        "not working",
+                        "crash",
+                        "exception",
+                        "traceback",
+                        "stack trace",
+                        "unexpected",
+                        "investigate"
+                    ],
+                    "intent_patterns": [
+                        "(fix|debug|investigate|find).*(bug|error|issue|problem)",
+                        "test.*(fail|broken|error)",
+                        "(why|what).*(fail|error|crash|break)",
+                        "not (working|passing|correct)",
+                        "(trace|find).*(cause|source|origin)"
+                    ]
+                }
             }
         },
         "code-review": {
-            "enforcement": "suggest",
             "priority": "medium",
-            "prompt_triggers": {
-                "keywords": [
-                    "review",
-                    "code review",
-                    "check code",
-                    "review changes",
-                    "look over"
-                ],
-                "intent_patterns": [
-                    "review.*(code|changes|implementation)",
-                    "(check|look at|examine).*(code|changes)",
-                    "before (PR|pull request|commit)"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [],
-                "content_patterns": []
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "review",
+                        "code review",
+                        "check code",
+                        "review changes",
+                        "look over"
+                    ],
+                    "intent_patterns": [
+                        "review.*(code|changes|implementation)",
+                        "(check|look at|examine).*(code|changes)",
+                        "before (PR|pull request|commit)"
+                    ]
+                }
             }
         },
         "code-review-receive": {
-            "enforcement": "suggest",
             "priority": "medium",
-            "prompt_triggers": {
-                "keywords": [
-                    "feedback",
-                    "review comments",
-                    "reviewer said",
-                    "address comments",
-                    "fix review",
-                    "review feedback"
-                ],
-                "intent_patterns": [
-                    "(address|fix|handle).*(feedback|comments|review)",
-                    "reviewer.*(said|mentioned|asked|suggested)",
-                    "(implement|apply).*(feedback|suggestion)"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [],
-                "content_patterns": []
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "feedback",
+                        "review comments",
+                        "reviewer said",
+                        "address comments",
+                        "fix review",
+                        "review feedback"
+                    ],
+                    "intent_patterns": [
+                        "(address|fix|handle).*(feedback|comments|review)",
+                        "reviewer.*(said|mentioned|asked|suggested)",
+                        "(implement|apply).*(feedback|suggestion)"
+                    ]
+                }
             }
         },
         "code-test": {
-            "enforcement": "suggest",
             "priority": "high",
-            "prompt_triggers": {
-                "keywords": [
-                    "test",
-                    "tdd",
-                    "test-driven",
-                    "write test",
-                    "add test",
-                    "unit test",
-                    "test first",
-                    "red green",
-                    "implement",
-                    "add feature",
-                    "create function",
-                    "write code",
-                    "fix bug",
-                    "new feature"
-                ],
-                "intent_patterns": [
-                    "(write|add|create).*(test|spec)",
-                    "test.*(first|driven|before)",
-                    "(implement|build).*(with test|tdd)",
-                    "red.?green.?refactor",
-                    "(implement|add|create|write).*(feature|function|class|module)",
-                    "(fix|resolve).*(bug|issue|error)",
-                    "let'?s (implement|add|create|write)"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [
-                    "**/test_*.py",
-                    "**/*_test.py",
-                    "**/tests/**/*.py",
-                    "**/*.test.ts",
-                    "**/*.spec.ts"
-                ],
-                "content_patterns": []
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "test",
+                        "tdd",
+                        "test-driven",
+                        "write test",
+                        "add test",
+                        "unit test",
+                        "test first",
+                        "red green",
+                        "implement",
+                        "add feature",
+                        "create function",
+                        "write code",
+                        "fix bug",
+                        "new feature"
+                    ],
+                    "intent_patterns": [
+                        "(write|add|create).*(test|spec)",
+                        "test.*(first|driven|before)",
+                        "(implement|build).*(with test|tdd)",
+                        "red.?green.?refactor",
+                        "(implement|add|create|write).*(feature|function|class|module)",
+                        "(fix|resolve).*(bug|issue|error)",
+                        "let'?s (implement|add|create|write)"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "**/test_*.py",
+                        "**/*_test.py",
+                        "**/tests/**/*.py",
+                        "**/*.test.ts",
+                        "**/*.spec.ts"
+                    ]
+                }
             }
         },
         "code-implement": {
-            "enforcement": "suggest",
             "priority": "medium",
-            "prompt_triggers": {
-                "keywords": [
-                    "python",
-                    "write code",
-                    "implement",
-                    "coding style",
-                    "best practice",
-                    "pattern"
-                ],
-                "intent_patterns": [
-                    "(write|implement|create).*(python|code|function|class)",
-                    "(python|code).*(pattern|style|convention)"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [
-                    "src/**/*.py"
-                ],
-                "content_patterns": []
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "python",
+                        "write code",
+                        "implement",
+                        "coding style",
+                        "best practice",
+                        "pattern"
+                    ],
+                    "intent_patterns": [
+                        "(write|implement|create).*(python|code|function|class)",
+                        "(python|code).*(pattern|style|convention)"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "src/**/*.py"
+                    ]
+                }
             }
         },
         "task-completion-verify": {
-            "enforcement": "suggest",
             "priority": "high",
-            "prompt_triggers": {
-                "keywords": [
-                    "done",
-                    "complete",
-                    "finished",
-                    "ready",
-                    "verify",
-                    "check if",
-                    "tests pass",
-                    "working now"
-                ],
-                "intent_patterns": [
-                    "(is it|are we).*(done|complete|ready)",
-                    "(verify|check|confirm).*(complete|done|working|pass)",
-                    "(should be|looks).*(done|complete|fixed)"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [],
-                "content_patterns": []
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "done",
+                        "complete",
+                        "finished",
+                        "ready",
+                        "verify",
+                        "check if",
+                        "tests pass",
+                        "working now"
+                    ],
+                    "intent_patterns": [
+                        "(is it|are we).*(done|complete|ready)",
+                        "(verify|check|confirm).*(complete|done|working|pass)",
+                        "(should be|looks).*(done|complete|fixed)"
+                    ]
+                }
             }
         },
         "git-worktree-use": {
-            "enforcement": "suggest",
             "priority": "medium",
-            "prompt_triggers": {
-                "keywords": [
-                    "worktree",
-                    "git worktree",
-                    "isolated",
-                    "isolation",
-                    "parallel branch",
-                    "separate workspace"
-                ],
-                "intent_patterns": [
-                    "(create|setup|use).*(worktree|isolated|workspace)",
-                    "(work|develop).*(parallel|isolation|separate)",
-                    "git worktree"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [
-                    "**/.worktrees/**/*",
-                    "**/worktrees/**/*"
-                ],
-                "content_patterns": []
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "worktree",
+                        "git worktree",
+                        "isolated",
+                        "isolation",
+                        "parallel branch",
+                        "separate workspace"
+                    ],
+                    "intent_patterns": [
+                        "(create|setup|use).*(worktree|isolated|workspace)",
+                        "(work|develop).*(parallel|isolation|separate)",
+                        "git worktree"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "**/.worktrees/**/*",
+                        "**/worktrees/**/*"
+                    ]
+                }
             }
         },
         "pr-review": {
-            "enforcement": "suggest",
             "priority": "high",
-            "prompt_triggers": {
-                "keywords": [
-                    "pr",
-                    "pull request",
-                    "github pr",
-                    "review pr",
-                    "gh pr"
-                ],
-                "intent_patterns": [
-                    "review.*(pr|pull request|#\\d+)",
-                    "(pr|pull request).*(review|comment|feedback)",
-                    "gh pr"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [
-                    "**/reviews/*.yaml"
-                ],
-                "content_patterns": []
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "pr",
+                        "pull request",
+                        "github pr",
+                        "review pr",
+                        "gh pr"
+                    ],
+                    "intent_patterns": [
+                        "review.*(pr|pull request|#\\d+)",
+                        "(pr|pull request).*(review|comment|feedback)",
+                        "gh pr"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "**/reviews/*.yaml"
+                    ]
+                }
             }
         },
         "task-dispatch": {
-            "enforcement": "suggest",
             "priority": "high",
-            "prompt_triggers": {
-                "keywords": [
-                    "execute plan",
-                    "execute tasks",
-                    "run tasks",
-                    "dispatch tasks",
-                    "dispatch",
-                    "subagent",
-                    "parallel tasks",
-                    "multiple tasks",
-                    "several tasks",
-                    "independent tasks",
-                    "work on tasks"
-                ],
-                "intent_patterns": [
-                    "(execute|run|dispatch).*(plan|task)",
-                    "(dispatch|spawn).*(subagent|task|agent)",
-                    "(start|begin).*(execution|dispatch)",
-                    "(multiple|several|parallel).*(task|feature|item)",
-                    "(work on|tackle).*(task|item|feature).*(from|in).*plan"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [
-                    "./plans/current/**/tasks.md"
-                ],
-                "content_patterns": [
-                    "- \\[ \\]"
-                ]
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "execute plan",
+                        "execute tasks",
+                        "run tasks",
+                        "dispatch tasks",
+                        "dispatch",
+                        "subagent",
+                        "parallel tasks",
+                        "multiple tasks",
+                        "several tasks",
+                        "independent tasks",
+                        "work on tasks"
+                    ],
+                    "intent_patterns": [
+                        "(execute|run|dispatch).*(plan|task)",
+                        "(dispatch|spawn).*(subagent|task|agent)",
+                        "(start|begin).*(execution|dispatch)",
+                        "(multiple|several|parallel).*(task|feature|item)",
+                        "(work on|tackle).*(task|item|feature).*(from|in).*plan"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "./plans/current/**/tasks.md"
+                    ],
+                    "content_patterns": [
+                        "- \\[ \\]"
+                    ]
+                }
             }
         },
         "skill-create": {
-            "enforcement": "suggest",
             "priority": "medium",
-            "prompt_triggers": {
-                "keywords": [
-                    "skill",
-                    "claude skill",
-                    "create skill",
-                    "new skill",
-                    "add skill",
-                    "slash command",
-                    "hook",
-                    "skill activation"
-                ],
-                "intent_patterns": [
-                    "(create|add|build|write).*skill",
-                    "(new|custom).*skill",
-                    "skill.*(for|to|that)"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [
-                    "**/.claude/skills/**/*",
-                    "**/.claude/commands/**/*"
-                ],
-                "content_patterns": []
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "skill",
+                        "claude skill",
+                        "create skill",
+                        "new skill",
+                        "add skill",
+                        "slash command",
+                        "hook",
+                        "skill activation"
+                    ],
+                    "intent_patterns": [
+                        "(create|add|build|write).*skill",
+                        "(new|custom).*skill",
+                        "skill.*(for|to|that)"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "**/.claude/skills/**/*",
+                        "**/.claude/commands/**/*"
+                    ]
+                }
             }
         },
         "dotfiles-manage": {
-            "enforcement": "suggest",
             "priority": "medium",
-            "prompt_triggers": {
-                "keywords": [
-                    "dotfiles",
-                    "dotter",
-                    ".config",
-                    ".doom.d",
-                    "karabiner",
-                    "zshrc",
-                    "bashrc",
-                    "symlink",
-                    "stow"
-                ],
-                "intent_patterns": [
-                    "(add|create|update|edit).*dotfile",
-                    "(manage|sync|deploy).*config",
-                    "dotter (deploy|undeploy)",
-                    "(add|track).*\\.(config|zshrc|bashrc)"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [
-                    "**/dotfiles/**/*",
-                    "**/.dotter/*.toml",
-                    "**/.config/**/*"
-                ],
-                "content_patterns": [
-                    "\\[.*\\.files\\]",
-                    "symlink"
-                ]
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "dotfiles",
+                        "dotter",
+                        ".config",
+                        ".doom.d",
+                        "karabiner",
+                        "zshrc",
+                        "bashrc",
+                        "symlink",
+                        "stow"
+                    ],
+                    "intent_patterns": [
+                        "(add|create|update|edit).*dotfile",
+                        "(manage|sync|deploy).*config",
+                        "dotter (deploy|undeploy)",
+                        "(add|track).*\\.(config|zshrc|bashrc)"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "**/dotfiles/**/*",
+                        "**/.dotter/*.toml",
+                        "**/.config/**/*"
+                    ],
+                    "content_patterns": [
+                        "\\[.*\\.files\\]",
+                        "symlink"
+                    ]
+                }
             }
         },
         "plan-update": {
-            "enforcement": "suggest",
             "priority": "low",
-            "prompt_triggers": {
-                "keywords": [
-                    "done",
-                    "finished",
-                    "completed",
-                    "what's next",
-                    "next task",
-                    "commit",
-                    "push",
-                    "create pr",
-                    "blocked",
-                    "stuck",
-                    "waiting for",
-                    "all done",
-                    "also done",
-                    "done for today",
-                    "taking a break",
-                    "also need to",
-                    "turns out",
-                    "should split",
-                    "tests pass",
-                    "build succeeds"
-                ],
-                "intent_patterns": [
-                    "\\b(done|finished|completed)\\b.*\\b(task|feature|item)",
-                    "\\b(task|feature|item).*\\b(done|finished|completed)",
-                    "\\b(what'?s|what is) next",
-                    "\\bnext (task|step|item)",
-                    "\\b(commit|push).*(change|code)",
-                    "\\bcreate (a )?pr",
-                    "\\b(blocked|stuck|can'?t (continue|proceed))",
-                    "\\bwaiting (for|on)",
-                    "\\ball (done|finished|complete|set)",
-                    "\\b(done|finished) for (now|today|the day)",
-                    "\\b(also need to|need to also)",
-                    "\\b(found|discovered|realized) (that )?we need",
-                    "\\btests? (now )?(pass|passing|green)",
-                    "\\bbuild (succeed|success|now works)"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": ["./plans/current/**/plan.md"],
-                "content_patterns": ["- \\[ \\]", "- \\[x\\]", "- \\[•\\]"]
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "done",
+                        "finished",
+                        "completed",
+                        "what's next",
+                        "next task",
+                        "commit",
+                        "push",
+                        "create pr",
+                        "blocked",
+                        "stuck",
+                        "waiting for",
+                        "all done",
+                        "also done",
+                        "done for today",
+                        "taking a break",
+                        "also need to",
+                        "turns out",
+                        "should split",
+                        "tests pass",
+                        "build succeeds"
+                    ],
+                    "intent_patterns": [
+                        "\\b(done|finished|completed)\\b.*\\b(task|feature|item)",
+                        "\\b(task|feature|item).*\\b(done|finished|completed)",
+                        "\\b(what'?s|what is) next",
+                        "\\bnext (task|step|item)",
+                        "\\b(commit|push).*(change|code)",
+                        "\\bcreate (a )?pr",
+                        "\\b(blocked|stuck|can'?t (continue|proceed))",
+                        "\\bwaiting (for|on)",
+                        "\\ball (done|finished|complete|set)",
+                        "\\b(done|finished) for (now|today|the day)",
+                        "\\b(also need to|need to also)",
+                        "\\b(found|discovered|realized) (that )?we need",
+                        "\\btests? (now )?(pass|passing|green)",
+                        "\\bbuild (succeed|success|now works)"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "./plans/current/**/plan.md"
+                    ],
+                    "content_patterns": [
+                        "- \\[ \\]",
+                        "- \\[x\\]",
+                        "- \\[\u2022\\]"
+                    ]
+                },
+                "SubagentStop": {
+                    "description_patterns": [
+                        "implement",
+                        "task-implementer",
+                        "Implement"
+                    ],
+                    "agent_types": [
+                        "task-implementer"
+                    ]
+                }
             }
         },
         "python-domain-types": {
-            "enforcement": "suggest",
             "priority": "high",
-            "prompt_triggers": {
-                "keywords": [
-                    "dataclass",
-                    "frozen dataclass",
-                    "pydantic",
-                    "field",
-                    "value object",
-                    "parse-don't-validate",
-                    "discriminated union",
-                    "literal type",
-                    "domain model",
-                    "immutable",
-                    "kw_only",
-                    "type alias",
-                    "schema",
-                    "dto",
-                    "domain type",
-                    "type annotation",
-                    "field constraint",
-                    "validation constraint",
-                    "deserialize",
-                    "serialize"
-                ],
-                "intent_patterns": [
-                    "(create|add|define|model).*(type|dataclass|model|domain)",
-                    "(design|structure).*(type|data|model)",
-                    "parse.*validate",
-                    "discriminated.*union",
-                    "value.*object"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": [
-                    "src/**/types.py",
-                    "src/**/models.py",
-                    "src/**/domain/*.py"
-                ],
-                "content_patterns": [
-                    "@dataclass",
-                    "frozen=True",
-                    "from pydantic",
-                    "Field\\(",
-                    "Literal\\["
-                ]
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "dataclass",
+                        "frozen dataclass",
+                        "pydantic",
+                        "field",
+                        "value object",
+                        "parse-don't-validate",
+                        "discriminated union",
+                        "literal type",
+                        "domain model",
+                        "immutable",
+                        "kw_only",
+                        "type alias",
+                        "schema",
+                        "dto",
+                        "domain type",
+                        "type annotation",
+                        "field constraint",
+                        "validation constraint",
+                        "deserialize",
+                        "serialize"
+                    ],
+                    "intent_patterns": [
+                        "(create|add|define|model).*(type|dataclass|model|domain)",
+                        "(design|structure).*(type|data|model)",
+                        "parse.*validate",
+                        "discriminated.*union",
+                        "value.*object"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "src/**/types.py",
+                        "src/**/models.py",
+                        "src/**/domain/*.py"
+                    ],
+                    "content_patterns": [
+                        "@dataclass",
+                        "frozen=True",
+                        "from pydantic",
+                        "Field\\(",
+                        "Literal\\["
+                    ]
+                }
             }
         },
         "python-composition": {
-            "enforcement": "suggest",
             "priority": "high",
-            "prompt_triggers": {
-                "keywords": [
-                    "inheritance",
-                    "inherit",
-                    "base class",
-                    "protocol",
-                    "composition",
-                    "staticmethod",
-                    "mixin",
-                    "adapter",
-                    "renderer",
-                    "abstract base",
-                    "interface",
-                    "extend class",
-                    "dependency injection",
-                    "decouple"
-                ],
-                "intent_patterns": [
-                    "(inherit|extend).*(class|base)",
-                    "(create|use|define).*(protocol|composition)",
-                    "(refactor|remove|avoid).*(inheritance|base class)",
-                    "avoid.*inheritance",
-                    "(class|function|module).*vs.*(class|function|module)",
-                    "(extract|move).*logic"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": ["src/**/*.py"],
-                "content_patterns": [
-                    "class\\s+\\w+\\([^)]+\\):",
-                    "@staticmethod",
-                    "class\\s+\\w+.*Mixin",
-                    "from typing import Protocol",
-                    "class\\s+\\w+\\(Protocol\\)"
-                ]
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "inheritance",
+                        "inherit",
+                        "base class",
+                        "protocol",
+                        "composition",
+                        "staticmethod",
+                        "mixin",
+                        "adapter",
+                        "renderer",
+                        "abstract base",
+                        "interface",
+                        "extend class",
+                        "dependency injection",
+                        "decouple"
+                    ],
+                    "intent_patterns": [
+                        "(inherit|extend).*(class|base)",
+                        "(create|use|define).*(protocol|composition)",
+                        "(refactor|remove|avoid).*(inheritance|base class)",
+                        "avoid.*inheritance",
+                        "(class|function|module).*vs.*(class|function|module)",
+                        "(extract|move).*logic"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "src/**/*.py"
+                    ],
+                    "content_patterns": [
+                        "class\\s+\\w+\\([^)]+\\):",
+                        "@staticmethod",
+                        "class\\s+\\w+.*Mixin",
+                        "from typing import Protocol",
+                        "class\\s+\\w+\\(Protocol\\)"
+                    ]
+                }
             }
         },
         "python-control-flow": {
-            "enforcement": "suggest",
             "priority": "medium",
-            "prompt_triggers": {
-                "keywords": [
-                    "match case",
-                    "pattern matching",
-                    "structural pattern",
-                    "if elif",
-                    "recursion vs iteration",
-                    "tree traversal",
-                    "graph traversal",
-                    "switch case",
-                    "control flow",
-                    "recursive function",
-                    "iterative loop"
-                ],
-                "intent_patterns": [
-                    "(use|write|add|convert).*(match|case|pattern matching)",
-                    "(replace|refactor).*(if.*elif|nested if)",
-                    "(traverse|walk|iterate).*(tree|graph)",
-                    "recursion.*vs.*iteration"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": ["src/**/*.py"],
-                "content_patterns": [
-                    "match\\s+\\w+:",
-                    "case\\s+.*:",
-                    "if.*elif.*elif"
-                ]
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "match case",
+                        "pattern matching",
+                        "structural pattern",
+                        "if elif",
+                        "recursion vs iteration",
+                        "tree traversal",
+                        "graph traversal",
+                        "switch case",
+                        "control flow",
+                        "recursive function",
+                        "iterative loop"
+                    ],
+                    "intent_patterns": [
+                        "(use|write|add|convert).*(match|case|pattern matching)",
+                        "(replace|refactor).*(if.*elif|nested if)",
+                        "(traverse|walk|iterate).*(tree|graph)",
+                        "recursion.*vs.*iteration"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "src/**/*.py"
+                    ],
+                    "content_patterns": [
+                        "match\\s+\\w+:",
+                        "case\\s+.*:",
+                        "if.*elif.*elif"
+                    ]
+                }
             }
         },
         "python-errors": {
-            "enforcement": "suggest",
             "priority": "medium",
-            "prompt_triggers": {
-                "keywords": [
-                    "exception handling",
-                    "error handling",
-                    "try except",
-                    "raise exception",
-                    "result type",
-                    "exception hierarchy",
-                    "custom exception",
-                    "error propagation",
-                    "exception boundary",
-                    "success failure"
-                ],
-                "intent_patterns": [
-                    "(add|handle|catch|throw).*(error|exception)",
-                    "error.*handling",
-                    "(create|define).*(exception|error class)",
-                    "result.*type",
-                    "exception.*hierarchy"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": ["src/**/*.py"],
-                "content_patterns": [
-                    "class\\s+\\w+Error\\s*\\(Exception\\)",
-                    "try:",
-                    "except\\s+\\w+.*:",
-                    "raise\\s+\\w+Error",
-                    "type Result\\["
-                ]
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "exception handling",
+                        "error handling",
+                        "try except",
+                        "raise exception",
+                        "result type",
+                        "exception hierarchy",
+                        "custom exception",
+                        "error propagation",
+                        "exception boundary",
+                        "success failure"
+                    ],
+                    "intent_patterns": [
+                        "(add|handle|catch|throw).*(error|exception)",
+                        "error.*handling",
+                        "(create|define).*(exception|error class)",
+                        "result.*type",
+                        "exception.*hierarchy"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "src/**/*.py"
+                    ],
+                    "content_patterns": [
+                        "class\\s+\\w+Error\\s*\\(Exception\\)",
+                        "try:",
+                        "except\\s+\\w+.*:",
+                        "raise\\s+\\w+Error",
+                        "type Result\\["
+                    ]
+                }
             }
         },
         "python-async-io": {
-            "enforcement": "suggest",
             "priority": "medium",
-            "prompt_triggers": {
-                "keywords": [
-                    "async await",
-                    "asyncio",
-                    "taskgroup",
-                    "async timeout",
-                    "async def",
-                    "async generator",
-                    "async iterator",
-                    "blocking io",
-                    "aiofiles",
-                    "concurrent io",
-                    "async stream",
-                    "coroutine",
-                    "async task"
-                ],
-                "intent_patterns": [
-                    "(make|write|convert).*(async|asynchronous)",
-                    "(add|use).*(await|asyncio|taskgroup)",
-                    "(concurrent|parallel).*(request|operation|fetch)",
-                    "stream.*data"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": ["src/**/*.py"],
-                "content_patterns": [
-                    "async\\s+def",
-                    "await\\s+",
-                    "asyncio\\.TaskGroup",
-                    "AsyncIterator\\[",
-                    "async\\s+with"
-                ]
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "async await",
+                        "asyncio",
+                        "taskgroup",
+                        "async timeout",
+                        "async def",
+                        "async generator",
+                        "async iterator",
+                        "blocking io",
+                        "aiofiles",
+                        "concurrent io",
+                        "async stream",
+                        "coroutine",
+                        "async task"
+                    ],
+                    "intent_patterns": [
+                        "(make|write|convert).*(async|asynchronous)",
+                        "(add|use).*(await|asyncio|taskgroup)",
+                        "(concurrent|parallel).*(request|operation|fetch)",
+                        "stream.*data"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "src/**/*.py"
+                    ],
+                    "content_patterns": [
+                        "async\\s+def",
+                        "await\\s+",
+                        "asyncio\\.TaskGroup",
+                        "AsyncIterator\\[",
+                        "async\\s+with"
+                    ]
+                }
             }
         },
         "python-modules": {
-            "enforcement": "suggest",
             "priority": "low",
-            "prompt_triggers": {
-                "keywords": [
-                    "module organization",
-                    "package structure",
-                    "__init__",
-                    "__all__",
-                    "src layout",
-                    "split module",
-                    "reorganize modules",
-                    "feature-based modules",
-                    "public api",
-                    "module cohesion",
-                    "project structure"
-                ],
-                "intent_patterns": [
-                    "(organize|structure|refactor).*(code|module|package|import)",
-                    "(create|setup).*(package|module|structure)",
-                    "(split|reorganize|separate).*file",
-                    "src.*layout"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": ["src/**/__init__.py"],
-                "content_patterns": [
-                    "__all__\\s*=",
-                    "from\\s+\\w+\\s+import",
-                    "# ===+"
-                ]
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "module organization",
+                        "package structure",
+                        "__init__",
+                        "__all__",
+                        "src layout",
+                        "split module",
+                        "reorganize modules",
+                        "feature-based modules",
+                        "public api",
+                        "module cohesion",
+                        "project structure"
+                    ],
+                    "intent_patterns": [
+                        "(organize|structure|refactor).*(code|module|package|import)",
+                        "(create|setup).*(package|module|structure)",
+                        "(split|reorganize|separate).*file",
+                        "src.*layout"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "src/**/__init__.py"
+                    ],
+                    "content_patterns": [
+                        "__all__\\s*=",
+                        "from\\s+\\w+\\s+import",
+                        "# ===+"
+                    ]
+                }
             }
         },
         "python-quality": {
-            "enforcement": "suggest",
             "priority": "low",
-            "prompt_triggers": {
-                "keywords": [
-                    "code review",
-                    "naming convention",
-                    "docstring",
-                    "code quality",
-                    "clean code",
-                    "type hint",
-                    "anti-pattern",
-                    "code smell",
-                    "logging setup",
-                    "readable",
-                    "maintainable"
-                ],
-                "intent_patterns": [
-                    "(refactor|improve|clean).*(code|naming|quality)",
-                    "(review|check|audit).*(quality|style|code)",
-                    "(add|improve|fix).*(comment|docstring|name|type hint)",
-                    "(identify|find|detect).*(anti-pattern|code smell)"
-                ]
-            },
-            "file_triggers": {
-                "path_patterns": ["src/**/*.py"],
-                "content_patterns": [
-                    "# ===+",
-                    "logging\\.basicConfig",
-                    "@staticmethod"
-                ]
+            "triggers": {
+                "UserPromptSubmit": {
+                    "keywords": [
+                        "code review",
+                        "naming convention",
+                        "docstring",
+                        "code quality",
+                        "clean code",
+                        "type hint",
+                        "anti-pattern",
+                        "code smell",
+                        "logging setup",
+                        "readable",
+                        "maintainable"
+                    ],
+                    "intent_patterns": [
+                        "(refactor|improve|clean).*(code|naming|quality)",
+                        "(review|check|audit).*(quality|style|code)",
+                        "(add|improve|fix).*(comment|docstring|name|type hint)",
+                        "(identify|find|detect).*(anti-pattern|code smell)"
+                    ]
+                },
+                "FilesChanged": {
+                    "path_patterns": [
+                        "src/**/*.py"
+                    ],
+                    "content_patterns": [
+                        "# ===+",
+                        "logging\\.basicConfig",
+                        "@staticmethod"
+                    ]
+                }
             }
         }
     }

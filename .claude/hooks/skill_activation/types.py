@@ -8,63 +8,67 @@ for internal types.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field
 from pydantic.dataclasses import dataclass as pydantic_dataclass
 
-# Type aliases for clarity
 Priority = Literal["high", "medium", "low"]
 Enforcement = Literal["suggest", "require"]
 
+HookEvent = Literal[
+    "UserPromptSubmit",
+    "SubagentStop",
+    "PostToolUse",
+    "PreToolUse",
+    "NotificationReceived",
+]
 
-@pydantic_dataclass(frozen=True, kw_only=True)
-class PromptTrigger:
-    """Triggers based on user prompt content.
-
-    Attributes:
-        keywords: Keywords to match (case-insensitive word matching).
-        intent_patterns: Regex patterns for intent detection.
-    """
-
-    keywords: frozenset[str] = Field(default_factory=frozenset)
-    intent_patterns: frozenset[str] = Field(default_factory=frozenset)
+HookContext = dict[str, Any]
 
 
 @pydantic_dataclass(frozen=True, kw_only=True)
-class FileTrigger:
-    """Triggers based on file paths or content.
+class TriggerSpec:
+    """Generic trigger spec - fields depend on hook type.
 
-    Attributes:
-        path_patterns: Glob patterns for file paths (e.g., 'src/**/types.py').
-        content_patterns: Regex patterns for file content inspection.
+    Each hook defines what fields its triggers can match against.
+    Field names map to pattern sets that are matched using the
+    appropriate FieldMatcher from the registry.
+
+    Example for UserPromptSubmit:
+        patterns = {
+            "keywords": frozenset(["test", "implement"]),
+            "intent_patterns": frozenset([r"add.*feature"]),
+        }
+
+    Example for SubagentStop:
+        patterns = {
+            "description_patterns": frozenset(["implement"]),
+            "agent_types": frozenset(["task-implementer"]),
+        }
     """
 
-    path_patterns: frozenset[str] = Field(default_factory=frozenset)
-    content_patterns: frozenset[str] = Field(default_factory=frozenset)
+    patterns: dict[str, frozenset[str]] = Field(default_factory=dict)
 
 
 @pydantic_dataclass(frozen=True, kw_only=True)
 class SkillRule:
     """Complete configuration for a skill's activation rules.
 
-    Invariants:
-        - skill_name must be non-empty
-        - At least one trigger type should have non-empty patterns
+    Triggers are organized by hook event, allowing the same skill
+    to be activated by different hooks with different criteria.
 
     Attributes:
         skill_name: Name of the skill (matches .claude/skills/* directory).
         enforcement: How strongly to recommend ('suggest' or 'require').
         priority: Display priority for sorting suggestions.
-        prompt_triggers: Triggers based on user prompt.
-        file_triggers: Triggers based on edited files.
+        triggers: Hook-specific trigger specifications.
     """
 
     skill_name: str = Field(min_length=1)
     enforcement: Enforcement = "suggest"
     priority: Priority = "medium"
-    prompt_triggers: PromptTrigger = Field(default_factory=PromptTrigger)
-    file_triggers: FileTrigger = Field(default_factory=FileTrigger)
+    triggers: dict[str, TriggerSpec] = Field(default_factory=dict)
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""SubagentStop hook: Verify TDD evidence before allowing implementer completion.
+"""SubagentStop hook: Verify TDD evidence and suggest follow-up skills.
 
 Reads subagent output from stdin (JSON), checks for required tdd_evidence section,
-blocks completion if missing or incomplete.
+blocks completion if missing or incomplete. On success, suggests relevant skills
+via skill_activation system.
 
 Non-blocking for non-implementer subagents.
 
@@ -45,17 +46,7 @@ REQUIRED_EVIDENCE_FIELDS = [
 
 
 def is_implementer_subagent(data: dict) -> bool:
-    """Check if this subagent is an implementer.
-
-    Looks for implementer indicators in description, transcript path,
-    or other metadata.
-
-    Args:
-        data: JSON data from stdin.
-
-    Returns:
-        True if this appears to be an implementer subagent.
-    """
+    """Check if this subagent is an implementer."""
     description = data.get("description", "")
     transcript_path = data.get("transcript_path", "")
     agent_type = data.get("agent_type", "")
@@ -72,16 +63,7 @@ def is_implementer_subagent(data: dict) -> bool:
 
 
 def extract_tdd_evidence(data: dict) -> dict | None:
-    """Extract TDD evidence from subagent output.
-
-    Looks for tdd_evidence YAML block in the output or last response.
-
-    Args:
-        data: JSON data from stdin.
-
-    Returns:
-        Dict with 'valid' bool and details, or None if not found.
-    """
+    """Extract TDD evidence from subagent output."""
     output_text = data.get("last_response", "") or data.get("output", "")
 
     if not output_text:
@@ -138,6 +120,40 @@ def extract_tdd_evidence(data: dict) -> dict | None:
     return {"valid": True, "raw": evidence_text}
 
 
+def inject_skill_suggestions(data: dict) -> None:
+    """Inject skill suggestions via skill_activation system."""
+    try:
+        from skill_activation import analyze_hook, load_skill_rules
+        from skill_activation.formatters import format_injection
+
+        rules = load_skill_rules()
+
+        # Build context for SubagentStop hook
+        context = {
+            "description": data.get("description", ""),
+            "description_patterns": data.get("description", ""),
+            "agent_type": data.get("agent_type", ""),
+            "agent_types": data.get("agent_type", ""),
+            "subagent_type": data.get("subagent_type", data.get("agent_type", "")),
+        }
+
+        matches = analyze_hook("SubagentStop", context, rules)
+
+        if matches:
+            reminder = format_injection(matches)
+            output = {
+                "hookSpecificOutput": {
+                    "hookEventName": "SubagentStop",
+                    "additionalContext": reminder,
+                }
+            }
+            print(json.dumps(output))
+            logger.debug("Injected skill suggestions: %s", [m.skill_name for m in matches])
+
+    except Exception as e:
+        logger.debug("Failed to inject skill suggestions: %s", e)
+
+
 def main() -> None:
     """Run SubagentStop hook."""
     try:
@@ -185,13 +201,8 @@ def main() -> None:
 
         logger.debug("TDD evidence valid, allowing stop")
 
-        # Remind to update plan after successful implementer completion
-        print(
-            "\nImplementation task completed. Consider running `/plan.update` "
-            "to sync plan status with actual progress.",
-            file=sys.stdout,
-        )
-        sys.stdout.flush()
+        # Inject skill suggestions via skill_activation system
+        inject_skill_suggestions(data)
 
         sys.exit(0)
 
