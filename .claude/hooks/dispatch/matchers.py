@@ -2,6 +2,8 @@
 
 Provides matcher functions for different matching strategies
 and a registry for looking up matchers by field name.
+
+Extended from skill_activation.matchers with specialized trigger matchers.
 """
 
 from __future__ import annotations
@@ -11,7 +13,14 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
-from skill_activation.types import HookContext, TriggerSpec
+from dispatch.types import (
+    HookContext,
+    OutputMissingTrigger,
+    SkillInvokedTrigger,
+    TodoStateTrigger,
+    ToolResultTrigger,
+    TriggerSpec,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -76,19 +85,111 @@ FIELD_MATCHERS: dict[str, Matcher] = {
     "description_patterns": match_regex,
     "agent_types": match_exact,
     "subagent_type": match_exact,
-    "tool_names": match_exact,
-    "tool_name": match_exact,
     "output_patterns": match_regex,
     "content_patterns": match_regex,
     "path_patterns": match_regex,
 }
 
 
+def match_tool_result_trigger(
+    trigger: ToolResultTrigger, context: HookContext
+) -> frozenset[str]:
+    """Match tool execution results.
+
+    tool_name is required. parameter_patterns is optional refinement.
+    - tool_name alone: matches when any specified tool was used
+    - With parameter_patterns: tool must match AND parameters must match
+    """
+    if not trigger.tool_name:
+        return frozenset()
+
+    tool_results = context.get("tool_results", [])
+    matched = set()
+
+    for result in tool_results:
+        if not isinstance(result, dict):
+            continue
+
+        result_tool = result.get("tool_name", "")
+        if result_tool not in trigger.tool_name:
+            continue
+
+        # Tool matched
+        if not trigger.parameter_patterns:
+            # No parameter refinement - tool match is sufficient
+            matched.add(result_tool)
+        else:
+            # Check parameter patterns
+            params = result.get("parameters", {})
+            param_matched = set()
+            for param_name, patterns in trigger.parameter_patterns.items():
+                param_value = params.get(param_name, "")
+                if param_value:
+                    param_matched.update(match_regex(str(param_value), patterns))
+
+            if param_matched:
+                matched.add(result_tool)
+                matched.update(param_matched)
+
+    return frozenset(matched)
+
+
+def match_todo_state_trigger(
+    trigger: TodoStateTrigger, context: HookContext
+) -> frozenset[str]:
+    """Match todo completion state."""
+    matched = set()
+    todo_state = context.get("todo_state", {})
+
+    if trigger.any_completed and todo_state.get("any_completed"):
+        matched.add("any_completed")
+
+    if trigger.all_completed and todo_state.get("all_completed"):
+        matched.add("all_completed")
+
+    return frozenset(matched)
+
+
+def match_skill_invoked_trigger(
+    trigger: SkillInvokedTrigger, context: HookContext
+) -> frozenset[str]:
+    """Match skill invocation."""
+    invoked_skills = context.get("invoked_skills", set())
+
+    if trigger.skill in invoked_skills:
+        return frozenset({trigger.skill})
+
+    return frozenset()
+
+
+def match_output_missing_trigger(
+    trigger: OutputMissingTrigger, context: HookContext
+) -> frozenset[str]:
+    """Match when required patterns are missing from output.
+
+    Fires when ALL required patterns are absent (inverted logic for validation).
+    """
+    if not trigger.required_patterns:
+        return frozenset()
+
+    last_response = context.get("last_response", "")
+
+    missing = set()
+    for pattern in trigger.required_patterns:
+        if pattern not in last_response:
+            missing.add(pattern)
+
+    if missing == trigger.required_patterns:
+        return frozenset(missing)
+
+    return frozenset()
+
+
 def match_trigger(trigger: TriggerSpec, context: HookContext) -> frozenset[str]:
     """Match trigger patterns against hook context.
 
     Uses OR semantics: returns all matched patterns from any field.
-    Unknown field names are logged and skipped.
+    Only handles text-based fields; use specialized triggers for tools.
     """
     all_matched: set[str] = set()
 
@@ -96,8 +197,8 @@ def match_trigger(trigger: TriggerSpec, context: HookContext) -> frozenset[str]:
         if not patterns:
             continue
 
-        match = FIELD_MATCHERS.get(field_name)
-        if match is None:
+        matcher = FIELD_MATCHERS.get(field_name)
+        if matcher is None:
             logger.warning("Unknown field '%s' in trigger, skipping", field_name)
             continue
 
@@ -105,20 +206,9 @@ def match_trigger(trigger: TriggerSpec, context: HookContext) -> frozenset[str]:
         if not value:
             continue
 
-        all_matched.update(match(str(value), patterns))
+        all_matched.update(matcher(str(value), patterns))
 
     return frozenset(all_matched)
-
-
-# Legacy functions for backward compatibility during migration
-def match_keywords(text: str, keywords: frozenset[str]) -> frozenset[str]:
-    """Match keywords in text with case-insensitive word boundary matching."""
-    return match_word_boundaries(text, keywords)
-
-
-def match_regex_patterns(text: str, patterns: frozenset[str]) -> frozenset[str]:
-    """Match regex patterns in text."""
-    return match_regex(text, patterns)
 
 
 def match_file_paths(path: Path, patterns: frozenset[str]) -> bool:
@@ -148,6 +238,6 @@ def match_file_content(
 
     try:
         content = path.read_text(encoding="utf-8", errors="ignore")[:max_bytes]
-        return match_regex_patterns(content, patterns)
+        return match_regex(content, patterns)
     except Exception:
         return frozenset()
