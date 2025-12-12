@@ -1,4 +1,12 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run
+# /// script
+# requires-python = ">=3.13"
+# dependencies = [
+#   "pydantic>=2.0.0",
+#   "pydantic-settings>=2.0.0",
+# ]
+# ///
+
 """StopEvent hook: Show gentle skill reminders after file edits and task completions.
 
 Reads tool results from stdin (JSON), extracts edited file paths and completed todos,

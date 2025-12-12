@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run
+# /// script
+# requires-python = ">=3.13"
+# ///
+
 """SubagentStop hook: Verify TDD evidence and suggest follow-up skills.
 
 Reads subagent output from stdin (JSON), checks for required tdd_evidence section,
@@ -148,7 +152,9 @@ def inject_skill_suggestions(data: dict) -> None:
                 }
             }
             print(json.dumps(output))
-            logger.debug("Injected skill suggestions: %s", [m.skill_name for m in matches])
+            logger.debug(
+                "Injected skill suggestions: %s", [m.skill_name for m in matches]
+            )
 
     except Exception as e:
         logger.debug("Failed to inject skill suggestions: %s", e)

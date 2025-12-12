@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run
+# /// script
+# requires-python = ">=3.13"
+# ///
+
 """UserPromptSubmit hook: Inject skill activation reminders into Claude's context.
 
 Reads prompt from stdin (JSON), analyzes for skill matches, outputs additionalContext
