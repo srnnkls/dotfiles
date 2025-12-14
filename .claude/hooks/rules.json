@@ -1,0 +1,198 @@
+{
+  "rules": {
+    "code-debug": {
+      "priority": "high",
+      "action": {
+        "type": "suggest_skill",
+        "skill": "code-debug"
+      },
+      "triggers": {
+        "UserPromptSubmit": {
+          "keywords": ["bug", "debug", "error", "failing", "broken", "not working", "crash", "exception", "traceback", "stack trace", "unexpected", "investigate"],
+          "intent_patterns": ["(fix|debug|investigate|find).*(bug|error|issue|problem)", "test.*(fail|broken|error)", "(why|what).*(fail|error|crash|break)", "not (working|passing|correct)"]
+        }
+      }
+    },
+    "code-test": {
+      "priority": "high",
+      "action": {
+        "type": "suggest_skill",
+        "skill": "code-test"
+      },
+      "triggers": {
+        "UserPromptSubmit": {
+          "keywords": ["test", "tdd", "test-driven", "write test", "add test", "unit test", "test first", "red green", "implement", "add feature", "create function", "write code", "fix bug", "new feature"],
+          "intent_patterns": ["(write|add|create).*(test|spec)", "test.*(first|driven|before)", "(implement|build).*(with test|tdd)", "(implement|add|create|write).*(feature|function|class|module)"]
+        }
+      }
+    },
+    "code-review": {
+      "priority": "medium",
+      "action": {
+        "type": "suggest_skill",
+        "skill": "code-review"
+      },
+      "triggers": {
+        "UserPromptSubmit": {
+          "keywords": ["review", "code review", "check code", "review changes", "look over"],
+          "intent_patterns": ["review.*(code|changes|implementation)", "(check|look at|examine).*(code|changes)", "before (PR|pull request|commit)"]
+        }
+      }
+    },
+    "spec-validate": {
+      "priority": "high",
+      "action": {
+        "type": "suggest_skill",
+        "skill": "spec-validate"
+      },
+      "triggers": {
+        "UserPromptSubmit": {
+          "keywords": ["spec", "specification", "validate spec", "clarify requirements", "requirements", "scope", "unclear", "ambiguous", "multiple approaches", "trade-offs"],
+          "intent_patterns": ["(spec|design|architect).*(feature|implementation|system)", "(validate|clarify|confirm).*(requirement|scope|approach)", "(unclear|ambiguous|not sure).*(how|what|which)"]
+        }
+      }
+    },
+    "spec-create-prompt": {
+      "priority": "high",
+      "action": {
+        "type": "suggest_skill",
+        "skill": "spec-create"
+      },
+      "triggers": {
+        "UserPromptSubmit": {
+          "keywords": ["create spec", "document spec", "write spec", "spec documents", "done speccing", "ready to implement", "start implementation", "finalize spec"],
+          "intent_patterns": ["(create|write|document|generate).*(spec|specification)", "(done|finished).*(speccing|spec)", "(ready|start|begin).*(implement|execution|work)"]
+        }
+      }
+    },
+    "task-dispatch": {
+      "priority": "high",
+      "action": {
+        "type": "suggest_skill",
+        "skill": "task-dispatch"
+      },
+      "triggers": {
+        "UserPromptSubmit": {
+          "keywords": ["execute spec", "execute tasks", "run tasks", "dispatch tasks", "dispatch", "subagent", "parallel tasks", "multiple tasks"],
+          "intent_patterns": ["(execute|run|dispatch).*(spec|task)", "(dispatch|spawn).*(subagent|task|agent)", "(multiple|several|parallel).*(task|feature|item)"]
+        }
+      }
+    },
+    "skill-create": {
+      "priority": "medium",
+      "action": {
+        "type": "suggest_skill",
+        "skill": "skill-create"
+      },
+      "triggers": {
+        "UserPromptSubmit": {
+          "keywords": ["skill", "claude skill", "create skill", "new skill", "add skill", "slash command", "hook", "skill activation"],
+          "intent_patterns": ["(create|add|build|write).*skill", "(new|custom).*skill", "skill.*(for|to|that)"]
+        }
+      }
+    },
+    "pr-review": {
+      "priority": "high",
+      "action": {
+        "type": "suggest_skill",
+        "skill": "pr-review"
+      },
+      "triggers": {
+        "UserPromptSubmit": {
+          "keywords": ["pr", "pull request", "github pr", "review pr", "gh pr"],
+          "intent_patterns": ["review.*(pr|pull request|#\\d+)", "(pr|pull request).*(review|comment|feedback)", "gh pr"]
+        }
+      }
+    },
+    "spec-create-on-exit-plan": {
+      "priority": "high",
+      "action": {
+        "type": "suggest_skill",
+        "skill": "spec-create",
+        "reason": "Plan approved - use /spec.create to generate tracking documents"
+      },
+      "triggers": {
+        "Stop": {
+          "tool_result": {
+            "tool_name": ["ExitPlanMode"]
+          }
+        }
+      }
+    },
+    "spec-update-on-todo-complete": {
+      "priority": "low",
+      "action": {
+        "type": "suggest_skill",
+        "skill": "spec-update",
+        "reason": "Task completed - sync to tasks.md with /spec.update or edit directly"
+      },
+      "triggers": {
+        "Stop": {
+          "todo_state": {
+            "any_completed": true
+          }
+        }
+      }
+    },
+    "spec-execute-after-create": {
+      "priority": "high",
+      "action": {
+        "type": "suggest_skill",
+        "skill": "task-dispatch",
+        "reason": "Spec created - run /spec.execute to begin task execution"
+      },
+      "triggers": {
+        "Stop": {
+          "skill_invoked": {
+            "skill": "spec-create"
+          }
+        }
+      }
+    },
+    "spec-archive-all-complete": {
+      "priority": "high",
+      "action": {
+        "type": "suggest_skill",
+        "skill": "spec-archive",
+        "reason": "All tasks completed - run /spec.archive to archive the spec"
+      },
+      "triggers": {
+        "Stop": {
+          "todo_state": {
+            "all_completed": true
+          }
+        }
+      }
+    },
+    "tdd-evidence-required": {
+      "priority": "high",
+      "action": {
+        "type": "block",
+        "reason": "TDD evidence missing. Provide tdd_evidence section with: tests_written, red_output (FAILED), green_output (PASSED), all_tests_pass."
+      },
+      "triggers": {
+        "SubagentStop": {
+          "agent_types": ["task-implementer"],
+          "description_patterns": ["implement", "Implement"],
+          "output_missing": {
+            "required_patterns": ["tdd_evidence:", "FAILED", "PASSED"]
+          }
+        }
+      }
+    },
+    "spec-update-after-implementer": {
+      "priority": "low",
+      "action": {
+        "type": "suggest_skill",
+        "skill": "spec-update",
+        "reason": "Implementation complete - sync task status with /spec.update"
+      },
+      "triggers": {
+        "SubagentStop": {
+          "agent_types": ["task-implementer"],
+          "description_patterns": ["implement", "Implement"]
+        }
+      }
+    }
+  }
+}
