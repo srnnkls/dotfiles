@@ -1,13 +1,13 @@
 ---
 name: task-dispatch
-description: Subagent-driven task execution with quality gates. Use when executing implementation specs with independent tasks - dispatches fresh subagent per task with code review between tasks.
+description: Subagent-driven task execution with TDD workflow. Dispatches tester subagent (writes failing tests) then implementer subagent (makes tests pass), with batch review.
 ---
 
 # Subagent-Driven Task Execution
 
-Execute specs by dispatching fresh subagent per task, with review after each.
+Execute specs with proper TDD: tester writes failing tests, implementer makes them pass.
 
-**Core principle:** Fresh subagent per task + review between tasks = high quality, fast iteration.
+**Core principle:** Separate test-writing from implementation. Fresh subagents + opus model + skill activation = high quality.
 
 ---
 
@@ -16,7 +16,7 @@ Execute specs by dispatching fresh subagent per task, with review after each.
 **Use when:**
 - Executing an implementation spec (created with `spec-create`)
 - Tasks are mostly independent
-- Want continuous progress with quality gates
+- Want TDD enforcement with quality gates
 
 **Don't use when:**
 - No spec exists yet (use `spec-validate` → `spec-create` first)
@@ -38,88 +38,80 @@ Execute specs by dispatching fresh subagent per task, with review after each.
    - content: task text
    - activeForm: present continuous form
 
-**CRITICAL:** Always populate TodoWrite before dispatching any subagents. This provides visibility into progress.
+**CRITICAL:** Always populate TodoWrite before dispatching any subagents.
 
 ### 2. Analyze Task Dependencies
 
-Parse tasks.md to identify parallelizable batches:
+Parse `dependencies.md` to identify execution batches:
 
 **Dependency rules:**
 - Tasks in Phase N depend on Phase N-1 completion
 - Tasks with `[P]` marker AND different file paths can run in parallel
-- Tasks with same file path must run sequentially regardless of `[P]`
-- Tasks without `[P]` within a phase run sequentially
+- Tasks with same file path must run sequentially
+- Phase boundaries force batch breaks
 
-**Build execution batches:**
-1. Group consecutive `[P]` tasks that modify different files
-2. Non-`[P]` tasks form single-task batches
-3. Phase boundaries force batch breaks
+### 3. Execute Tasks (Two-Phase TDD)
 
-> **Reference:** See [reference/parallel-detection.md](reference/parallel-detection.md) for detection algorithm.
+**Per task, dispatch TWO subagents:**
 
-### 3. Execute Tasks (DAG-Aware)
-
-**For single-task batch:**
 ```
-Task tool (general-purpose):
-  description: "Implement Task N: [task name]"
-  prompt: |
-    You are implementing Task N from [spec-file].
+Phase A: TESTER (opus)
+├── Invokes code-test skill
+├── Writes failing tests (RED)
+└── Reports: test paths, failure output
 
-    Read that task carefully. Your job is to:
-    1. Implement exactly what the task specifies
-    2. Write tests (following TDD)
-    3. Verify implementation works
-    4. Commit your work
-    5. Report back
-
-    Work from: [directory]
-
-    Report: What you implemented, what you tested,
-    test results, files changed, any issues
+Phase B: IMPLEMENTER (opus)
+├── Receives test paths from tester
+├── Invokes code-implement skill
+├── Makes tests pass (GREEN)
+└── Reports: impl files, test pass output
 ```
 
-**For parallel batch (multiple `[P]` tasks):**
-Dispatch ALL tasks in a SINGLE message with multiple Task tool calls:
-```
-[Single message with multiple tool calls]
-Task tool: "Implement Task N1: [name]" ...
-Task tool: "Implement Task N2: [name]" ...
-Task tool: "Implement Task N3: [name]" ...
-```
+**For single task:**
+1. Dispatch tester subagent (opus) → wait for completion
+2. Dispatch implementer subagent (opus) with tester's report → wait for completion
 
-Wait for ALL subagents in batch to complete before proceeding to review.
+**For parallel batch (N tasks with `[P]`):**
+1. Dispatch N tester subagents in single message → wait for ALL
+2. Dispatch N implementer subagents in single message (each with its tester's report) → wait for ALL
 
-### 4. Review Batch Work
+> **Reference:** See [reference/subagent-workflow.md](reference/subagent-workflow.md) for dispatch templates.
 
-After each batch completes, review the changes:
+### 4. Handle Tester Gaps
 
-- Check diff against spec requirements
-- Identify issues by severity:
+If tester reports `status: gap` (cannot write meaningful tests):
+1. Read the gap_reason from tester's YAML report
+2. Consult the spec for clarification
+3. If still unclear, use AskUserQuestion
+4. Re-dispatch tester with clarified requirements
+
+### 5. Review Batch Work
+
+After ALL implementers in a batch complete, dispatch single reviewer:
+
+- Reviews all changes from the batch together
+- Checks against spec requirements
+- Identifies issues by severity:
   - **Critical** - Blocks progress, must fix immediately
-  - **Important** - Fix before next task
+  - **Important** - Fix before next batch
   - **Minor** - Note for later
 
-### 5. Apply Review Feedback
+### 6. Apply Review Feedback
 
 **If issues found:**
-- Fix Critical issues immediately
-- Fix Important issues before next task
+- Fix Critical issues immediately (dispatch fix subagent)
+- Fix Important issues before next batch
 - Note Minor issues
 
-Dispatch follow-up subagent if needed for fixes.
-
-### 6. Mark Complete and Sync to tasks.md
+### 7. Mark Complete and Sync to tasks.md
 
 When marking a task complete:
 
 1. Update TodoWrite (mark as "completed")
-2. **Immediately edit tasks.md**: Change `- [ ]` to `- [x]` for the completed task
-3. Move to next task (mark as "in_progress" in TodoWrite)
+2. Edit tasks.md: Change `- [ ]` to `- [x]`
+3. Move to next task (mark as "in_progress")
 
-This keeps tasks.md as the source of truth, visible in git.
-
-### 7. Final Review
+### 8. Final Review
 
 After all tasks complete:
 - Review entire implementation
@@ -128,12 +120,25 @@ After all tasks complete:
 
 ---
 
+## Subagent Configuration
+
+| Role | Subagent Type | Model | Skill |
+|------|---------------|-------|-------|
+| Tester | task-tester | opus | code-test |
+| Implementer | task-implementer | opus | code-implement |
+| Reviewer | task-reviewer | opus | code-review |
+
+**CRITICAL:** Always specify `model: opus` in Task tool calls.
+
+---
+
 ## Quality Gates
 
 | Gate | When | Action if Failed |
 |------|------|------------------|
-| Task review | After each task | Fix before proceeding |
-| Test verification | After each task | Fix failing tests |
+| RED verification | After tester | Verify tests actually fail |
+| GREEN verification | After implementer | Verify tests pass |
+| Batch review | After all implementers | Fix before next batch |
 | Final review | After all tasks | Address gaps |
 
 ---
@@ -141,15 +146,16 @@ After all tasks complete:
 ## Red Flags
 
 **Never:**
+- Skip the tester phase (implementer must receive failing tests)
+- Use sonnet for subagents (always opus)
 - Skip review between batches
-- Proceed with unfixed Critical issues
-- Dispatch parallel subagents that modify the same file (conflicts)
-- Dispatch parallel subagents across phase boundaries (dependency violation)
-- Implement without reading spec task
+- Dispatch parallel subagents on same file
+- Let implementer write tests (tester's job)
 
-**If subagent fails task:**
-- Dispatch fix subagent with specific instructions
-- Don't try to fix manually (context pollution)
+**If tester can't write tests:**
+- Don't skip to implementer
+- Handle the gap (consult spec, ask user)
+- Re-dispatch tester with clarification
 
 ---
 
@@ -158,23 +164,29 @@ After all tasks complete:
 ```
 [Load spec, create TodoWrite]
 
-Task 1: Implement feature X
-[Dispatch implementation subagent]
-Subagent: Implemented with tests, 5/5 passing
-[Review changes - no issues]
+Task 1: Add caching
+[Dispatch tester (opus)]
+Tester: Wrote 3 tests, all failing (RED)
+  - test_cache_hit, test_cache_miss, test_ttl_expiry
+  - Files: tests/test_cache.py
+[Dispatch implementer (opus) with test paths]
+Implementer: Made tests pass (GREEN)
+  - Files: src/cache.py
+[Review - no issues]
 [Mark Task 1 complete]
 
-Task 2: Add error handling
-[Dispatch implementation subagent]
-Subagent: Added error handling, 8/8 tests passing
-[Review - Important: Missing edge case]
-[Dispatch fix subagent]
-[Verify fix, mark Task 2 complete]
+Task 2, 3, 4: [P] parallel batch
+[Dispatch 3 testers in single message]
+All testers complete with failing tests
+[Dispatch 3 implementers in single message]
+All implementers complete, tests passing
+[Single review for entire batch]
+[Mark Tasks 2, 3, 4 complete]
 
 ...
 
-[After all tasks - final review]
-All requirements met, ready to merge
+[Final review]
+All requirements met
 ```
 
 ---
@@ -183,16 +195,17 @@ All requirements met, ready to merge
 
 **Use with:**
 - `spec-validate` → `spec-create` - Create spec before dispatch
-- `code-test` - Subagents follow TDD for each task
-- `code-implement` - Subagents apply language guidelines
-- `code-review` - Review changes between tasks
+- `code-test` - Tester invokes for TDD methodology
+- `code-implement` - Implementer invokes for language guidelines
+- `code-review` - Reviewer invokes for review methodology
 - `task-completion-verify` - Verify before claiming done
 
 ---
 
 ## Reference
 
-- [subagent-workflow.md](reference/subagent-workflow.md) - Dispatch templates and patterns
+- [subagent-workflow.md](reference/subagent-workflow.md) - Dispatch templates and YAML reports
+- [report-format.md](reference/report-format.md) - YAML report schemas
+- [roles/tester.md](reference/roles/tester.md) - Test-writing subagent
 - [roles/implementer.md](reference/roles/implementer.md) - Implementation subagent
-- [roles/tester.md](reference/roles/tester.md) - Testing subagent
 - [roles/reviewer.md](reference/roles/reviewer.md) - Review subagent
