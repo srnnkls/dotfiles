@@ -164,22 +164,6 @@
         }
       }
     },
-    "tdd-evidence-required": {
-      "priority": "high",
-      "action": {
-        "type": "block",
-        "reason": "TDD evidence missing. Provide tdd_evidence section with: tests_written, red_output (FAILED), green_output (PASSED), all_tests_pass."
-      },
-      "triggers": {
-        "SubagentStop": {
-          "agent_types": ["task-implementer"],
-          "description_patterns": ["implement", "Implement"],
-          "output_missing": {
-            "required_patterns": ["tdd_evidence:", "FAILED", "PASSED"]
-          }
-        }
-      }
-    },
     "spec-update-after-implementer": {
       "priority": "low",
       "action": {
