@@ -33,7 +33,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "mise x -C $HOME/.claude -- dignity statusline"
+    "command": "mise x -C $HOME/.claude -- dignity status"
   },
   "alwaysThinkingEnabled": true
 }
