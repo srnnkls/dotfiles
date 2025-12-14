@@ -67,13 +67,19 @@ Phase B: IMPLEMENTER (opus)
 └── Reports: impl files, test pass output
 ```
 
+**Key constraint:** Implementer for task X needs tester X's report. But testers for different tasks are independent.
+
 **For single task:**
 1. Dispatch tester subagent (opus) → wait for completion
 2. Dispatch implementer subagent (opus) with tester's report → wait for completion
 
-**For parallel batch (N tasks with `[P]`):**
-1. Dispatch N tester subagents in single message → wait for ALL
-2. Dispatch N implementer subagents in single message (each with its tester's report) → wait for ALL
+**For parallel batch (N independent tasks):**
+1. Dispatch N tester subagents in single message → wait for ALL testers
+2. Dispatch N implementer subagents in single message → wait for ALL implementers
+
+Each implementer receives its corresponding tester's report. This maximizes parallelism:
+- All testers run concurrently (different test files)
+- All implementers run concurrently (different impl files)
 
 > **Reference:** See [reference/subagent-workflow.md](reference/subagent-workflow.md) for dispatch templates.
 
