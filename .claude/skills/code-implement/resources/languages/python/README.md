@@ -78,6 +78,27 @@ Don't duplicate validation that dependencies already do.
 
 ---
 
+## Tooling
+
+**Never use system Python.** Always use `uv` for package management and execution.
+
+| Tool | Purpose |
+|------|---------|
+| `uv` | Package management, virtual environments, script execution |
+| `pyright` | Type checking |
+| `ruff` | Linting and formatting |
+
+**Self-contained scripts:** Use [PEP 723](https://peps.python.org/pep-0723/) inline metadata with `uv run`:
+
+```python
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["httpx", "rich"]
+# ///
+```
+
+---
+
 ## Quick Anti-Patterns Checklist
 
 Flag these when writing or reviewing Python code:

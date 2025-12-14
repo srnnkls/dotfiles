@@ -24,12 +24,14 @@ Language-specific patterns, anti-patterns, and best practices for writing code.
 
 ## Supported Languages
 
-Language-specific guidelines are in `resources/languages/{language}/`.
+Language-specific guidelines are in `~/.claude/skills/code-implement/resources/languages/{language}/`.
+
+**Use Read tool** (not Glob) to access resources - paths outside cwd require direct reads.
 
 Each language directory follows this structure:
 
 ```
-resources/languages/{language}/
+~/.claude/skills/code-implement/resources/languages/{language}/
 ├── README.md              # Overview, core principles, anti-patterns checklist
 ├── quality.md             # Naming, comments, documentation conventions
 ├── composition.md         # Structuring behavior (classes/functions/modules)
