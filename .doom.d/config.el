@@ -1569,6 +1569,24 @@ ORIG-FUN is the original function, ARGS are its arguments."
         ;; flycheck-golangci-lint-disable-linters '("gomodguard")
         ))
 
+;;; Rego (OPA)
+(after! rego-mode
+  (set-docsets! 'rego-mode "Open Policy Agent"))
+
+(after! lsp-mode
+  (add-to-list 'lsp-language-id-configuration '(rego-mode . "rego"))
+  (lsp-register-client
+   (make-lsp-client
+    :new-connection (lsp-stdio-connection '("regal" "language-server"))
+    :activation-fn (lsp-activate-on "rego")
+    :server-id 'regal)))
+
+(add-hook 'rego-mode-hook #'lsp-deferred)
+
+(after! apheleia
+  (setf (alist-get 'opa apheleia-formatters) '("opa" "fmt"))
+  (setf (alist-get 'rego-mode apheleia-mode-alist) '(opa)))
+
  ;;; Python
 ;; (set-formatter! 'autopep8 "autopep8 -")
 ;; (setq-hook! 'python-mode-hook

@@ -110,6 +110,8 @@
 
 (package! tidal)
 
+(package! rego-mode :recipe (:host github :repo "psibi/rego-mode"))
+
 ;;; Examples:
 ;; (package! another-package :recipe (:fetcher github :repo "username/repo"))
 ;; (package! builtin-package :disable t)
