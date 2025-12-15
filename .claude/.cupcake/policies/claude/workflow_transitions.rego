@@ -16,21 +16,6 @@ add_context contains msg if {
 	msg := "Plan approved. Consider using `spec-create` skill to generate tracking documents."
 }
 
-# After any todo completion, suggest spec-update
-add_context contains msg if {
-	input.hook_event_name == "Stop"
-	input.signals.stop_context.todo_state.any_completed == true
-	not input.signals.stop_context.todo_state.all_completed
-	msg := "Task completed. Consider using `spec-update` skill to sync task status."
-}
-
-# After all todos complete, suggest spec-archive
-add_context contains msg if {
-	input.hook_event_name == "Stop"
-	input.signals.stop_context.todo_state.all_completed == true
-	msg := "All tasks completed. Consider using `spec-archive` skill to archive the spec."
-}
-
 # After spec-create skill, suggest task-dispatch
 add_context contains msg if {
 	input.hook_event_name == "Stop"

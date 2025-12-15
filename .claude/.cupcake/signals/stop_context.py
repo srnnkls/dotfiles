@@ -60,27 +60,11 @@ def parse_transcript(transcript_path: str, max_lines: int = 100) -> dict:
     except Exception as e:
         return {"error": str(e)}
 
-    any_completed = False
-    all_completed = False
-    if todo_writes:
-        latest_todos = todo_writes[-1]
-        if latest_todos:
-            completed_count = sum(
-                1 for t in latest_todos
-                if isinstance(t, dict) and t.get("status") == "completed"
-            )
-            any_completed = completed_count > 0
-            all_completed = completed_count == len(latest_todos)
-
     return {
         "tool_names": list({t["tool_name"] for t in tool_uses}),
         "exit_plan_mode": exit_plan_mode,
         "invoked_skills": list(set(skill_invocations)),
         "task_invocations": task_invocations,
-        "todo_state": {
-            "any_completed": any_completed,
-            "all_completed": all_completed,
-        },
     }
 
 

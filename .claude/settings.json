@@ -29,6 +29,17 @@
                     }
                 ]
             }
+        ],
+        "PostToolUse": [
+            {
+                "matcher": "TodoWrite",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.claude/.cupcake"
+                    }
+                ]
+            }
         ]
     },
     "statusLine": {
