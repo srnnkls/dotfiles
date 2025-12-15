@@ -12,7 +12,10 @@ import rego.v1
 add_context contains msg if {
 	input.hook_event_name == "UserPromptSubmit"
 	prompt := lower(input.prompt)
-	debug_keywords := {"bug", "debug", "error", "failing", "broken", "not working", "crash", "exception", "traceback", "stack trace", "unexpected", "investigate"}
+	debug_keywords := {
+		"bug", "debug", "error", "failing", "broken", "not working",
+		"crash", "exception", "traceback", "stack trace", "unexpected", "investigate",
+	}
 	some kw in debug_keywords
 	contains(prompt, kw)
 	msg := "Consider using `code-debug` skill for systematic debugging."
@@ -60,7 +63,10 @@ add_context contains msg if {
 add_context contains msg if {
 	input.hook_event_name == "UserPromptSubmit"
 	prompt := lower(input.prompt)
-	spec_keywords := {"spec", "specification", "validate spec", "clarify requirements", "requirements", "scope", "unclear", "ambiguous"}
+	spec_keywords := {
+		"spec", "specification", "validate spec", "clarify requirements",
+		"requirements", "scope", "unclear", "ambiguous",
+	}
 	some kw in spec_keywords
 	contains(prompt, kw)
 	msg := "Consider using `spec-validate` skill for requirements clarification."
@@ -70,7 +76,10 @@ add_context contains msg if {
 add_context contains msg if {
 	input.hook_event_name == "UserPromptSubmit"
 	prompt := lower(input.prompt)
-	create_keywords := {"create spec", "document spec", "write spec", "spec documents", "done speccing", "ready to implement", "finalize spec"}
+	create_keywords := {
+		"create spec", "document spec", "write spec", "spec documents",
+		"done speccing", "ready to implement", "finalize spec",
+	}
 	some kw in create_keywords
 	contains(prompt, kw)
 	msg := "Consider using `spec-create` skill to generate spec documents."
@@ -80,7 +89,10 @@ add_context contains msg if {
 add_context contains msg if {
 	input.hook_event_name == "UserPromptSubmit"
 	prompt := lower(input.prompt)
-	dispatch_keywords := {"execute spec", "execute tasks", "run tasks", "dispatch tasks", "dispatch", "subagent", "parallel tasks"}
+	dispatch_keywords := {
+		"execute spec", "execute tasks", "run tasks",
+		"dispatch tasks", "dispatch", "subagent", "parallel tasks",
+	}
 	some kw in dispatch_keywords
 	contains(prompt, kw)
 	msg := "Consider using `task-dispatch` skill for subagent execution."

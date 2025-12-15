@@ -46,4 +46,3 @@ has_output_redirect(command) if {
 	some pattern in redirect_patterns
 	regex.match(pattern, command)
 }
-
