@@ -8,7 +8,7 @@
 #   routing:
 #     required_events: ["PreToolUse"]
 #     required_tools: ["Edit", "Write", "MultiEdit", "NotebookEdit", "Bash"]
-package cupcake.policies.claude.builtins.protected_paths
+package cupcake.policies.builtins.protected_paths
 
 import data.cupcake.helpers.commands
 import rego.v1

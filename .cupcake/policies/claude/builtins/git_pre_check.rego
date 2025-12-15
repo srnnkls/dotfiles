@@ -8,7 +8,7 @@
 #   routing:
 #     required_events: ["PreToolUse"]
 #     required_tools: ["Bash"]
-package cupcake.policies.claude.builtins.git_pre_check
+package cupcake.policies.builtins.git_pre_check
 
 import rego.v1
 

@@ -8,7 +8,7 @@
 #   routing:
 #     required_events: ["PreToolUse"]
 #     required_tools: ["Bash"]
-package cupcake.policies.claude.builtins.git_block_no_verify
+package cupcake.policies.builtins.git_block_no_verify
 
 import data.cupcake.helpers.commands
 import rego.v1

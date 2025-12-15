@@ -8,7 +8,7 @@
 #   routing:
 #     required_events: ["PreToolUse"]
 #     required_tools: ["Edit", "Write", "MultiEdit", "NotebookEdit", "Read", "Grep", "Glob", "Bash", "Task", "WebFetch"]
-package cupcake.policies.claude.builtins.rulebook_security_guardrails
+package cupcake.policies.builtins.rulebook_security_guardrails
 
 import data.cupcake.helpers.commands
 import rego.v1
