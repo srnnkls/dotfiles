@@ -5,7 +5,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.claude/.cupcake"
+                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
                     }
                 ]
             }
@@ -15,7 +15,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.claude/.cupcake"
+                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
                     }
                 ]
             }
@@ -25,7 +25,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.claude/.cupcake"
+                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
                     }
                 ]
             }
@@ -36,7 +36,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.claude/.cupcake"
+                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
                     }
                 ]
             }

@@ -21,4 +21,6 @@
 ".claude/skills" = "~/.claude/skills"
 ".claude/hooks" = "~/.claude/hooks"
 ".claude/agents" = "~/.claude/agents"
-".claude/.cupcake" = { target = "~/.claude/.cupcake", type = "template" }
+
+[cupcake.files]
+".cupcake" = { target = "~/.cupcake", type = "template" }
