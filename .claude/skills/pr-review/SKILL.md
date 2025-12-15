@@ -9,6 +9,8 @@ Interactive GitHub PR review workflow: fetch PR, iterate findings with clarifica
 
 **Delegates to:** `code-review` for methodology, `code-implement` for language guidelines.
 
+**Requires:** `gh-review` extension (`gh extension install srnnkls/gh-review`)
+
 ---
 
 ## When to Use
@@ -41,7 +43,7 @@ gh api repos/{owner}/{repo}/pulls/{pr} --jq '.head.sha'  # Get commit SHA
 Fetch any pending review from previous session:
 
 ```bash
-uv run ~/.claude/skills/pr-review/scripts/drafts.py list {owner}/{repo}#{pr}
+gh review comments {pr} -R {owner}/{repo} --mine --states=pending
 ```
 
 If drafts exist, display them and offer to continue or discard.
@@ -89,20 +91,22 @@ For each potential issue identified:
 For each confirmed finding, add to pending review:
 
 ```bash
-uv run ~/.claude/skills/pr-review/scripts/drafts.py add {owner}/{repo}#{pr} \
-  --path {file_path} --position {diff_position} --body "{comment_body}"
+gh review add {pr} -R {owner}/{repo} -p {file_path} -l {line} -b "{comment_body}"
+```
+
+For multi-line comments:
+```bash
+gh review add {pr} -R {owner}/{repo} -p {file_path} -l {end_line} --start-line {start_line} -b "{comment_body}"
 ```
 
 To update an existing draft:
 ```bash
-uv run ~/.claude/skills/pr-review/scripts/drafts.py edit {owner}/{repo}#{pr} \
-  --comment-id {id} --body "{updated_body}"
+gh review edit {pr} -R {owner}/{repo} -c {comment_id} -b "{updated_body}"
 ```
 
 To remove a draft:
 ```bash
-uv run ~/.claude/skills/pr-review/scripts/drafts.py delete {owner}/{repo}#{pr} \
-  --comment-id {id}
+gh review delete {pr} -R {owner}/{repo} -c {comment_id}
 ```
 
 ### Step 9: Submit or Keep Draft
@@ -115,33 +119,30 @@ Use **AskUserQuestion** to determine action:
 
 To submit:
 ```bash
-uv run ~/.claude/skills/pr-review/scripts/drafts.py submit {owner}/{repo}#{pr} \
-  --verdict {approve|request_changes|comment} --body "{summary}"
+gh review submit {pr} -R {owner}/{repo} -v {approve|request_changes|comment} -b "{summary}"
 ```
 
 To discard and start fresh:
 ```bash
-uv run ~/.claude/skills/pr-review/scripts/drafts.py discard {owner}/{repo}#{pr}
+gh review discard {pr} -R {owner}/{repo}
 ```
 
 ---
 
 ## Key Gotchas
 
-- **`position` vs `line`**: Use `position` (line number in diff), NOT file line number
-- **`-F` vs `-f`**: Use `-F` for integers, `-f` for strings in gh API calls
-- **Comment format**: Use `*italics*` for emphasis, supports suggestion blocks
+- **Line numbers**: Use actual file line numbers (not diff positions) with `gh review`
+- **Comment IDs**: GraphQL node IDs (e.g., `PRRC_kwDOABC123`) - get with `--ids` flag
+- **Comment format**: Supports markdown, suggestion blocks with triple backticks
 
 ---
 
-## Scripts
+## gh-review Commands
 
-- [scripts/drafts.py](scripts/drafts.py) - Manage draft comments
-
-**Commands:**
 | Command | Description |
 |---------|-------------|
-| `list` | Show pending review comments |
+| `comments` | List PR comments with filtering (`--mine`, `--states`) |
+| `view` | View review threads hierarchically |
 | `add` | Add draft comment to pending review |
 | `edit` | Update existing draft comment |
 | `delete` | Remove draft comment |
@@ -159,6 +160,5 @@ uv run ~/.claude/skills/pr-review/scripts/drafts.py discard {owner}/{repo}#{pr}
 
 ## Reference
 
+- `gh review --help`
 - `gh pr review --help`
-- `gh api --help`
-- `uv run ~/.claude/skills/pr-review/scripts/drafts.py --help`
