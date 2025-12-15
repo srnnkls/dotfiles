@@ -5,3 +5,6 @@ UV_PROJECT_ENVIRONMENT = "{{env.XDG_DATA_HOME | default(value=env.XDG_DATA_HOME_
 [tools]
 uv = "0.9.11"
 "pipx:git+https://github.com/srnnkls/dignity.git@main" = "latest"
+opa = "latest"
+regal = "latest"
+"ubi:eqtylab/cupcake" = "latest"

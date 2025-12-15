@@ -1,39 +1,39 @@
 {
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "mise x -C $HOME/.claude -- env PYTHONPYCACHEPREFIX=${XDG_CACHE_HOME:-$HOME/.cache}/pycache uv run --directory $HOME/.claude/hooks user-prompt-submit.py"
-          }
+    "hooks": {
+        "UserPromptSubmit": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.claude/.cupcake"
+                    }
+                ]
+            }
+        ],
+        "Stop": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.claude/.cupcake"
+                    }
+                ]
+            }
+        ],
+        "SubagentStop": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.claude/.cupcake"
+                    }
+                ]
+            }
         ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "mise x -C $HOME/.claude -- env PYTHONPYCACHEPREFIX=${XDG_CACHE_HOME:-$HOME/.cache}/pycache uv run --directory $HOME/.claude/hooks stop.py"
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "mise x -C $HOME/.claude -- env PYTHONPYCACHEPREFIX=${XDG_CACHE_HOME:-$HOME/.cache}/pycache uv run --directory $HOME/.claude/hooks subagent-stop.py"
-          }
-        ]
-      }
-    ]
-  },
-  "statusLine": {
-    "type": "command",
-    "command": "mise x -C $HOME/.claude -- dignity status"
-  },
-  "alwaysThinkingEnabled": true
+    },
+    "statusLine": {
+        "type": "command",
+        "command": "mise x -C $HOME/.claude -- dignity status"
+    },
+    "alwaysThinkingEnabled": true
 }
