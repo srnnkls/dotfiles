@@ -20,15 +20,28 @@ Direct tool calls cannot be parallelized. Don't waste time trying.
 
 Don't let your internal thought process leak into artifacts. Keep your reasoning, plans, and TODO notes in your head or task list - not in code comments, documents, or plans you create.
 
-This is especially important for AI assistants: we have a natural tendency to narrate reasoning, explain choices, and leave breadcrumbs of our thought process. That's helpful in conversation, but it pollutes artifacts. Someone reading a plan six months later doesn't need "I considered X but chose Y because..." - they just need Y.
+This is especially important for AI assistants which have a natural tendency to narrate reasoning, explain choices, and leave breadcrumbs of our thought process. That's helpful in conversation, but it pollutes artifacts. Someone reading a plan six months later doesn't need "I considered X but chose Y because..." - they just need Y.
 
-**Signs of focus leakage:**
-- Comments explaining your thought process rather than the code's purpose
-- TODO notes that belong in a task tracker
-- Documents that narrate your journey instead of conveying information
-- Plans that include your uncertainties rather than clear decisions
+**Never add these to code or documents:**
+- Justifications for your choices ("using X because Y")
+- Defensive explanations preempting questions
+- Process narration ("first we do X, then Y")
+- TODO/FIXME notes (use task tracker instead)
+- Uncertainty markers ("this might need...", "consider whether...")
+- Educational commentary explaining what code does
 
-When creating any artifact, ask: "Is this about the thing itself, or about my process of creating it?"
+**The test:** Is this about the artifact itself, or about my process of creating it?
+
+```python
+# ✗ WRONG: Focus leakage (narrating your reasoning)
+# Using a dict here for O(1) lookups since we'll be checking membership frequently
+seen = {}
+
+# ✓ CORRECT: Just the code
+seen = {}
+```
+
+The code is self-evident. The comment adds nothing except evidence of your thought process.
 
 # Workflow
 
