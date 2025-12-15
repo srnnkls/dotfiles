@@ -10,6 +10,26 @@
                 ]
             }
         ],
+        "PreToolUse": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
+                    }
+                ]
+            }
+        ],
+        "PostToolUse": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
+                    }
+                ]
+            }
+        ],
         "Stop": [
             {
                 "hooks": [
@@ -22,17 +42,6 @@
         ],
         "SubagentStop": [
             {
-                "hooks": [
-                    {
-                        "type": "command",
-                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
-                    }
-                ]
-            }
-        ],
-        "PostToolUse": [
-            {
-                "matcher": "TodoWrite",
                 "hooks": [
                     {
                         "type": "command",
