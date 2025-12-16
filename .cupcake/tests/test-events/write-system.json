@@ -1,1 +1,0 @@
-{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"/System/test.txt","content":"test"},"resolved_file_path":"/System/test.txt","session_id":"test","cwd":"/tmp","transcript_path":"/tmp/transcript.md"}

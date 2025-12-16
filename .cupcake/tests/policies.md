@@ -1,41 +1,371 @@
 # Cupcake Policy Tests
 
+Tests use [scrut](https://github.com/facebookincubator/scrut). Run with:
+```bash
+scrut test -w . .cupcake/tests/policies.md
+```
+
 ## Git Block No-Verify
+
+Prevents bypassing git hooks via `--no-verify` or hook manipulation.
 
 ### Blocks git commit --no-verify
 
 ```scrut
-$ echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git commit --no-verify -m test"},"session_id":"test","cwd":"/tmp","transcript_path":"/tmp/transcript.md"}' | cupcake eval --harness claude --log-level error 2>/dev/null
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "git commit --no-verify -m test"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.md"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
 {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Git --no-verify not permitted. Commit hooks must run."}}
 ```
 
 ### Blocks git push --no-verify
 
 ```scrut
-$ echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git push --no-verify"},"session_id":"test","cwd":"/tmp","transcript_path":"/tmp/transcript.md"}' | cupcake eval --harness claude --log-level error 2>/dev/null
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "git push --no-verify"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Git --no-verify not permitted. Commit hooks must run."}}
+```
+
+### Blocks git merge --no-verify
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "git merge --no-verify feature-branch"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Git --no-verify not permitted. Commit hooks must run."}}
+```
+
+### Blocks git commit -n (short for --no-verify)
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "git commit -n -m test"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
 {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Git --no-verify not permitted. Commit hooks must run."}}
 ```
 
 ### Allows normal git commit
 
 ```scrut
-$ echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git commit -m \"test message\""},"session_id":"test","cwd":"/tmp","transcript_path":"/tmp/transcript.md"}' | cupcake eval --harness claude --log-level error 2>/dev/null
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "git commit -m \"test message\""},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
 {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}
 ```
 
 ## Protected Paths
 
-### Blocks write to System directory
+User-defined paths are read-only: read operations allowed, writes blocked.
+
+### Blocks Write to /System directory
 
 ```scrut
-$ cupcake eval --harness claude --log-level error 2>/dev/null < .cupcake/tests/test-events/write-system.json
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Write",
+>   "tool_input": {"file_path": "/System/test.txt", "content": "test"},
+>   "resolved_file_path": "/System/test.txt",
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
 {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"System path modification blocked by policy (/System/test.txt)"}}
 ```
 
-### Allows write to tmp directory
+### Blocks Edit on protected path
 
 ```scrut
-$ echo '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"/tmp/test.txt","content":"safe"},"resolved_file_path":"/tmp/test.txt","session_id":"test","cwd":"/tmp","transcript_path":"/tmp/transcript.md"}' | cupcake eval --harness claude --log-level error 2>/dev/null
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Edit",
+>   "tool_input": {"file_path": "/System/config.plist", "old_string": "foo", "new_string": "bar"},
+>   "resolved_file_path": "/System/config.plist",
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"System path modification blocked by policy (/System/config.plist)"}}
+```
+
+### Allows read operations on protected paths
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "cat /etc/passwd"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}
+```
+
+### Allows Write to /tmp directory
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Write",
+>   "tool_input": {"file_path": "/tmp/test.txt", "content": "safe"},
+>   "resolved_file_path": "/tmp/test.txt",
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}
+```
+
+## Rulebook Security Guardrails
+
+Critical paths (like `.git/hooks/`) are fully protected: no read or write.
+
+### Blocks Write to .git/hooks
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Write",
+>   "tool_input": {"file_path": ".git/hooks/pre-commit", "content": "#!/bin/sh\nexit 0"},
+>   "resolved_file_path": "/tmp/project/.git/hooks/pre-commit",
+>   "session_id": "test",
+>   "cwd": "/tmp/project",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Cupcake configuration files are protected from modification (blocked file operation on /tmp/project/.git/hooks/pre-commit)"}}
+```
+
+## Dangerous Commands
+
+Blocks destructive system commands that could cause irreversible damage.
+
+### Blocks rm -rf / (via protected_paths)
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "rm -rf /"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Multiple high-severity policy violations detected: [BUILTIN-PROTECTED-PATHS-PARENT] System path modification blocked by policy (/System/ would be affected by operation on /); [BUILTIN-PROTECTED-PATHS-PARENT] System path modification blocked by policy (/etc/ would be affected by operation on /)"}}
+```
+
+### Blocks rm -rf ~ (via protected_paths)
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "rm -rf ~"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"System path modification blocked by policy (only read operations allowed)"}}
+```
+
+### Blocks rm -rf $HOME
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "rm -rf $HOME"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Dangerous command blocked: recursive deletion of home directory"}}
+```
+
+### Blocks dd to disk device
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "dd if=/dev/zero of=/dev/sda"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Dangerous command blocked: dd writing to disk device"}}
+```
+
+### Blocks fork bomb
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": ":(){ :|:& };:"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Dangerous command blocked: fork bomb pattern detected"}}
+```
+
+### Allows safe rm command
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "rm -rf ./build"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}
+```
+
+## Secret Detection
+
+Warns before committing files that may contain secrets.
+
+### Warns on git add .env
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "git add .env"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Potential secret file detected: .env files should not be committed"}}
+```
+
+### Warns on git add credentials.json
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "git add credentials.json"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Potential secret file detected: credential files should not be committed"}}
+```
+
+### Warns on git add with private key
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "git add id_rsa"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Potential secret file detected: private key files should not be committed"}}
+```
+
+### Allows git add normal files
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "git add src/main.py"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
 {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}
 ```
 
@@ -44,6 +374,16 @@ $ echo '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_
 ### Allows simple echo
 
 ```scrut
-$ echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"echo hello"},"session_id":"test","cwd":"/tmp","transcript_path":"/tmp/transcript.md"}' | cupcake eval --harness claude --log-level error 2>/dev/null
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "echo hello"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
 {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}
 ```
