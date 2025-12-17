@@ -1,6 +1,6 @@
 ---
 name: spec-create
-description: Create spec documents (spec.md, context.md, tasks.md, dependencies.yaml, validation.yaml). Receives validation data from spec-validate.
+description: Create spec documents (spec.md, context.md, tasks.yaml, dependencies.yaml, validation.yaml). Receives validation data from spec-validate.
 ---
 
 # Spec Creation Skill
@@ -53,7 +53,7 @@ Generate these files:
 
 1. **`spec.md`** - Strategic spec
 2. **`context.md`** - Implementation context
-3. **`tasks.md`** - Work checklist
+3. **`tasks.yaml`** - Work checklist (machine-readable, used by dignity)
 4. **`dependencies.yaml`** - Task dependency graph (machine-readable DAG)
 5. **`validation.yaml`** - Design validation record (machine-readable)
 
@@ -63,7 +63,7 @@ Generate these files:
 |----------|-----------|---------|------|
 | spec.md | Full strategic | Standard | Lightweight |
 | context.md | High-level | Standard | Minimal |
-| tasks.md | Feature breakdown | Task breakdown | Single task |
+| tasks.yaml | Feature breakdown + phases | Task breakdown | Single task |
 | dependencies.yaml | Full DAG | Phase-based | Minimal/skip |
 | validation.yaml | Full (7 areas + gates) | Full (7 areas) | Abbreviated (3 areas) |
 
@@ -108,40 +108,66 @@ Based on validation data and issue type, include optional sections:
 | Complexity Tracking | If violations | If violations | Skip |
 | Markers | Full | Full | Minimal |
 
-**tasks.md:**
+**tasks.yaml:**
 
 | Element | Initiative | Feature | Task |
 |---------|------------|---------|------|
-| Checkpoint markers | Between phases | Between phases | Skip |
+| Phases with checkpoints | Full (gates between phases) | Simple (optional checkpoints) | Skip |
+| Evidence tracking | Full | Opt-in | Skip |
+| Dependencies | Full | Opt-in | Skip |
 
-**Frontmatter for tasks.md:**
+**tasks.yaml structure:**
 
 ```yaml
----
-todofile: ~/.claude/todos/${SESSION_ID}-agent-${AGENT_ID}.json
----
+spec: ${SPEC_NAME}
+code: ${CODE}           # Prefix for task IDs (e.g., FEAT → FEAT-001)
+next_id: 1
+tasks:
+  - id: ${CODE}-001
+    content: Task description
+    status: pending     # pending | in_progress | completed
+    active_form: Doing task description
+meta:
+  created: ${DATE}
+  last_updated: ${DATE}
+  progress: 0/N
+phases:                 # Optional: organize tasks with checkpoints
+  - name: "Phase 1: Setup"
+    task_ids: [${CODE}-001, ${CODE}-002]
+    checkpoint:
+      description: Setup complete
+      criteria: [...]
+      verified: false
 ```
 
-Links the spec tasks to the Claude Code todo file for synchronization. The session and agent IDs identify the specific conversation context.
+Used by dignity for task management operations. The `code` field generates sequential IDs (e.g., AUTH-001, AUTH-002).
 
-### Step 5: Populate TodoWrite from tasks.md
+### Step 5: Populate TodoWrite from tasks.yaml
 
-Parse the just-created `tasks.md` and populate TodoWrite:
+Parse the just-created `tasks.yaml` and populate TodoWrite:
 
-1. Find all lines matching `- [ ]` (uncompleted tasks)
-2. Extract task content (text after `- [ ] `)
-3. Create TodoWrite with up to 10 tasks:
-   - status: "pending" for all
-   - content: task text
-   - activeForm: present continuous form (e.g., "Create X" → "Creating X")
+1. Read tasks from `tasks.yaml`
+2. Create TodoWrite with up to 10 tasks:
+   - status: map from tasks.yaml status
+   - content: task content field
+   - activeForm: task active_form field
 
 **Example:**
+```yaml
+# tasks.yaml:
+tasks:
+  - id: IMPL-001
+    content: Create implement.md command
+    status: pending
+    active_form: Creating implement.md command
+  - id: IMPL-002
+    content: Create docs-implement SKILL.md
+    status: pending
+    active_form: Creating docs-implement SKILL.md
 ```
-tasks.md:
-- [ ] Create implement.md command
-- [ ] Create docs-implement SKILL.md
 
-TodoWrite:
+```json
+// TodoWrite:
 [
   {"content": "Create implement.md command", "status": "pending", "activeForm": "Creating implement.md command"},
   {"content": "Create docs-implement SKILL.md", "status": "pending", "activeForm": "Creating docs-implement SKILL.md"}
@@ -162,7 +188,7 @@ Show user:
 
 - **spec.md** - Strategic "why" and "how" (approach, decisions, risks)
 - **context.md** - Tactical "lab notebook" (key files, decisions log, learnings)
-- **tasks.md** - Granular work checklist (setup, implementation, testing)
+- **tasks.yaml** - Machine-readable task list with phases, checkpoints, and evidence tracking
 - **dependencies.yaml** - Task dependency graph for parallel dispatch (machine-readable DAG)
 - **validation.yaml** - Design validation record (taxonomy, clarifications, markers, gates)
 
@@ -192,6 +218,7 @@ This preserves the connection to the original design discussion and rationale.
 Located in `templates/` directory:
 - [validation.yaml](templates/validation.yaml)
 - [dependencies.yaml](templates/dependencies.yaml)
+- [tasks.yaml](templates/tasks.yaml)
 - [spec.md](templates/spec.md)
 - [context.md](templates/context.md)
 

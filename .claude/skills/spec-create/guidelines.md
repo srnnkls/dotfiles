@@ -35,19 +35,18 @@ Additional best practices and examples for creating effective plan documents.
 
 **Purpose:** Document the implementation reality as it unfolds. This is your "lab notebook" - record what works, what doesn't, why you made changes, and what you learned.
 
-### tasks.md - Concrete Work Checklist
+### tasks.yaml - Machine-Readable Work Checklist
 
 **Contains:**
-- Setup phase (create directories, review code, baseline pyright)
-- Implementation (broken into phases with specific, testable tasks)
-- Testing phase (unit tests, integration tests, edge cases)
-- Quality assurance (format, type check, lint, manual testing)
-- Documentation
-- Completion checklist
+- `spec`: spec identifier
+- `code`: ID prefix for tasks (e.g., FEAT → FEAT-001)
+- `tasks`: list with id, content, status, active_form, optional evidence
+- `meta`: created, last_updated, progress
+- `phases`: optional grouping with checkpoints
 
-**Level:** Granular, actionable, clear completion criteria
+**Level:** Granular, actionable, machine-readable
 
-**Purpose:** Track day-to-day progress. Each task should be completable in < 2 hours and have obvious "done" criteria.
+**Purpose:** Track progress with structured data. Used by dignity for task management. Each task should be completable in < 2 hours with obvious "done" criteria.
 
 ---
 

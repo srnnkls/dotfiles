@@ -44,25 +44,26 @@ If not found, list available specs and ask which to archive.
 ### Step 2: Verify Completion Status
 
 Before archiving, check:
-- Read `{name}-spec.md` - status should be "Complete"
-- Read `{name}-tasks.md` - verify critical items checked
+- Read `spec.md` - status should be "Complete"
+- Read `tasks.yaml` - verify all tasks have `status: completed`
 - If incomplete, ask: "This spec appears incomplete. Archive anyway? (y/n)"
 
 ### Step 3: Pre-Archive Updates
 
 Update documents before moving:
 
-**In `{name}-spec.md`:**
+**In `spec.md`:**
 - Set status to `Complete`
 - Add `**Completed**: [Today's date]` after Started date
 - Ensure all success criteria marked complete
 
-**In `{name}-tasks.md`:**
-- Update progress counter (e.g., "45/45 tasks complete")
-- Update "Last Updated" to today
-- Ensure Completion section fully checked
+**In `tasks.yaml`:**
+- Update `meta.progress` to final count (e.g., "45/45")
+- Update `meta.last_updated` to today
+- Ensure all tasks have `status: completed`
+- Mark any phase checkpoints as `verified: true`
 
-**In `{name}-context.md`:**
+**In `context.md`:**
 - Update "Last Updated" to today
 - Add Archive Notes section using [templates/archive-notes.md](templates/archive-notes.md)
 
@@ -106,9 +107,9 @@ Archived: {spec-name}
   To:   ./specs/archive/{spec-name}/
 
   Files archived:
-  - {spec-name}-spec.md (Complete)
-  - {spec-name}-context.md (Final notes added)
-  - {spec-name}-tasks.md (X/Y items complete)
+  - spec.md (Complete)
+  - context.md (Final notes added)
+  - tasks.yaml (X/Y tasks complete)
 
   Archive index updated: ./specs/archive/README.md
 

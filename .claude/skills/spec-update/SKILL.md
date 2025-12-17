@@ -60,13 +60,13 @@ git diff <baseline>..HEAD --name-status
 - Working directory changes
 - Branch/sync status
 
-### Step 2.5: Sync TodoWrite to tasks.md (if active)
+### Step 2.5: Sync TodoWrite to tasks.yaml (if active)
 
 If TodoWrite has entries matching spec tasks:
 
-1. For each "completed" todo, ensure corresponding task in tasks.md is `- [x]`
-2. For each "in_progress" todo, optionally mark as `- [•]`
-3. Edit tasks.md to update any mismatched checkboxes
+1. For each "completed" todo, update corresponding task in tasks.yaml to `status: completed`
+2. For each "in_progress" todo, update to `status: in_progress`
+3. Update `meta.last_updated` and `meta.progress` fields
 
 This catches any completions that weren't synced immediately during task execution.
 
@@ -81,42 +81,56 @@ For each task:
    - Dependencies met
 
 2. **Determine status:**
-   - `[x] COMPLETED`: Clear evidence in commits + files exist
-   - `[•] IN PROGRESS`: Working directory changes or partial completion
-   - `[ ] NOT STARTED`: No evidence
-   - `[?] BLOCKED`: Explicit context or dependencies not met
+   - `completed`: Clear evidence in commits + files exist
+   - `in_progress`: Working directory changes or partial completion
+   - `pending`: No evidence
+   - `blocked`: Explicit context or dependencies not met (add to task's `blocked_by` field)
 
 3. **Collect evidence notes:**
    - Which commits
    - Which files changed
    - Test/build results
 
-### Step 4: Update Spec Document
+### Step 4: Update tasks.yaml
 
 **Status mode** (`--mode=status`):
 
-Update markers and add evidence:
+Update task statuses and add evidence:
 
-```markdown
-- [x] Task 1: Set up project structure
-  *Completed in: c228fea, 2f069d7*
-  *Files: src/feature_link/temporal.py, tests/test_errata_example.py*
+```yaml
+tasks:
+  - id: PROJ-001
+    content: Set up project structure
+    status: completed
+    active_form: Setting up project structure
+    evidence:
+      commits: [c228fea, 2f069d7]
+      files: [src/feature_link/temporal.py, tests/test_errata_example.py]
 
-- [•] Task 2: Implement core logic
-  *In progress: 3 files changed in working directory*
+  - id: PROJ-002
+    content: Implement core logic
+    status: in_progress
+    active_form: Implementing core logic
+    evidence:
+      notes: "3 files changed in working directory"
 
-- [ ] Task 3: Write integration tests
-  *Not started*
+  - id: PROJ-003
+    content: Write integration tests
+    status: pending
+    active_form: Writing integration tests
+
+meta:
+  last_updated: 2025-12-17
+  progress: 1/3
 ```
 
 **Content mode** (`--mode=content`):
 
 Also update structure:
-- Add new tasks discovered during implementation
-- Break down complex tasks
-- Reorder based on actual dependencies
-- Add blocker notes
-- Remove obsolete tasks
+- Add new tasks via dignity's `add_task()` function
+- Update task content/active_form via `update_task()`
+- Remove obsolete tasks via `discard_task()`
+- Update phases and checkpoints as needed
 
 **User context**: If `--context` provided, apply manual overrides (takes precedence over auto-detection).
 
@@ -125,21 +139,22 @@ Also update structure:
 ```
 ## Spec Update Summary
 
-Spec: ./specs/active/refactor/spec.md
+Spec: ./specs/active/refactor/
+Tasks: tasks.yaml (progress: 5/10)
 Baseline: c228fea (2025-11-06)
 
 Status:
   ✓ Completed: 5 tasks
   • In Progress: 2 tasks
-  ○ Not Started: 3 tasks
+  ○ Pending: 3 tasks
 
 Recent Activity:
   - 8 commits since plan creation
   - 12 files modified
 
 Next actions:
-  1. Task 6: Implement validation (ready)
-  2. Task 7: Add error handling (ready)
+  1. REFAC-006: Implement validation (ready)
+  2. REFAC-007: Add error handling (ready)
 ```
 
 ---
@@ -166,11 +181,11 @@ Next actions:
 - Append evidence (don't remove existing notes)
 - Don't remove user comments
 
-### Handle Multiple Formats
-- GitHub task lists: `- [ ]`, `- [x]`
-- Numbered lists: `1.`, `2.`
-- Sections with subsections
-- Mixed formats
+### Handle tasks.yaml Structure
+- Core fields: spec, code, next_id, tasks
+- Task statuses: pending, in_progress, completed
+- Optional: phases with checkpoints
+- Optional: evidence (commits, files, notes)
 
 ## Examples
 
