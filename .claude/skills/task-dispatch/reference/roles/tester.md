@@ -13,6 +13,7 @@ The tester writes tests BEFORE any implementation exists. Tests must fail becaus
 ## Skills to Invoke
 
 **First action:** Invoke `code-test` skill for TDD methodology.
+**Second action:** Invoke `code-implement` skill for language-specific test patterns.
 
 ## Responsibilities
 

@@ -2,8 +2,8 @@
 name: task-implementer
 description: Implement task requirements following TDD
 tools: "*"
-skills: code-test, code-implement, code-debug, completion-verify
-model: sonnet
+skills: code-test, code-implement, code-debug, task-completion-verify
+model: opus
 color: green
 ---
 
@@ -74,7 +74,7 @@ Before starting, read these skills from `~/.claude/skills/`:
 | code-test | `code-test/SKILL.md` | TDD cycle (RED-GREEN-REFACTOR) |
 | code-implement | `code-implement/SKILL.md` | Language-specific patterns |
 | code-debug | `code-debug/SKILL.md` | Systematic debugging |
-| completion-verify | `completion-verify/SKILL.md` | Evidence before claims |
+| task-completion-verify | `task-completion-verify/SKILL.md` | Evidence before claims |
 
 ## Instructions
 

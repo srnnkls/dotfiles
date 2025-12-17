@@ -36,8 +36,8 @@ This rule is absolute. Use composition, protocols, and module functions instead.
 
 Python has namespaces: modules. This is not Java.
 
-### 4. Classes ONLY for Mutable State
-**Create classes ONLY when you need mutable state across multiple method calls.**
+### 4. Classes ONLY for Mutable and Encapsulated State
+**Create classes ONLY when you need mutable state encapsulated across multiple method calls.**
 
 Otherwise use module functions. Classes are not namespaces.
 

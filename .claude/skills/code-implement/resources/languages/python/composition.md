@@ -46,9 +46,9 @@ class Storage(Protocol):
 **Protocol (default)**: Structural typing, type-checked, no runtime enforcement
 **ABC (rare)**: When you need runtime enforcement or want default implementations
 
-### ONLY Create Classes for Mutable State
+### ONLY Create Classes for Mutable and Encapsulated State
 
-**Classes exist ONLY when you need mutable state across multiple method calls.**
+**Classes exist ONLY when you need mutable state encapsulated across multiple method calls.**
 
 ```python
 # ✓ Class managing mutable state

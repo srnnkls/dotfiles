@@ -2,8 +2,8 @@
 name: task-tester
 description: Write tests and verify completeness
 tools: Glob, Grep, Read, Bash, Write, Edit, TodoWrite
-skills: code-test, completion-verify
-model: sonnet
+skills: code-test, code-implement, task-completion-verify
+model: opus
 color: blue
 ---
 
@@ -14,7 +14,8 @@ Before starting, read these skills from `~/.claude/skills/`:
 | Skill | File | Purpose |
 |-------|------|---------|
 | code-test | `code-test/SKILL.md` | TDD methodology |
-| completion-verify | `completion-verify/SKILL.md` | Evidence before claims |
+| code-implement | `code-implement/SKILL.md` | Language-specific test patterns |
+| task-completion-verify | `task-completion-verify/SKILL.md` | Evidence before claims |
 
 ## Instructions
 

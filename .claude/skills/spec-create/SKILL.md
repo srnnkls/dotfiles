@@ -80,6 +80,16 @@ claude_plan: [path to native Claude plan file, if exists]
 
 If a native Claude plan exists (from EnterPlanMode/ExitPlanMode), include its path in the `claude_plan` field. This links the detailed spec to its originating design document.
 
+**Frontmatter for tasks.md:**
+
+```yaml
+---
+todofile: ~/.claude/todos/${SESSION_ID}-agent-${AGENT_ID}.json
+---
+```
+
+Links the spec tasks to the Claude Code todo file for synchronization. The session and agent IDs identify the specific conversation context.
+
 ### Step 5: Populate TodoWrite from tasks.md
 
 Parse the just-created `tasks.md` and populate TodoWrite:

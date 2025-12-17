@@ -38,6 +38,7 @@ Task:
     You are writing failing tests for Task N from [spec-file].
 
     **First:** Invoke the `code-test` skill for TDD methodology.
+    **Second:** Invoke the `code-implement` skill for language-specific test patterns.
 
     **Task requirements:**
     [paste task from tasks.md including test_hints]

@@ -13,6 +13,7 @@ The reviewer checks ALL implementations from a batch together, ensuring quality 
 ## Skills to Invoke
 
 **First action:** Invoke `code-review` skill for review methodology.
+**Second action:** Invoke `code-implement` skill for language-specific patterns.
 
 ## Input
 

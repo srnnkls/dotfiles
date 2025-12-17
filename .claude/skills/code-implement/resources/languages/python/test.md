@@ -10,6 +10,25 @@ paths: "**/*.py, **/pyproject.toml"
 
 ## Core Principles
 
+**NEVER use test classes.** Use module-level test functions only.
+
+See [composition.md#only-create-classes-for-mutable-and-encapsulated-state](composition.md#only-create-classes-for-mutable-and-encapsulated-state) — test classes violate this principle since they use classes as namespaces, not for mutable and encapsulated state.
+
+```python
+# ✓ CORRECT: Module functions
+def test_user_create(client: TestClient):
+    ...
+
+# ✘ WRONG: Test class
+class TestUser:
+    def test_create(self, client):
+        ...
+```
+
+Group tests by **file name** (`test_user.py`), not by class.
+
+---
+
 Tests are first-class code. They follow the same standards as production:
 
 | Production Principle | Testing Application |
