@@ -1,6 +1,6 @@
 ---
 name: spec-create
-description: Create spec documents (spec.md, context.md, tasks.md, dependencies.md, validation-checklist.md). Receives validation data from spec-validate.
+description: Create spec documents (spec.md, context.md, tasks.md, dependencies.yaml, validation.yaml). Receives validation data from spec-validate.
 ---
 
 # Spec Creation Skill
@@ -54,8 +54,8 @@ Generate these files:
 1. **`spec.md`** - Strategic spec
 2. **`context.md`** - Implementation context
 3. **`tasks.md`** - Work checklist
-4. **`dependencies.md`** - Task dependency graph (DAG)
-5. **`validation-checklist.md`** - Design validation record
+4. **`dependencies.yaml`** - Task dependency graph (machine-readable DAG)
+5. **`validation.yaml`** - Design validation record (machine-readable)
 
 **Document scaling by issue type:**
 
@@ -64,8 +64,8 @@ Generate these files:
 | spec.md | Full strategic | Standard | Lightweight |
 | context.md | High-level | Standard | Minimal |
 | tasks.md | Feature breakdown | Task breakdown | Single task |
-| dependencies.md | Full DAG | Phase-based | Minimal/skip |
-| validation-checklist.md | Full (7 areas) | Full (7 areas) | Abbreviated (3 areas) |
+| dependencies.yaml | Full DAG | Phase-based | Minimal/skip |
+| validation.yaml | Full (7 areas + gates) | Full (7 areas) | Abbreviated (3 areas) |
 
 **Frontmatter for spec.md:**
 
@@ -79,6 +79,21 @@ claude_plan: [path to native Claude plan file, if exists]
 ```
 
 If a native Claude plan exists (from EnterPlanMode/ExitPlanMode), include its path in the `claude_plan` field. This links the detailed spec to its originating design document.
+
+### Conditional Sections
+
+Based on validation data, include optional sections:
+
+**spec.md:**
+- API Contract: Include if `sdd_optins.api_contract` is true OR issue_type is Initiative with API work
+
+**context.md:**
+- Tech Decisions: Include if `sdd_optins.tech_decisions` is true
+- Data Model: Include if `sdd_optins.data_model` is true
+
+**validation.yaml:**
+- Gates section: Populate status for Initiatives, mark n/a for Features/Tasks
+- Markers section: Include any unresolved items from validation
 
 **Frontmatter for tasks.md:**
 
@@ -129,8 +144,8 @@ Show user:
 - **spec.md** - Strategic "why" and "how" (approach, decisions, risks)
 - **context.md** - Tactical "lab notebook" (key files, decisions log, learnings)
 - **tasks.md** - Granular work checklist (setup, implementation, testing)
-- **dependencies.md** - Task dependency graph for parallel dispatch (DAG structure)
-- **validation-checklist.md** - Design validation record (taxonomy coverage, clarification log)
+- **dependencies.yaml** - Task dependency graph for parallel dispatch (machine-readable DAG)
+- **validation.yaml** - Design validation record (taxonomy, clarifications, markers, gates)
 
 See [guidelines.md](guidelines.md) for detailed breakdown.
 
@@ -156,8 +171,10 @@ This preserves the connection to the original design discussion and rationale.
 ## Templates
 
 Located in `templates/` directory:
-- [validation-checklist.md](templates/validation-checklist.md)
-- [dependencies.md](templates/dependencies.md)
+- [validation.yaml](templates/validation.yaml)
+- [dependencies.yaml](templates/dependencies.yaml)
+- [spec.md](templates/spec.md)
+- [context.md](templates/context.md)
 
 ---
 

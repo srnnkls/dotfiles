@@ -52,6 +52,50 @@ Options:
 
 ---
 
+## Recommended Options
+
+When one option is clearly preferred based on codebase patterns, industry standards, or project conventions, mark it as recommended.
+
+**Pattern:**
+1. Place recommended option first in the options list
+2. Append "(Recommended)" to the label
+
+**Example:**
+```
+Header: Behavior
+Question: How should export handle invalid data?
+
+- Skip and continue (Recommended): Log errors, export valid rows - Matches existing error handling
+- Fail immediately: Stop on first error - Strict validation
+- Quarantine: Separate valid/invalid files - Complete audit trail
+- None: I'll specify the exact behavior
+```
+
+**Batch format example:**
+```
+{
+  question: "How should export handle invalid data?",
+  header: "Behavior",
+  options: [
+    { label: "Skip and continue (Recommended)", description: "Matches existing patterns" },
+    { label: "Fail immediately", description: "Stop on first error" },
+    { label: "Quarantine", description: "Separate valid/invalid files" }
+  ]
+}
+```
+
+**When to recommend:**
+- Clear codebase precedent exists
+- Industry standard practice applies
+- One option significantly reduces complexity
+
+**When NOT to recommend:**
+- Options are equally valid trade-offs
+- User context determines best choice
+- No clear advantage to any option
+
+---
+
 ## Scope
 
 **Purpose:** Define boundaries of what's included vs excluded.

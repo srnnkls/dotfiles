@@ -22,6 +22,7 @@ Execute specs with proper TDD: tester writes failing tests, implementer makes th
 - No spec exists yet (use `spec-validate` → `spec-create` first)
 - Tasks are tightly coupled (manual execution better)
 - Single small task (just do it directly)
+- Initiative spec has failed gates (resolve first via /spec.clarify)
 
 ---
 
@@ -39,6 +40,45 @@ Execute specs with proper TDD: tester writes failing tests, implementer makes th
    - activeForm: present continuous form
 
 **CRITICAL:** Always populate TodoWrite before dispatching any subagents.
+
+### 1.5. Pre-Implementation Gate Check
+
+Before dispatching any tasks, verify validation.yaml gates:
+
+1. Read `validation.yaml` from spec directory
+2. Check `metadata.issue_type`
+3. **If Initiative:**
+   - Check all gates in `gates` section
+   - If any gate has `status: failed`:
+     - Report which gates failed with reasons
+     - Prompt: "Resolve via /spec.clarify or proceed anyway?"
+     - If user chooses to proceed: document override in validation.yaml
+   - Check `markers` section for `status: open`
+   - If blocking markers exist:
+     - Report marker count and summaries
+     - Prompt: "Resolve markers first or proceed?"
+4. **If Feature/Task:** Skip gate check (gates marked n/a)
+
+**Gate check failure response:**
+
+```
+Pre-implementation gate check failed:
+
+Gates:
+- ❌ Simplicity: [reason from validation.yaml]
+- ✓ Anti-Abstraction: passed
+- ❌ Integration-First: [reason]
+
+Open Markers: 3
+- M001 (Constraints): Authentication method not specified
+- M002 (Edge Cases): Error handling for timeout
+- M003 (Integration): External API contract undefined
+
+Options:
+1. Run /spec.clarify to resolve
+2. Proceed anyway (document override)
+3. Abort
+```
 
 ### 2. Analyze Task Dependencies
 
@@ -142,6 +182,7 @@ After all tasks complete:
 
 | Gate | When | Action if Failed |
 |------|------|------------------|
+| Pre-impl gate | Before any dispatch | Block if Initiative gates failed |
 | RED verification | After tester | Verify tests actually fail |
 | GREEN verification | After implementer | Verify tests pass |
 | Batch review | After all implementers | Fix before next batch |
@@ -157,6 +198,7 @@ After all tasks complete:
 - Skip review between batches
 - Dispatch parallel subagents on same file
 - Let implementer write tests (tester's job)
+- Ignore failed pre-impl gates for Initiatives (gates exist for a reason)
 
 **If tester can't write tests:**
 - Don't skip to implementer
@@ -201,6 +243,7 @@ All requirements met
 
 **Use with:**
 - `spec-validate` → `spec-create` - Create spec before dispatch
+- `spec-clarify` - Resolve markers/gates before dispatch
 - `code-test` - Tester invokes for TDD methodology
 - `code-implement` - Implementer invokes for language guidelines
 - `code-review` - Reviewer invokes for review methodology

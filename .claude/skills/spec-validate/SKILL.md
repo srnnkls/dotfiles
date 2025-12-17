@@ -7,7 +7,7 @@ description: Validation loop for speccing. Clarifies requirements through struct
 
 Validate requirements through structured clarification. Produces validation data for spec-create.
 
-> **Reference:** See [reference/issue-types.md](reference/issue-types.md) for type definitions and [reference/question-taxonomy.md](reference/question-taxonomy.md) for question templates.
+> **Reference:** See [reference/issue-types.md](reference/issue-types.md) for type definitions, [reference/question-taxonomy.md](reference/question-taxonomy.md) for question templates, and [reference/sdd-gates.md](reference/sdd-gates.md) for pre-implementation gate definitions.
 
 ---
 
@@ -40,6 +40,19 @@ Before starting validation, check if the user has existing context from Claude's
 3. **If absent:** Proceed directly to Step 1
 
 This step bridges native Claude planning with structured validation.
+
+### Step 0.5: Constitution Check (Initiatives Only)
+
+For Initiative-type work, verify alignment with constitution before proceeding:
+
+1. Read `.claude/constitution.md`
+2. Check if proposed work aligns with core principles
+3. If conflict detected:
+   - Flag the conflict
+   - Ask user to resolve or justify exception
+   - Document exception in validation data
+
+**Skip for:** Features, Tasks (constitution checked during task-dispatch for Initiatives)
 
 ### Step 1: Issue Type Selection
 
@@ -75,6 +88,45 @@ This selection determines:
 | Initiative | Scope, Behavior, Data Model, Constraints, Edge Cases, Integration, Terminology |
 | Feature | Scope, Behavior, Data Model, Constraints, Edge Cases, Integration, Terminology |
 | Task | Scope, Behavior, Integration |
+
+### Step 2.5: Ambiguity Scan
+
+Automatically scan gathered context for specification gaps across taxonomy areas.
+
+**Process:**
+
+1. For each taxonomy area (based on issue type), evaluate:
+   - **clear**: Fully specified, no questions needed
+   - **partial**: Some information present, gaps remain
+   - **missing**: Not addressed at all
+
+2. Populate `ambiguity_scan` section in validation data:
+   ```yaml
+   ambiguity_scan:
+     scope:
+       status: clear | partial | missing
+       gaps: ["gap description if partial/missing"]
+     behavior:
+       status: clear | partial | missing
+       gaps: []
+     # ... remaining areas
+   ```
+
+3. Route based on scan results:
+   - **No gaps (all clear):** Proceed silently to Step 4 (skip validation loop)
+   - **Gaps found:** Areas with `partial` or `missing` status become priority candidates for clarification questions in Step 3
+
+**Evaluation criteria per area:**
+
+| Area | Clear | Partial | Missing |
+|------|-------|---------|---------|
+| Scope | Goals, boundaries, success criteria defined | Some elements unclear | No scope information |
+| Behavior | User flows, system responses specified | Some paths undefined | No behavior described |
+| Data Model | Entities, relationships, formats clear | Schema gaps exist | No data model |
+| Constraints | Performance, security, compatibility stated | Some constraints unclear | No constraints |
+| Edge Cases | Error handling, limits documented | Some cases unaddressed | No edge cases |
+| Integration | Dependencies, APIs, interfaces identified | Some touchpoints unclear | No integration info |
+| Terminology | Domain terms defined consistently | Some ambiguous terms | No definitions |
 
 ### Step 3: Validation Loop
 
@@ -138,6 +190,23 @@ Options:
 - Skip questions invalidated by previous answers
 - If user provides ambiguous "Other" answer spanning areas, add follow-up to next batch
 
+### Step 3.5: SDD Section Opt-ins (Features Only)
+
+For Features, offer opt-in for detailed SDD sections:
+
+```
+Header: SDD sections
+Question: Which detailed sections do you want in the spec?
+multiSelect: true
+Options:
+- Tech Decisions: Document technology choices and rationale
+- API Contract: Define API endpoints and schemas
+- Data Model: Document entities and relationships
+- None: Keep spec lightweight
+```
+
+Track selections in validation data for spec-create.
+
 ### Step 4: Propose Approaches
 
 Use AskUserQuestion to present options:
@@ -159,12 +228,16 @@ Lead with your recommendation. Apply YAGNI ruthlessly.
 Compile validation data for spec-create:
 
 - **Issue type:** Selected in Step 1
+- **Ambiguity scan:** Status per area (clear / partial / missing) with gap descriptions
 - **Questions used:** N / limit
 - **Taxonomy coverage:** Status per area (Covered / Gap / N/A)
 - **Clarification log:** Question → Answer → Integration point
 - **Approach selected:** From Step 4
+- **SDD opt-ins:** Which sections selected (Features only)
+- **Gates status:** For Initiatives: run gate checks; for Features/Tasks: mark n/a
+- **Markers:** Any unresolved items identified during validation
 
-This data passes to spec-create for validation-checklist.md.
+This data passes to spec-create for validation.yaml.
 
 ---
 
@@ -173,6 +246,7 @@ This data passes to spec-create for validation-checklist.md.
 | Principle | Why |
 |-----------|-----|
 | **Issue type first** | Branches workflow, sets question limit |
+| **Ambiguity scan** | Identifies gaps early, skips validation if all clear |
 | **MultiSelect always** | Structured options, faster iteration |
 | **Question limits** | Forces prioritization |
 | **Taxonomy tracking** | Ensures coverage of important areas |
@@ -183,7 +257,7 @@ This data passes to spec-create for validation-checklist.md.
 ## Output
 
 This skill produces **validation data**, not documents. The data flows to `spec-create` which generates:
-- spec.md, context.md, tasks.md, validation-checklist.md
+- spec.md, context.md, tasks.md, dependencies.yaml, validation.yaml
 
 ---
 

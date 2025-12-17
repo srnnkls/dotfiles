@@ -18,6 +18,12 @@ Coordinates multiple features toward a business goal. Creates high-level plan wi
 
 **Validation focus:** Scope, Integration, Constraints (strategic concerns)
 
+**SDD requirements:**
+- Constitution check: Required
+- Pre-impl gates: Required (Simplicity, Anti-Abstraction, Integration-First)
+- SDD sections: All included by default (Tech Decisions, API Contract, Data Model)
+- Markers: Tracked, must resolve before task-dispatch
+
 ---
 
 ## Feature
@@ -34,6 +40,12 @@ User-facing value with multiple implementation tasks. Creates detailed plan with
 
 **Validation focus:** Behavior, Edge Cases, Integration (capability concerns)
 
+**SDD requirements:**
+- Constitution check: Skip (checked at Initiative level if part of one)
+- Pre-impl gates: Skip
+- SDD sections: Opt-in (3 questions during validation)
+- Markers: Tracked, should resolve but non-blocking
+
 ---
 
 ## Task
@@ -49,6 +61,12 @@ Concrete work item, single deliverable. Creates lightweight plan, mostly tasks.m
 - "Create TemporalJoin IR node type"
 
 **Validation focus:** Behavior, Integration (implementation concerns)
+
+**SDD requirements:**
+- Constitution check: Skip
+- Pre-impl gates: Skip
+- SDD sections: None (KISS principle)
+- Markers: Minimal tracking
 
 ---
 
@@ -114,3 +132,23 @@ For when the user isn't sure of the scope yet. Gathers context first, then trans
 - Unsure which of the above applies
 - Need to understand current state first
 - Request is ambiguous or open-ended
+
+---
+
+## SDD Integration Summary
+
+| Aspect | Initiative | Feature | Task |
+|--------|-----------|---------|------|
+| Constitution check | Required | Skip | Skip |
+| Pre-impl gates | All 3 | Skip | Skip |
+| Tech Decisions | Auto | Opt-in | Skip |
+| API Contract | Auto | Opt-in | Skip |
+| Data Model | Auto | Opt-in | Skip |
+| Markers blocking | Yes | No | No |
+| validation.yaml | Full | Full | Abbreviated |
+| dependencies.yaml | Full DAG | Phase-based | Minimal |
+
+**Rationale:**
+- Initiatives need maximum rigor (strategic, long-running)
+- Features balance rigor with velocity (opt-in SDD sections)
+- Tasks prioritize speed (KISS, minimal overhead)
