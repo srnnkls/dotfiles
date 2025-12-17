@@ -110,6 +110,15 @@ markers:
     resolution: null  # Populated when resolved: "${HOW_RESOLVED}"
   # Additional markers follow same structure
 
+# Complexity tracking documents justified gate violations.
+# Use when simplicity/anti-abstraction gates would fail but violation is necessary.
+# Initiative/Feature: Track violations; Task: Skip
+complexity_tracking:
+  - violation: "${WHAT_EXCEEDS_SIMPLICITY}"
+    justification: "${WHY_NEEDED}"
+    alternative_rejected: "${SIMPLER_APPROACH_AND_WHY_NOT}"
+  # Additional violations follow same structure
+
 # SDD gates enforce spec-driven development principles.
 # Initiative: All gates evaluated
 # Feature/Task: n/a (gates not applicable)

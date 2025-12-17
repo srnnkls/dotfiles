@@ -82,18 +82,37 @@ If a native Claude plan exists (from EnterPlanMode/ExitPlanMode), include its pa
 
 ### Conditional Sections
 
-Based on validation data, include optional sections:
+Based on validation data and issue type, include optional sections:
 
 **spec.md:**
-- API Contract: Include if `sdd_optins.api_contract` is true OR issue_type is Initiative with API work
+
+| Section | Initiative | Feature | Task |
+|---------|------------|---------|------|
+| User Stories (P1/P2/P3) | Include | Skip | Skip |
+| Given/When/Then Acceptance | Full | Standard | Simple |
+| API Contract | Include if API work | Opt-in | Skip |
+| Implementation Strategy | Include | Skip | Skip |
 
 **context.md:**
-- Tech Decisions: Include if `sdd_optins.tech_decisions` is true
-- Data Model: Include if `sdd_optins.data_model` is true
+
+| Section | Initiative | Feature | Task |
+|---------|------------|---------|------|
+| Tech Decisions | Include | Opt-in | Skip |
+| Data Model | Include | Opt-in | Skip |
 
 **validation.yaml:**
-- Gates section: Populate status for Initiatives, mark n/a for Features/Tasks
-- Markers section: Include any unresolved items from validation
+
+| Section | Initiative | Feature | Task |
+|---------|------------|---------|------|
+| Gates | Evaluate all | n/a | n/a |
+| Complexity Tracking | If violations | If violations | Skip |
+| Markers | Full | Full | Minimal |
+
+**tasks.md:**
+
+| Element | Initiative | Feature | Task |
+|---------|------------|---------|------|
+| Checkpoint markers | Between phases | Between phases | Skip |
 
 **Frontmatter for tasks.md:**
 

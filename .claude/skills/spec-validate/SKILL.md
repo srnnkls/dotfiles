@@ -190,7 +190,33 @@ Options:
 - Skip questions invalidated by previous answers
 - If user provides ambiguous "Other" answer spanning areas, add follow-up to next batch
 
-### Step 3.5: SDD Section Opt-ins (Features Only)
+### Step 3.5: Initiative-Specific Validation (Initiatives Only)
+
+For Initiatives, ask about user story prioritization and implementation strategy:
+
+```
+Header: User Stories
+Question: How should user stories be prioritized?
+multiSelect: false
+Options:
+- MVP First (Recommended): P1 stories deliver standalone value, P2/P3 are incremental
+- Parallel Tracks: Stories can be developed independently by different teams
+- Sequential: Stories have strict dependencies, must complete in order
+```
+
+```
+Header: Strategy
+Question: What implementation approach fits best?
+multiSelect: false
+Options:
+- MVP First (Recommended): Ship P1, iterate on P2/P3 based on feedback
+- Incremental: Each phase adds value, all planned upfront
+- Parallel Team: Multiple workstreams, integration points defined
+```
+
+Track selections in validation data for spec-create (populates Implementation Strategy section).
+
+### Step 3.6: SDD Section Opt-ins (Features Only)
 
 For Features, offer opt-in for detailed SDD sections:
 

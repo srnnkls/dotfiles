@@ -11,6 +11,28 @@ claude_plan: ${CLAUDE_PLAN_PATH}
 
 ${GOAL_DESCRIPTION}
 
+<!-- User Stories section: Include when Initiative issue type -->
+## User Stories
+
+> Include when: Initiative issue type
+
+### P1 (Critical)
+
+- US001: ${USER_STORY_1}
+  - **Independent test:** ${HOW_TO_TEST_INDEPENDENTLY}
+
+### P2 (Important)
+
+- US002: ${USER_STORY_2}
+  - **Independent test:** ${HOW_TO_TEST_INDEPENDENTLY}
+
+### P3 (Nice to have)
+
+- US003: ${USER_STORY_3}
+  - **Independent test:** ${HOW_TO_TEST_INDEPENDENTLY}
+
+<!-- End User Stories section -->
+
 ## Requirements
 
 ### Functional Requirements
@@ -26,9 +48,17 @@ ${GOAL_DESCRIPTION}
 
 ## Acceptance Criteria
 
-- [ ] ${ACCEPTANCE_CRITERION_1}
-- [ ] ${ACCEPTANCE_CRITERION_2}
-- [ ] ${ACCEPTANCE_CRITERION_3}
+- [ ] Given ${PRECONDITION_1}
+  When ${ACTION_1}
+  Then ${EXPECTED_RESULT_1}
+
+- [ ] Given ${PRECONDITION_2}
+  When ${ACTION_2}
+  Then ${EXPECTED_RESULT_2}
+
+- [ ] Given ${PRECONDITION_3}
+  When ${ACTION_3}
+  Then ${EXPECTED_RESULT_3}
 
 <!-- API Contract section: Include when Feature/Initiative involves API changes -->
 ## API Contract
@@ -52,6 +82,27 @@ response:
 ```
 
 <!-- End API Contract section -->
+
+<!-- Implementation Strategy section: Include when Initiative issue type -->
+## Implementation Strategy
+
+> Include when: Initiative issue type
+
+### Approach
+
+${APPROACH}  <!-- MVP First | Incremental | Parallel Team -->
+
+### Phases Overview
+
+- **Phase 1:** ${PHASE_1_GOAL} - MVP deliverable
+- **Phase 2:** ${PHASE_2_GOAL} - Incremental value
+- **Phase 3:** ${PHASE_3_GOAL} - Full feature
+
+### Rollout
+
+${ROLLOUT_STRATEGY}
+
+<!-- End Implementation Strategy section -->
 
 ## Dependency Graph
 
