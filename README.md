@@ -8,6 +8,7 @@ Personal configuration files managed with [dotter](https://github.com/SuperCuber
 |-----------------|-------------------------------------------------------------------------------------------------------|
 | `.claude/`      | [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) configuration |
 | `.config/mise/` | [mise](https://mise.jdx.dev/) global tool versions                                                    |
+| `.cupcake/`     | [Cupcake](https://cupcake.eqtylab.io/) policy engine for Claude Code hooks |
 | `.doom.d/`      | [Doom Emacs](https://github.com/doomemacs/doomemacs) configuration                                    |
 
 ## Usage
@@ -44,6 +45,11 @@ After deployment, dotter runs `.dotter/post_deploy.sh` which trusts and installs
 ├── .config/
 │   └── mise/
 │       └── config.toml  # Global tool versions
+├── .cupcake/
+│   ├── rulebook.yml     # Policy configuration
+│   ├── policies/        # Rego policies for Claude Code hooks
+│   ├── signals/         # Data providers for policies
+│   └── tests/           # Policy tests
 ├── .doom.d/
 │   ├── config.el
 │   ├── init.el
