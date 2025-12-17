@@ -51,11 +51,14 @@ mkdir -p ./specs/active/[task-name]/
 
 Generate these files:
 
-1. **`spec.md`** - Strategic spec
-2. **`context.md`** - Implementation context
-3. **`tasks.yaml`** - Work checklist (machine-readable, used by dignity)
-4. **`dependencies.yaml`** - Task dependency graph (machine-readable DAG)
-5. **`validation.yaml`** - Design validation record (machine-readable)
+**For humans:**
+1. **`spec.md`** - Strategic spec (review this)
+2. **`context.md`** - Implementation context (update as you work)
+
+**For tooling / deep auditing:**
+3. **`tasks.yaml`** - Work checklist (dignity CLI, TodoWrite sync)
+4. **`dependencies.yaml`** - Task dependency graph (parallel dispatch)
+5. **`validation.yaml`** - Audit trail and gate checks
 
 **Document scaling by issue type:**
 
@@ -178,19 +181,25 @@ tasks:
 
 Show user:
 - Directory created: `./specs/active/[task-name]/`
-- Five files created with brief overview
+- Human-facing docs: spec.md, context.md (brief overview of each)
+- Tooling artifacts: tasks.yaml, dependencies.yaml, validation.yaml (note these are for automation)
 - Validation coverage (if from spec-validate)
 - Next action: "Ready to start with [first task]?"
 
 ---
 
-## Document Purposes
+## Output Artifacts
 
+**For humans (review these):**
 - **spec.md** - Strategic "why" and "how" (approach, decisions, risks)
 - **context.md** - Tactical "lab notebook" (key files, decisions log, learnings)
-- **tasks.yaml** - Machine-readable task list with phases, checkpoints, and evidence tracking
+
+**For tooling / deep auditing:**
+- **tasks.yaml** - Machine-readable task list (dignity CLI, TodoWrite sync, progress tracking)
 - **dependencies.yaml** - Task dependency graph for parallel dispatch (machine-readable DAG)
-- **validation.yaml** - Design validation record (taxonomy, clarifications, markers, gates)
+- **validation.yaml** - Audit trail and gate checks (taxonomy, clarifications, markers)
+
+The YAML files are infrastructure - humans *can* read them for debugging or auditing, but the primary consumers are tooling and automation.
 
 See [guidelines.md](guidelines.md) for detailed breakdown.
 
