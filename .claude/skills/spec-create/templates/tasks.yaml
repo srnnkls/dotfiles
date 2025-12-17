@@ -13,29 +13,28 @@ meta:
 # Phases organize tasks logically (optional - for complex specs)
 # Each phase references task IDs and may have a checkpoint gate
 phases: []
-
 # Example populated structure:
 #
 # spec: add-auth-feature
-# code: AUTH
+# code: AUT
 # next_id: 4
 # tasks:
-#   - id: AUTH-001
+#   - id: AUT-001
 #     content: Create auth middleware
 #     status: completed
 #     active_form: Creating auth middleware
 #     evidence:
 #       commits: [abc123, def456]
 #       files: [src/auth/middleware.py]
-#   - id: AUTH-002
+#   - id: AUT-002
 #     content: Add session storage
 #     status: in_progress
 #     active_form: Adding session storage
-#   - id: AUTH-003
+#   - id: AUT-003
 #     content: Write integration tests
 #     status: pending
 #     active_form: Writing integration tests
-#     depends_on: [AUTH-001, AUTH-002]
+#     depends_on: [AUT-001, AUT-002]
 #
 # meta:
 #   created: 2025-12-17
@@ -44,7 +43,7 @@ phases: []
 #
 # phases:
 #   - name: "Phase 1: Core"
-#     task_ids: [AUTH-001, AUTH-002]
+#     task_ids: [AUT-001, AUT-002]
 #     checkpoint:
 #       description: Core auth working end-to-end
 #       criteria:
@@ -52,4 +51,4 @@ phases: []
 #         - Sessions persist across requests
 #       verified: false
 #   - name: "Phase 2: Testing"
-#     task_ids: [AUTH-003]
+#     task_ids: [AUT-003]

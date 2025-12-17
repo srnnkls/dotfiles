@@ -145,10 +145,13 @@ For when the user isn't sure of the scope yet. Gathers context first, then trans
 | API Contract | Auto | Opt-in | Skip |
 | Data Model | Auto | Opt-in | Skip |
 | Markers blocking | Yes | No | No |
-| validation.yaml | Full | Full | Abbreviated |
-| dependencies.yaml | Full DAG | Phase-based | Minimal |
+| validation.yaml | Full | Full | Skip |
+| dependencies.yaml | Full DAG | Phase-based | Skip |
+| context.md | High-level | Standard | Skip |
+
+**Task output = 2 files:** spec.md (lightweight) + tasks.yaml
 
 **Rationale:**
 - Initiatives need maximum rigor (strategic, long-running)
 - Features balance rigor with velocity (opt-in SDD sections)
-- Tasks prioritize speed (KISS, minimal overhead)
+- Tasks prioritize speed (KISS, 2 files only)

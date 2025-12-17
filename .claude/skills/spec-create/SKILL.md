@@ -51,11 +51,8 @@ mkdir -p ./specs/active/[task-name]/
 
 Generate these files:
 
-**For humans:**
 1. **`spec.md`** - Strategic spec (review this)
 2. **`context.md`** - Implementation context (update as you work)
-
-**For tooling / deep auditing:**
 3. **`tasks.yaml`** - Work checklist (dignity CLI, TodoWrite sync)
 4. **`dependencies.yaml`** - Task dependency graph (parallel dispatch)
 5. **`validation.yaml`** - Audit trail and gate checks
@@ -65,10 +62,12 @@ Generate these files:
 | Document | Initiative | Feature | Task |
 |----------|-----------|---------|------|
 | spec.md | Full strategic | Standard | Lightweight |
-| context.md | High-level | Standard | Minimal |
+| context.md | High-level | Standard | Skip |
 | tasks.yaml | Feature breakdown + phases | Task breakdown | Single task |
-| dependencies.yaml | Full DAG | Phase-based | Minimal/skip |
-| validation.yaml | Full (7 areas + gates) | Full (7 areas) | Abbreviated (3 areas) |
+| dependencies.yaml | Full DAG | Phase-based | Skip |
+| validation.yaml | Full (7 areas + gates) | Full (7 areas) | Skip |
+
+**Task output = 2 files:** spec.md (lightweight) + tasks.yaml
 
 **Frontmatter for spec.md:**
 
@@ -100,16 +99,16 @@ Based on validation data and issue type, include optional sections:
 
 | Section | Initiative | Feature | Task |
 |---------|------------|---------|------|
-| Tech Decisions | Include | Opt-in | Skip |
-| Data Model | Include | Opt-in | Skip |
+| Tech Decisions | Include | Opt-in | (file skipped) |
+| Data Model | Include | Opt-in | (file skipped) |
 
 **validation.yaml:**
 
 | Section | Initiative | Feature | Task |
 |---------|------------|---------|------|
-| Gates | Evaluate all | n/a | n/a |
-| Complexity Tracking | If violations | If violations | Skip |
-| Markers | Full | Full | Minimal |
+| Gates | Evaluate all | n/a | (file skipped) |
+| Complexity Tracking | If violations | If violations | (file skipped) |
+| Markers | Full | Full | (file skipped) |
 
 **tasks.yaml:**
 
@@ -143,7 +142,7 @@ phases:                 # Optional: organize tasks with checkpoints
       verified: false
 ```
 
-Used by dignity for task management operations. The `code` field generates sequential IDs (e.g., AUTH-001, AUTH-002).
+Used by dignity for task management operations. The `code` field generates sequential IDs (e.g., AUT-001, AUT-002).
 
 ### Step 5: Populate TodoWrite from tasks.yaml
 
@@ -190,11 +189,8 @@ Show user:
 
 ## Output Artifacts
 
-**For humans (review these):**
 - **spec.md** - Strategic "why" and "how" (approach, decisions, risks)
 - **context.md** - Tactical "lab notebook" (key files, decisions log, learnings)
-
-**For tooling / deep auditing:**
 - **tasks.yaml** - Machine-readable task list (dignity CLI, TodoWrite sync, progress tracking)
 - **dependencies.yaml** - Task dependency graph for parallel dispatch (machine-readable DAG)
 - **validation.yaml** - Audit trail and gate checks (taxonomy, clarifications, markers)
