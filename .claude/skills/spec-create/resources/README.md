@@ -214,6 +214,55 @@ Short-lived specs, tight feedback loops, verification through tests, fresh conte
 
 The spec doesn't need to perfectly capture requirements. It needs to capture *enough* for the LLM to write good tasks. The tests verify correctness—not the spec.
 
+## Deterministic Enforcement with Cupcake
+
+The framework integrates with [Cupcake](https://cupcake.eqtylab.io/)—a policy enforcement layer that provides **deterministic control without consuming context tokens**.
+
+### Three-Legged Control
+
+| Mechanism | Role | Deterministic? |
+|-----------|------|----------------|
+| **Specs** | Provide focused context | No (LLM interprets) |
+| **Tests** | Verify correctness | Yes (pass/fail) |
+| **Cupcake** | Enforce operational rules | Yes (policy-as-code) |
+
+Traditional SDD tries to control LLMs through elaborate specs. This framework accepts that LLMs are non-deterministic and adds deterministic layers:
+
+```
+LLM (non-deterministic) + Tests (deterministic) + Cupcake (deterministic) = Control
+```
+
+### Policy Examples
+
+**Skill suggestions** (`skill_suggestions.rego`):
+```rego
+add_context contains msg if {
+    input.hook_event_name == "UserPromptSubmit"
+    contains(lower(input.prompt), "debug")
+    msg := "Consider using `code-debug` skill for systematic debugging."
+}
+```
+
+**Workflow transitions** (`todo_transitions.rego`):
+```rego
+add_context contains msg if {
+    input.hook_event_name == "PostToolUse"
+    input.tool_name == "TodoWrite"
+    all_completed
+    msg := "All tasks completed. Consider using `spec-archive` skill."
+}
+```
+
+### Why This Matters
+
+Rules in `CLAUDE.md` consume context and may be ignored. Cupcake policies:
+- **Run outside the model** - No token cost
+- **Evaluate deterministically** - OPA Rego compiled to WASM
+- **Intercept tool calls** - Block, modify, or allow with feedback
+- **Trigger automation** - Suggest skills, enforce workflows
+
+This moves operational rules from "hope the LLM follows them" to "enforce them deterministically."
+
 ## References
 
 ### Primary Source
@@ -235,3 +284,7 @@ The spec doesn't need to perfectly capture requirements. It needs to capture *en
 ### Historical Context
 - [Model Driven Development Misperceptions and Challenges](https://www.infoq.com/articles/mdd-misperceptions-challenges/)
 - [Whatever happened to model driven development?](https://neil-crofts.medium.com/whatever-happened-to-model-driven-development-ec0175139720)
+
+### Policy Enforcement
+- [Cupcake: Make AI agents follow the rules](https://cupcake.eqtylab.io/)
+- [Open Policy Agent (OPA)](https://www.openpolicyagent.org/)
