@@ -18,7 +18,7 @@
 ".claude/CLAUDE.md" = "~/.claude/CLAUDE.md"
 ".claude/settings.json" = "~/.claude/settings.json"
 ".claude/commands" = "~/.claude/commands"
-".claude/skills" = "~/.claude/skills"
+".claude/skills" = { target = "~/.claude/skills", type = "symbolic" }
 ".claude/hooks" = "~/.claude/hooks"
 ".claude/agents" = "~/.claude/agents"
 
