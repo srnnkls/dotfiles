@@ -1,0 +1,3 @@
+[submodule ".loqui"]
+	path = .loqui
+	url = https://github.com/srnnkls/loqui.git
