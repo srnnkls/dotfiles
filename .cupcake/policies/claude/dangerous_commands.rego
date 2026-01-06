@@ -8,16 +8,15 @@
 #   routing:
 #     required_events: ["PreToolUse"]
 #     required_tools: ["Bash"]
+#     required_signals: ["parsed_command"]
 package cupcake.policies.claude.dangerous_commands
 
-import data.cupcake.helpers.commands
 import rego.v1
 
 deny contains decision if {
 	input.hook_event_name == "PreToolUse"
 	input.tool_name == "Bash"
-	command := input.tool_input.command
-	reason := violation_reason(command)
+	reason := violation_reason
 	decision := {
 		"rule_id": "BUILTIN-DANGEROUS-COMMANDS",
 		"reason": reason,
@@ -25,82 +24,77 @@ deny contains decision if {
 	}
 }
 
-violation_reason(cmd) := "Dangerous command blocked: recursive deletion of home directory" if {
-	is_rm_home(cmd)
+parsed := input.signals.parsed_command
+
+violation_reason := "Dangerous command blocked: recursive deletion of home directory" if {
+	is_rm_home
 }
 
-violation_reason(cmd) := "Dangerous command blocked: dd writing to disk device" if {
-	is_dd_to_device(cmd)
+violation_reason := "Dangerous command blocked: dd writing to disk device" if {
+	is_dd_to_device
 }
 
-violation_reason(cmd) := "Dangerous command blocked: fork bomb pattern detected" if {
-	is_fork_bomb(cmd)
+violation_reason := "Dangerous command blocked: fork bomb pattern detected" if {
+	is_fork_bomb
 }
 
-violation_reason(cmd) := "Dangerous command blocked: mkfs on disk device" if {
-	is_mkfs_device(cmd)
+violation_reason := "Dangerous command blocked: mkfs on disk device" if {
+	is_mkfs_device
 }
+
+# rm -rf targeting home directory (using parsed signal data)
+is_rm_home if {
+	some cmd in parsed.commands
+	cmd.program == "rm"
+	cmd.flags.recursive == true
+	some path in cmd.resolved_paths
+	is_home_path(path)
+}
+
+is_home_path(path) if startswith(path, "/home/")
+
+is_home_path(path) if startswith(path, "/Users/")
 
 # dd writing to block devices
-is_dd_to_device(cmd) if {
-	commands.has_verb(cmd, "dd")
-	regex.match(`of=/dev/(sd|hd|nvme|vd|xvd|disk|rdisk)[a-z0-9]*`, cmd)
+is_dd_to_device if {
+	some cmd in parsed.commands
+	cmd.program == "dd"
+	some arg in cmd.args
+	startswith(arg, "of=/dev/")
+	is_block_device(arg)
 }
 
-# Fork bomb patterns
-is_fork_bomb(cmd) if {
-	regex.match(`:\(\)\s*\{.*:\s*\|.*:\s*&.*\}`, cmd)
+is_block_device(arg) if {
+	regex.match(`of=/dev/(sd|hd|nvme|vd|xvd|disk|rdisk)[a-z0-9]*`, arg)
 }
 
-is_fork_bomb(cmd) if {
-	regex.match(`\.\(\)\s*\{.*\.\s*\|.*\.\s*&.*\}`, cmd)
+# Fork bomb patterns - still need regex since signal can't detect these
+is_fork_bomb if {
+	regex.match(`:\(\)\s*\{.*:\s*\|.*:\s*&.*\}`, input.tool_input.command)
 }
 
-is_fork_bomb(cmd) if {
+is_fork_bomb if {
+	regex.match(`\.\(\)\s*\{.*\.\s*\|.*\.\s*&.*\}`, input.tool_input.command)
+}
+
+is_fork_bomb if {
+	cmd := input.tool_input.command
 	contains(cmd, "fork")
 	contains(cmd, "while")
 	contains(cmd, "true")
 }
 
 # mkfs on raw devices
-is_mkfs_device(cmd) if {
-	commands.has_verb(cmd, "mkfs")
-	regex.match(`/dev/(sd|hd|nvme|vd|xvd|disk)[a-z0-9]*`, cmd)
+is_mkfs_device if {
+	some cmd in parsed.commands
+	cmd.program == "mkfs"
+	some path in cmd.resolved_paths
+	startswith(path, "/dev/")
 }
 
-# rm -rf on home directory
-is_rm_home(cmd) if {
-	is_recursive_rm(cmd)
-	targets_home(cmd)
-}
-
-is_recursive_rm(cmd) if {
-	commands.has_verb(cmd, "rm")
-	contains(cmd, "-r")
-}
-
-is_recursive_rm(cmd) if {
-	commands.has_verb(cmd, "rm")
-	contains(cmd, "-f")
-	contains(cmd, "-r")
-}
-
-targets_home(cmd) if {
-	regex.match(`(^|\s)~(\s|/|$)`, cmd)
-}
-
-targets_home(cmd) if {
-	regex.match(`\$HOME(\s|/|$)`, cmd)
-}
-
-targets_home(cmd) if {
-	regex.match(`\$\{HOME\}(\s|/|$)`, cmd)
-}
-
-targets_home(cmd) if {
-	regex.match(`/home/[^/\s]+(\s|$)`, cmd)
-}
-
-targets_home(cmd) if {
-	regex.match(`/Users/[^/\s]+(\s|$)`, cmd)
+is_mkfs_device if {
+	some cmd in parsed.commands
+	startswith(cmd.program, "mkfs.")
+	some path in cmd.resolved_paths
+	startswith(path, "/dev/")
 }

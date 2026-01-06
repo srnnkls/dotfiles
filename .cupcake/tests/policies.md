@@ -369,6 +369,112 @@ $ cat << 'EOF' |
 {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}
 ```
 
+## Signal-Based Detection (Compound Commands)
+
+Tests that demonstrate the parse_command signal's capabilities.
+
+### Blocks dangerous command hidden in compound chain
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "echo starting && rm -rf /home/victim"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Dangerous command blocked: recursive deletion of home directory"}}
+```
+
+### Blocks dangerous command after pipe
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "cat /dev/null | rm -rf /Users/admin"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Dangerous command blocked: recursive deletion of home directory"}}
+```
+
+### Blocks dangerous command with semicolon separator
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "ls; rm -rf /home/user; echo done"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Dangerous command blocked: recursive deletion of home directory"}}
+```
+
+### Blocks dd in compound command
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "sync && dd if=/dev/zero of=/dev/nvme0n1"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Dangerous command blocked: dd writing to disk device"}}
+```
+
+### Blocks secret file in compound git command
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "git status && git add .env.production"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Potential secret file detected: .env files should not be committed"}}
+```
+
+### Allows safe compound commands
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool_name": "Bash",
+>   "tool_input": {"command": "npm install && npm test && npm build"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness claude --log-level error 2>/dev/null
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}
+```
+
 ## Basic Commands
 
 ### Allows simple echo

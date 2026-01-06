@@ -8,17 +8,16 @@
 #   routing:
 #     required_events: ["PreToolUse"]
 #     required_tools: ["Bash"]
+#     required_signals: ["parsed_command"]
 package cupcake.policies.claude.secret_detection
 
-import data.cupcake.helpers.commands
 import rego.v1
 
 deny contains decision if {
 	input.hook_event_name == "PreToolUse"
 	input.tool_name == "Bash"
-	command := lower(input.tool_input.command)
-	is_git_add(command)
-	reason := secret_file_reason(command)
+	is_git_add
+	reason := secret_file_reason
 	decision := {
 		"rule_id": "BUILTIN-SECRET-DETECTION",
 		"reason": reason,
@@ -26,77 +25,97 @@ deny contains decision if {
 	}
 }
 
-is_git_add(cmd) if {
-	commands.has_verb(cmd, "git")
-	commands.has_verb(cmd, "add")
+parsed := input.signals.parsed_command
+
+is_git_add if {
+	some cmd in parsed.commands
+	cmd.program == "git"
+	"add" in cmd.args
 }
 
-secret_file_reason(cmd) := "Potential secret file detected: .env files should not be committed" if {
-	has_env_file(cmd)
+git_add_files[file] if {
+	some cmd in parsed.commands
+	cmd.program == "git"
+	"add" in cmd.args
+	some i, arg in cmd.args
+	i > 0
+	arg != "add"
+	not startswith(arg, "-")
+	file := lower(arg)
 }
 
-secret_file_reason(cmd) := "Potential secret file detected: credential files should not be committed" if {
-	has_credential_file(cmd)
+secret_file_reason := "Potential secret file detected: .env files should not be committed" if {
+	has_env_file
 }
 
-secret_file_reason(cmd) := "Potential secret file detected: private key files should not be committed" if {
-	has_private_key_file(cmd)
+secret_file_reason := "Potential secret file detected: credential files should not be committed" if {
+	has_credential_file
 }
 
-secret_file_reason(cmd) := "Potential secret file detected: secret/token files should not be committed" if {
-	has_secret_file(cmd)
+secret_file_reason := "Potential secret file detected: private key files should not be committed" if {
+	has_private_key_file
+}
+
+secret_file_reason := "Potential secret file detected: secret/token files should not be committed" if {
+	has_secret_file
 }
 
 # .env files
-has_env_file(cmd) if {
-	regex.match(`(^|\s|/)\.env(\s|$|\.|\/)`, cmd)
+has_env_file if {
+	some file
+	git_add_files[file]
+	is_env_file(file)
 }
 
-has_env_file(cmd) if {
-	regex.match(`\.env\.(local|development|production|test|staging)`, cmd)
-}
+is_env_file(file) if regex.match(`(^|/)\.env($|\.|/)`, file)
+
+is_env_file(file) if regex.match(`\.env\.(local|development|production|test|staging)$`, file)
 
 # Credential files
-has_credential_file(cmd) if {
-	contains(cmd, "credentials")
+has_credential_file if {
+	some file
+	git_add_files[file]
+	is_credential_file(file)
 }
 
-has_credential_file(cmd) if {
-	contains(cmd, "credential.json")
-}
+is_credential_file(file) if contains(file, "credentials")
 
-has_credential_file(cmd) if {
-	regex.match(`(service.?account|gcp|aws).*(key|cred).*\.json`, cmd)
+is_credential_file(file) if endswith(file, "credential.json")
+
+is_credential_file(file) if {
+	regex.match(`(service.?account|gcp|aws).*(key|cred).*\.json$`, file)
 }
 
 # Private keys
-has_private_key_file(cmd) if {
-	regex.match(`id_(rsa|dsa|ecdsa|ed25519)`, cmd)
+has_private_key_file if {
+	some file
+	git_add_files[file]
+	is_private_key_file(file)
 }
 
-has_private_key_file(cmd) if {
-	regex.match(`.*\.pem$`, cmd)
-}
+is_private_key_file(file) if regex.match(`id_(rsa|dsa|ecdsa|ed25519)$`, file)
 
-has_private_key_file(cmd) if {
-	regex.match(`.*\.key$`, cmd)
-}
+is_private_key_file(file) if endswith(file, ".pem")
+
+is_private_key_file(file) if endswith(file, ".key")
 
 # Secret/token files
-has_secret_file(cmd) if {
-	contains(cmd, "secret")
-	regex.match(`\.(json|yaml|yml|txt)`, cmd)
+has_secret_file if {
+	some file
+	git_add_files[file]
+	is_secret_file(file)
 }
 
-has_secret_file(cmd) if {
-	contains(cmd, "token")
-	regex.match(`\.(json|yaml|yml|txt)`, cmd)
+is_secret_file(file) if {
+	contains(file, "secret")
+	regex.match(`\.(json|yaml|yml|txt)$`, file)
 }
 
-has_secret_file(cmd) if {
-	contains(cmd, "api_key")
+is_secret_file(file) if {
+	contains(file, "token")
+	regex.match(`\.(json|yaml|yml|txt)$`, file)
 }
 
-has_secret_file(cmd) if {
-	contains(cmd, "apikey")
-}
+is_secret_file(file) if contains(file, "api_key")
+
+is_secret_file(file) if contains(file, "apikey")
