@@ -6,8 +6,10 @@ DOTFILES_DIR="$(dirname "${BASH_SOURCE[0]}")/.."
 [[ -n "$(mise ls --missing -q)" ]] && mise install || true
 [[ -n "$(mise ls --missing -q -C ~/.claude)" ]] && mise install -C ~/.claude || true
 
-# Init loqui submodule
-git -C "$DOTFILES_DIR" submodule update --init .loqui
+# Init loqui submodule if not already initialized
+if git -C "$DOTFILES_DIR" submodule status .loqui | grep -q '^-'; then
+    git -C "$DOTFILES_DIR" submodule update --init .loqui
+fi
 
 # Symlink languages to loqui (only if directory is empty)
 LANGUAGES_DIR="$DOTFILES_DIR/.claude/skills/code-implement/resources/languages"

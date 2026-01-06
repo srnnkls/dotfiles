@@ -8,14 +8,21 @@ Personal configuration files managed with [dotter](https://github.com/SuperCuber
 |-----------------|-------------------------------------------------------------------------------------------------------|
 | `.claude/`      | [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) configuration |
 | `.config/mise/` | [mise](https://mise.jdx.dev/) global tool versions                                                    |
-| `.cupcake/`     | [Cupcake](https://cupcake.eqtylab.io/) policy engine for Claude Code hooks |
+| `.cupcake/`     | [Cupcake](https://cupcake.eqtylab.io/) policy engine for Claude Code hooks                            |
 | `.doom.d/`      | [Doom Emacs](https://github.com/doomemacs/doomemacs) configuration                                    |
+| `.loqui/`       | [Loqui](https://github.com/srnnkls/loqui) language style guides (submodule)                           |
 
 ## Usage
 
 ### Prerequisites
 
-    [mise](https://mise.jdx.dev/) must be installed and available in your PATH.
+[mise](https://mise.jdx.dev/) must be installed and available in your PATH.
+
+### Clone
+
+```sh
+git clone https://github.com/srnnkls/dotfiles.git ~/dotfiles
+```
 
 ### Deploy
 
@@ -57,6 +64,8 @@ After deployment, dotter runs `.dotter/post_deploy.sh` which trusts and installs
 │   ├── custom.el
 │   ├── snippets/
 │   └── themes/
+├── .loqui/              # Git submodule
+│   └── languages/       # Language style guides
 └── .dotter/
     ├── global.toml    # Shared configuration
     ├── local.toml     # Machine-specific overrides
