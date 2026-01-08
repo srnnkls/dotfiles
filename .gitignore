@@ -7,3 +7,7 @@
 .claude/hooks/uv.lock
 
 __pycache__
+.opencode/node_modules
+.opencode/bun.lock
+.opencode/package.json
+.opencode/.gitignore

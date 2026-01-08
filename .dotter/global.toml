@@ -26,4 +26,4 @@
 ".cupcake" = { target = "~/.cupcake", type = "template" }
 
 [opencode.files]
-".opencode" = "~/.config/opencode"
+".opencode/opencode.json" = "~/.config/opencode/opencode.json"

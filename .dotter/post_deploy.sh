@@ -6,6 +6,7 @@ DOTFILES="{{dotter.current_dir}}"
 LOQUI_DEPLOY_SOURCE_DIR="$DOTFILES/.loqui"
 CODE_IMPLEMENT_SKILL_TARGET_DIR="$HOME/.claude/skills/code-implement"
 LOQUI_DEPLOY_TARGET_DIR="$CODE_IMPLEMENT_SKILL_TARGET_DIR/resources/loqui"
+OPENCODE_DEPLOY_TARGET_DIR="$HOME/.config/opencode"
 
 # Install mise tools if missing
 [[ -n "$(mise ls --missing -q 2>/dev/null)" ]] && mise install || true
@@ -17,3 +18,6 @@ git -C "$DOTFILES" submodule update --init --recursive $LOQUI_DEPLOY_SOURCE_DIR 
 # Deploy loqui as real files (Claude Code's Glob tool doesn't follow symlinks)
 mkdir -p "$LOQUI_DEPLOY_TARGET_DIR"
 rsync -a --delete "$LOQUI_DEPLOY_SOURCE_DIR/" "$LOQUI_DEPLOY_TARGET_DIR"
+
+# Sync CLAUDE.md to OpenCode AGENTS.md
+rsync -aL ".claude/CLAUDE.md" "$OPENCODE_DEPLOY_TARGET_DIR/AGENTS.md" && mise x -- openskills sync -y -o "$OPENCODE_DEPLOY_TARGET_DIR/AGENTS.md" >/dev/null
