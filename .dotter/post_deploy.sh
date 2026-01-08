@@ -1,26 +1,19 @@
 #!/usr/bin/env bash
+
 set -euo pipefail
 
-DOTFILES_DIR="$(dirname "${BASH_SOURCE[0]}")/.."
+DOTFILES="{{dotter.current_dir}}"
+LOQUI_DEPLOY_SOURCE_DIR="$DOTFILES/.loqui"
+CODE_IMPLEMENT_SKILL_TARGET_DIR="$HOME/.claude/skills/code-implement"
+LOQUI_DEPLOY_TARGET_DIR="$CODE_IMPLEMENT_SKILL_TARGET_DIR/resources/loqui"
 
-[[ -n "$(mise ls --missing -q)" ]] && mise install || true
-[[ -n "$(mise ls --missing -q -C ~/.claude)" ]] && mise install -C ~/.claude || true
+# Install mise tools if missing
+[[ -n "$(mise ls --missing -q 2>/dev/null)" ]] && mise install || true
+[[ -n "$(mise ls --missing -q -C ~/.claude 2>/dev/null)" ]] && mise install -C ~/.claude || true
 
-# Init loqui submodule if not already initialized
-if git -C "$DOTFILES_DIR" submodule status .loqui | grep -q '^-'; then
-    git -C "$DOTFILES_DIR" submodule update --init .loqui
-fi
+# Init loqui (language guidelines) as submodule
+git -C "$DOTFILES" submodule update --init --recursive $LOQUI_DEPLOY_SOURCE_DIR 2>/dev/null || true
 
-# Symlink languages to loqui (only if directory is empty)
-LANGUAGES_DIR="$DOTFILES_DIR/.claude/skills/code-implement/resources/languages"
-if [[ -z "$(ls -A "$LANGUAGES_DIR" 2>/dev/null)" ]]; then
-    for lang in "$DOTFILES_DIR/.loqui/languages"/*; do
-        name=$(basename "$lang")
-        target="$LANGUAGES_DIR/$name"
-        if [[ -e "$target" ]]; then
-            echo "Error: $target already exists" >&2
-            exit 1
-        fi
-        ln -s "$lang" "$target"
-    done
-fi
+# Deploy loqui as real files (Claude Code's Glob tool doesn't follow symlinks)
+mkdir -p "$LOQUI_DEPLOY_TARGET_DIR"
+rsync -a --delete "$LOQUI_DEPLOY_SOURCE_DIR/" "$LOQUI_DEPLOY_TARGET_DIR"
