@@ -20,4 +20,4 @@ mkdir -p "$LOQUI_DEPLOY_TARGET_DIR"
 rsync -a --delete "$LOQUI_DEPLOY_SOURCE_DIR/" "$LOQUI_DEPLOY_TARGET_DIR"
 
 # Sync CLAUDE.md to OpenCode AGENTS.md
-rsync -aL ".claude/CLAUDE.md" "$OPENCODE_DEPLOY_TARGET_DIR/AGENTS.md" && mise x -- openskills sync -y -o "$OPENCODE_DEPLOY_TARGET_DIR/AGENTS.md" >/dev/null
+rsync -aL "$DOTFILES/.shared/AGENTS.md" "$OPENCODE_DEPLOY_TARGET_DIR/AGENTS.md" && mise x -- openskills sync -y -o "$OPENCODE_DEPLOY_TARGET_DIR/AGENTS.md" >/dev/null
