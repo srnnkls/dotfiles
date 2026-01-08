@@ -11,13 +11,13 @@
 
 signals:
   stop_context:
-    command: "uv run .cupcake/signals/stop_context.py"
+    command: "uv run $HOME/.cupcake/signals/stop_context.py"
     timeout_seconds: 5
   parsed_command:
-    command: "uv run .cupcake/signals/parse_command.py"
+    command: "uv run $HOME/.cupcake/signals/parse_command.py"
     timeout_seconds: 5
   dotter_config:
-    command: "uv run .cupcake/signals/parse_dotter_config.py"
+    command: "uv run $HOME/.cupcake/signals/parse_dotter_config.py"
     timeout_seconds: 5
 
 # ============================================================================

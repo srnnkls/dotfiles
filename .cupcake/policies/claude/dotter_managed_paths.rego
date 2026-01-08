@@ -18,7 +18,7 @@ halt contains decision if {
 	input.hook_event_name == "PreToolUse"
 	single_file_tools := {"Edit", "Write", "NotebookEdit"}
 	input.tool_name in single_file_tools
-	file_path := input.resolved_file_path
+	file_path := input.original_file_path
 	file_path != null
 	is_managed_path(file_path)
 	decision := {
@@ -32,7 +32,7 @@ halt contains decision if {
 	input.hook_event_name == "PreToolUse"
 	input.tool_name == "MultiEdit"
 	some edit in input.tool_input.edits
-	file_path := edit.resolved_file_path
+	file_path := edit.original_file_path
 	file_path != null
 	is_managed_path(file_path)
 	decision := {
