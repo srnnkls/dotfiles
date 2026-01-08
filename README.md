@@ -12,7 +12,7 @@ Personal configuration files managed with [dotter](https://github.com/SuperCuber
 | `.doom.d/`      | [Doom Emacs](https://github.com/doomemacs/doomemacs) configuration                                    |
 | `.loqui/`       | [Loqui](https://github.com/srnnkls/loqui) language style guides (submodule)                           |
 
-## Usage
+## Getting Started
 
 ### Prerequisites
 
@@ -22,21 +22,24 @@ Personal configuration files managed with [dotter](https://github.com/SuperCuber
 
 ```sh
 git clone https://github.com/srnnkls/dotfiles.git ~/dotfiles
+cd ~/dotfiles
+
+```
+
+### Configure
+Dotter requires a local configuration file `.dotter/local.toml` (gitignored) to specify which packages to deploy. Create this file:
+
+```sh
+cat > .dotter/local.toml << 'EOF'
+packages = ["claude", "cupcake", "doom", "mise", "opencode", "zsh"] # Add or remove packages as desired
+EOF
 ```
 
 ### Deploy
 
 ```sh
-cd ~/dotfiles
 mise x ubi:SuperCuber/dotter -- dotter deploy
 ```
-
-### Post-Deploy Hook
-
-After deployment, dotter runs `.dotter/post_deploy.sh` which trusts and installs mise tools from:
-
-1. `~/.config/mise/config.toml` (global tools)
-2. `~/.claude/mise.toml` (Claude Code tools)
 
 ## Structure
 
