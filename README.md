@@ -11,6 +11,7 @@ Personal configuration files managed with [dotter](https://github.com/SuperCuber
 | `.cupcake/`     | [Cupcake](https://cupcake.eqtylab.io/) policy engine for Claude Code hooks                            |
 | `.doom.d/`      | [Doom Emacs](https://github.com/doomemacs/doomemacs) configuration                                    |
 | `.loqui/`       | [Loqui](https://github.com/srnnkls/loqui) language style guides (submodule)                           |
+| `.opencode/`    | [OpenCode](https://github.com/anomalyco/opencode) configuration                                       |
 
 ## Getting Started
 
@@ -69,6 +70,9 @@ mise x ubi:SuperCuber/dotter -- dotter deploy
 │   └── themes/
 ├── .loqui/              # Git submodule
 │   └── languages/       # Language style guides
+├── .opencode/
+│   ├── AGENTS.md        # Agent instructions
+│   └── opencode.json    # Provider/model configuration
 └── .dotter/
     ├── global.toml    # Shared configuration
     ├── local.toml     # Machine-specific overrides
