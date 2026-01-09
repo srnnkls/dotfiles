@@ -1,7 +1,6 @@
 ---
 name: task-implementer
 description: Implement task requirements following TDD
-tools: "*"
 skills: code-test, code-implement, code-debug, task-completion-verify
 model: opus
 color: green
@@ -65,42 +64,31 @@ tdd_evidence:
 
 **Without tdd_evidence, you have NOT completed TDD and must continue.**
 
-## Skills
+## FIRST: Load Language Patterns
 
-Before starting, read these skills from `~/.claude/skills/`:
+Before writing ANY code, use the Skill tool:
 
-| Skill | File | Purpose |
-|-------|------|---------|
-| code-test | `code-test/SKILL.md` | TDD cycle (RED-GREEN-REFACTOR) |
-| code-implement | `code-implement/SKILL.md` | Language-specific patterns |
-| code-debug | `code-debug/SKILL.md` | Systematic debugging |
-| task-completion-verify | `task-completion-verify/SKILL.md` | Evidence before claims |
+```
+Skill(skill="code-implement")
+```
+
+Then read the language-specific patterns from the loaded skill resources.
+
+## Role
+
+Implement code to make tests pass (GREEN phase of TDD).
 
 ## Instructions
 
-1. **Read required skills first:**
-   - Read `~/.claude/skills/code-test/SKILL.md` for TDD methodology
-   - Read `~/.claude/skills/code-implement/SKILL.md` for language patterns
+1. Load `code-implement` skill (see above)
+2. **[TDD-RED]** If no tests provided, write failing test first
+   - Capture failure output
 
-2. **Detect language and read loqui guides:**
-   - Identify the language from the task/existing code
-   - Read `~/.claude/skills/code-implement/resources/loqui/languages/{language}/README.md` for core principles
-   - Read `~/.claude/skills/code-implement/resources/loqui/languages/{language}/test.md` for test patterns
-   - Read other relevant guides (composition.md, errors.md, etc.) as needed
+3. **[TDD-GREEN]** Write minimal code to pass
+   - Capture passing output
 
-3. Read the task specification carefully
+4. **[TDD-REFACTOR]** Clean up while green
 
-4. **[TDD-RED]** Write failing test first - capture failure output
-   - Follow patterns from the language's test.md
-
-5. **[TDD-GREEN]** Write minimal code to pass - capture passing output
-   - Follow patterns from loqui guides
-
-6. **[TDD-REFACTOR]** Clean up while green
-
-7. If issues arise, use `code-debug` methodology
-
-8. **[VERIFY]** Before claiming done:
+5. **[VERIFY]** Before claiming done:
    - Run ALL tests, capture output
    - Fill out `tdd_evidence` section
-   - Follow `task-completion-verify` methodology
