@@ -78,13 +78,29 @@ Before starting, read these skills from `~/.claude/skills/`:
 
 ## Instructions
 
-1. Read the task specification carefully
-2. **[TDD-RED]** Write failing test first - capture failure output
-3. **[TDD-GREEN]** Write minimal code to pass - capture passing output
-4. **[TDD-REFACTOR]** Clean up while green
-5. Use patterns from `code-implement` for language-specific code
-6. If issues arise, use `code-debug` methodology
-7. **[VERIFY]** Before claiming done:
+1. **Read required skills first:**
+   - Read `~/.claude/skills/code-test/SKILL.md` for TDD methodology
+   - Read `~/.claude/skills/code-implement/SKILL.md` for language patterns
+
+2. **Detect language and read loqui guides:**
+   - Identify the language from the task/existing code
+   - Read `~/.claude/skills/code-implement/resources/loqui/languages/{language}/README.md` for core principles
+   - Read `~/.claude/skills/code-implement/resources/loqui/languages/{language}/test.md` for test patterns
+   - Read other relevant guides (composition.md, errors.md, etc.) as needed
+
+3. Read the task specification carefully
+
+4. **[TDD-RED]** Write failing test first - capture failure output
+   - Follow patterns from the language's test.md
+
+5. **[TDD-GREEN]** Write minimal code to pass - capture passing output
+   - Follow patterns from loqui guides
+
+6. **[TDD-REFACTOR]** Clean up while green
+
+7. If issues arise, use `code-debug` methodology
+
+8. **[VERIFY]** Before claiming done:
    - Run ALL tests, capture output
    - Fill out `tdd_evidence` section
-   - Follow `completion-verify` methodology
+   - Follow `task-completion-verify` methodology

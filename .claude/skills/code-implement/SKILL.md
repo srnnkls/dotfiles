@@ -24,14 +24,14 @@ Language-specific patterns, anti-patterns, and best practices for writing code.
 
 ## Supported Languages
 
-Language-specific guidelines are in `~/.claude/resources/loqui/languages/{language}/`.
+Language-specific guidelines are in `~/.claude/skills/code-implement/resources/loqui/languages/{language}/`.
 
 **Use Read tool** (not Glob) to access resources - paths outside cwd require direct reads.
 
 Each language directory follows this structure:
 
 ```
-~/.claude/resources/loqui/languages/{language}/
+~/.claude/skills/code-implement/resources/loqui/languages/{language}/
 ├── README.md              # Overview, core principles, anti-patterns checklist
 ├── quality.md             # Naming, comments, documentation conventions
 ├── composition.md         # Structuring behavior (classes/functions/modules)

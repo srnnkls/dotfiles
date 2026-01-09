@@ -19,8 +19,20 @@ Before starting, read these skills from `~/.claude/skills/`:
 
 ## Instructions
 
-1. Read the task specification and implementation
-2. Follow `code-test` for test methodology
-3. Write tests covering happy path, edge cases, errors
+1. **Read required skills first:**
+   - Read `~/.claude/skills/code-test/SKILL.md` for TDD methodology
+   - Read `~/.claude/skills/code-implement/SKILL.md` for language patterns
+
+2. **Detect language and read test patterns:**
+   - Identify the language from the implementation files
+   - Read `~/.claude/skills/code-implement/resources/loqui/languages/{language}/test.md` for test style
+   - Read `~/.claude/skills/code-implement/resources/loqui/languages/{language}/README.md` for core principles
+
+3. **Write tests following loqui patterns:**
+   - Apply language-specific test conventions from test.md
+   - Follow happy path, edge cases, error conditions
+   - Use the patterns shown (fixtures, parametrization, test doubles)
+
 4. Run tests and capture actual output
-5. Before claiming done, follow `completion-verify`: show test results with evidence
+
+5. Before claiming done, follow `task-completion-verify`: show test results with evidence

@@ -66,7 +66,7 @@ gh pr view {pr} --repo {owner}/{repo} --json files --jq '.files[].path' | \
 - `code-review` - Generic review process and checklist
 
 **Load language guidelines:**
-- `~/.claude/resources/loqui/languages/{language}/*` - Load language-specific resources based on file extensions
+- `~/.claude/skills/code-implement/resources/loqui/languages/{language}/*` - Load language-specific resources based on file extensions
 
 ### Step 6: Reference Style Guides
 
