@@ -31,8 +31,8 @@ Execute specs with proper TDD: tester writes failing tests, implementer makes th
 ### 1. Load Spec and Populate TodoWrite
 
 1. Find most recent spec in `./specs/active/*/`
-2. Read `tasks.md` from that directory
-3. Parse all lines matching `- [ ]` (uncompleted tasks)
+2. Read `tasks.yaml` from that directory
+3. Parse tasks with `status: pending` or `status: in_progress`
 4. Create TodoWrite with ALL uncompleted tasks:
    - First uncompleted task: "in_progress"
    - Others: "pending"
@@ -82,7 +82,7 @@ Options:
 
 ### 2. Analyze Task Dependencies
 
-Parse `dependencies.md` to identify execution batches:
+Parse `dependencies.yaml` to identify execution batches:
 
 **Dependency rules:**
 - Tasks in Phase N depend on Phase N-1 completion
@@ -149,12 +149,12 @@ After ALL implementers in a batch complete, dispatch single reviewer:
 - Fix Important issues before next batch
 - Note Minor issues
 
-### 7. Mark Complete and Sync to tasks.md
+### 7. Mark Complete and Sync to tasks.yaml
 
 When marking a task complete:
 
 1. Update TodoWrite (mark as "completed")
-2. Edit tasks.md: Change `- [ ]` to `- [x]`
+2. Edit tasks.yaml: Change `status: in_progress` to `status: completed`
 3. Move to next task (mark as "in_progress")
 
 ### 8. Final Review

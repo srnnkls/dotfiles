@@ -31,7 +31,7 @@ Creates structured tracking documents for complex development tasks.
 
 **If invoked after spec-validate:**
 - Issue type, taxonomy coverage, and clarification log are available
-- Use this data to populate frontmatter and validation-checklist.md
+- Use this data to populate frontmatter and validation.yaml
 - Proceed to Step 2
 
 ### Step 2: Determine Task Name
