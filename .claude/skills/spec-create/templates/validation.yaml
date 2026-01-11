@@ -149,6 +149,21 @@ readiness:
   integration_points_identified: ${BOOL}
   edge_cases_addressed: ${BOOL}
 
+# Loqui validation results (if input contained code blocks).
+# Validates code against language-specific guidelines.
+# Only present when resources/loqui-guide.md exists.
+loqui_check:
+  present: ${BOOL}  # true if code artifacts were extracted
+  language: ${LANG}  # python | rust | go | null
+  status: ${STATUS}  # passed | violations_found | skipped
+  violations:
+    - rule: "${RULE_NAME}"
+      location: "${CODE_LOCATION}"
+      suggestion: "${FIX_SUGGESTION}"
+    # Additional violations follow same structure
+  adherence_notes: |
+    ${NOTES_ON_CODE_QUALITY}
+
 # Notes for additional context, assumptions, or decisions.
 notes: |
   ${NOTES}

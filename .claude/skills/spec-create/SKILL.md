@@ -43,6 +43,57 @@ Format: `kebab-case` (e.g., `add-temporal-joins`). If unclear, ask user.
 
 Read relevant files to understand: task goal, key files, central types, architectural decisions, current vs target state.
 
+### Step 3.5: Detect and Extract Code Artifacts
+
+**If input contains code blocks** (```python, ```rust, etc.):
+
+1. **Extract code blocks** with their language tags
+2. **Create resources directory:**
+   ```bash
+   mkdir -p ./specs/draft/[task-name]/resources/
+   ```
+3. **Stage extracted content** (held in memory until user chooses):
+   - Code blocks with language fences
+   - Schema definitions (OpenAPI, JSON Schema, type definitions)
+   - Config examples (YAML, TOML, env files)
+   - Integration/test patterns
+
+4. **Ask user which resources to create** (use AskUserQuestion with multiSelect):
+   ```
+   Header: Resources
+   Question: Which implementation artifacts should be preserved?
+   multiSelect: true
+   Options:
+   - code: Implementation code examples (loqui-validated)
+   - schemas: API contracts, data models, type definitions
+   - config: Configuration examples
+   - patterns: Integration and test patterns
+   - assets: Diagrams, screenshots, other media
+   - none: Skip resources, spec only
+   ```
+
+5. **Create selected resources:**
+   - Only create directories for selected options
+   - Run loqui validation on code (if selected and language has guidelines)
+   - Report violations in validation.yaml under `loqui_check` section
+
+6. **Continue with spec generation** using extracted requirements (not code details)
+
+**Resources directory structure** (all subdirectories optional):
+```
+specs/draft/{spec-name}/
+├── spec.md
+├── context.md
+├── tasks.yaml
+├── ...
+└── resources/           # Only if user selected any
+    ├── code.md          # If "code" selected
+    ├── schemas/         # If "schemas" selected
+    ├── config/          # If "config" selected
+    ├── patterns/        # If "patterns" selected
+    └── assets/          # If "assets" selected
+```
+
 ### Step 4: Create Directory and Documents
 
 ```bash
@@ -207,13 +258,35 @@ If "Yes": Invoke `spec-review` skill with the just-created spec name.
 
 ## Output Artifacts
 
-- **spec.md** - Strategic "why" and "how" (approach, decisions, risks)
-- **context.md** - Tactical "lab notebook" (key files, decisions log, learnings)
-- **tasks.yaml** - Machine-readable task list (dignity CLI, TodoWrite sync, progress tracking)
-- **dependencies.yaml** - Task dependency graph for parallel dispatch (machine-readable DAG)
-- **validation.yaml** - Audit trail and gate checks (taxonomy, clarifications, markers)
+**For humans (review these):**
+```
+├── spec.md      # WHY & WHAT - Strategic requirements, acceptance criteria
+├── context.md   # WHAT WE LEARNED - Key files, decisions, gotchas
+└── resources/   # HOW TO BUILD - Implementation details (when provided)
+```
+
+**For tooling (infrastructure):**
+```
+├── tasks.yaml        # Progress tracking, TodoWrite sync
+├── dependencies.yaml # Parallel dispatch DAG
+└── validation.yaml   # Audit trail, gate checks, loqui validation
+```
 
 The YAML files are infrastructure - humans *can* read them for debugging or auditing, but the primary consumers are tooling and automation.
+
+### The resources/ Directory
+
+Only created when implementation details are provided in input. Contains structured artifacts:
+
+| Subdirectory | Content |
+|-------------|---------|
+| `code.md` | Implementation code examples (loqui-validated) |
+| `schemas/` | API contracts, data models, type definitions |
+| `config/` | Configuration examples |
+| `patterns/` | Integration and test patterns |
+| `assets/` | Diagrams, screenshots, other media |
+
+**Review burden:** 2-3 documents (spec.md, context.md, resources/ when present), not 8+.
 
 See [guidelines.md](guidelines.md) for detailed breakdown.
 

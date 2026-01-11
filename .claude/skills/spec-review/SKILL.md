@@ -27,7 +27,7 @@ Multi-perspective spec review using parallel subagent dispatch for comprehensive
 1. Parse spec name from argument (e.g., `/spec.review auth-system`)
 2. If no argument: find most recent in `./specs/draft/`
 3. If no specs in draft: check `./specs/active/`
-4. Read spec documents: `spec.md`, `context.md`, `tasks.md`, `validation.yaml`
+4. Read spec documents: `spec.md`, `context.md`, `tasks.yaml`, `validation.yaml`
 
 ### Step 2: Select Reviewers
 
@@ -55,7 +55,7 @@ Task(subagent_type="general-purpose", model="opus", prompt="""
 You are reviewing a spec for completeness and feasibility.
 
 ## Spec Documents
-[Include spec.md, context.md, tasks.md content]
+[Include spec.md, context.md, tasks.yaml content]
 
 ## Review Focus
 Evaluate against these gates:
@@ -106,7 +106,7 @@ timeout 300 opencode run --model openai/gpt-5.2 --print-last "
 You are reviewing a spec for completeness and feasibility.
 
 ## Spec Documents
-[Include spec.md, context.md, tasks.md content]
+[Include spec.md, context.md, tasks.yaml content]
 
 ## Review Focus
 Evaluate against these gates:
