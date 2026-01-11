@@ -3,199 +3,138 @@ name: skill-create
 description: Create new Claude Code skills following project patterns and best practices. Use when building new skills, extracting reusable capabilities, or converting commands to skills.
 ---
 
-# Skill Create Skill
+# Skill Creation
 
-Create well-structured skills following progressive disclosure and project conventions.
+Create well-structured skills using progressive disclosure and project conventions.
 
-> **Reference**: See [reference.md](reference.md) for project-specific patterns and [best-practices.md](best-practices.md) for comprehensive Anthropic guidance.
-
----
-
-## When to Use
-
-Create a skill when:
-- Building reusable capability that Claude should autonomously discover
-- Converting a command to skill-based architecture
-- Extracting common patterns into reusable form
-- Creating domain-specific workflows with templates
+> **Reference:** [best-practices.md](best-practices.md) for comprehensive guidance, [reference.md](reference.md) for project patterns and frontmatter specs.
 
 ---
 
 ## Workflow
 
-### Step 1: Determine Skill Name and Description
+### Step 1: Understand Use Cases
 
-**Name pattern:** `<namespace>[-<subnamespace>]-<action>`
+Gather concrete examples of how the skill will be used:
 
-| Component | Description | Examples |
-|-----------|-------------|----------|
-| `namespace` | Domain/category | `code`, `plan`, `git`, `task`, `pr` |
-| `subnamespace` | Optional refinement | `review`, `worktree`, `completion` |
-| `action` | Verb describing what it does | `create`, `update`, `verify`, `debug` |
+- What tasks will it handle?
+- What would users say to trigger it?
+- What variations exist?
 
-**Examples:**
-- `code-debug` (namespace-action)
-- `code-review-receive` (namespace-subnamespace-action)
-- `git-worktree-use` (namespace-subnamespace-action)
-- `task-completion-verify` (namespace-subnamespace-action)
-- `spec-issues-create` (namespace-subnamespace-action)
+Skip this step only when usage patterns are already clearly understood.
 
-**Description format:**
+### Step 2: Plan Contents
+
+Analyze each use case to identify reusable resources:
+
+| Resource Type | When to Use | Example |
+|---------------|-------------|---------|
+| `scripts/` | Same code rewritten repeatedly | `rotate_pdf.py` |
+| `references/` | Domain knowledge Claude needs | `schema.md`, `api.md` |
+| `assets/` | Files used in output | `template.html`, `logo.png` |
+| `templates/` | Document structure patterns | `report.md` |
+
+### Step 3: Choose Frontmatter
+
+**Required fields:**
+
+```yaml
+name: skill-name          # Lowercase, hyphens, max 64 chars
+description: |            # Max 1024 chars
+  [What it does]. Use when [context].
 ```
-[What it does]. Use when [context for when to use it].
-```
 
-**DO NOT include trigger strings in description** - those belong in skill-rules.json if needed.
+**Optional fields:**
 
-### Step 2: Create Directory Structure
+| Field | Purpose | Example |
+|-------|---------|---------|
+| `context` | Run in forked sub-agent | `context: fork` |
+| `agent` | Specify agent type | `agent: haiku` |
+| `user-invocable` | Hide from slash menu | `user-invocable: false` |
+| `allowed-tools` | Restrict available tools | See reference.md |
+| `hooks` | Lifecycle hooks (PreToolUse, PostToolUse, Stop) | See reference.md |
+
+**Naming pattern:** `<namespace>[-<subnamespace>]-<action>`
+- `code-debug`, `spec-create`, `git-worktree-use`
+
+**Description format:** Third person, what + when.
+- "Generate GitHub issue drafts from spec directories. Use when converting specs to GitHub issues."
+
+### Step 4: Create Structure
 
 ```bash
-mkdir -p .claude/skills/{skill-name}/templates
-mkdir -p .claude/skills/{skill-name}/scripts  # If needed
+mkdir -p .claude/skills/{skill-name}
 ```
 
-**Structure:**
+**Standard structure:**
+
 ```
 .claude/skills/{skill-name}/
-├── SKILL.md              # Main skill file (~200-300 lines)
+├── SKILL.md              # Main instructions (<500 lines)
 ├── templates/            # Document templates (.md)
-│   └── *.md
-├── scripts/              # Executable scripts (.sh, .py)
-│   └── *.sh
-└── reference.md          # Additional documentation
+├── scripts/              # Executable code (.sh, .py)
+└── references/           # Extended documentation
 ```
 
-### Step 3: Create SKILL.md
+### Step 5: Implement & Test
 
-Use [templates/SKILL.template.md](templates/SKILL.template.md) as starting point. The template includes:
-- YAML frontmatter (`name`, `description`)
-- Standard sections (When to Use, Workflow, Templates, Success Criteria, Integration, Reference)
-- Placeholder markers (`{skill-name}`, `{description}`, etc.)
-- Example structure for workflow steps
-
-**Key principles:**
-- Keep SKILL.md <200 LOC (soft target, 500 hard limit)
-- Progressive disclosure: SKILL.md → supporting docs → reference
+**Write SKILL.md:**
+- Keep under 200 lines (500 max)
+- Progressive disclosure: SKILL.md → references/
 - Include concrete examples, no emojis
 - Reference authoritative docs (don't duplicate)
 
-### Step 4: Extract Templates
+**Test with real tasks:**
+1. Does the description trigger correctly?
+2. Can Claude find bundled resources?
+3. Does the workflow complete successfully?
 
-Move repeated content to separate template files:
+---
 
-**For markdown templates:**
+## Degrees of Freedom
+
+Match specificity to task fragility:
+
+**High freedom** - Multiple approaches valid, context-dependent:
 ```markdown
-# [Placeholder Name]
-
-{Template content with [placeholders]}
+## Code review
+1. Analyze structure and organization
+2. Check for bugs and edge cases
+3. Suggest improvements
 ```
 
-**For script templates:**
-```bash
-#!/bin/bash
-# {Description}
-# Usage: {usage}
-
-set -e
-
-{Script with [PLACEHOLDER] markers}
-```
-
-### Step 5: Create Reference Documentation
-
-Use `reference/` for:
-- Extended examples
-- Best practices
-- Pointers to authoritative docs
-- Troubleshooting guides
-
-**DO:**
-- Point to existing comprehensive docs (.plan/issues/README.md, CLAUDE.md, STYLE.md)
-- Extract patterns and guidelines
-- Provide concrete examples
-
-**DON'T:**
-- Duplicate comprehensive framework docs
-- Create redundant documentation
-- Add information Claude already knows
-
-### Step 6: Update Related Command (if applicable)
-
-If creating skill for existing command, refactor command to ~20 lines:
-
+**Low freedom** - Operations fragile, consistency critical:
 ```markdown
----
-description: {Brief description}
----
-
-## User Input
-
-```text
-$ARGUMENTS
-```
-
-## Task
-
-Use the `{skill-name}` skill to {what to do}.
-
-**{Parameter name}:** `$ARGUMENTS` ({required/optional} - {description})
-
-Follow the {skill-name} skill workflow to {steps}.
-
-> **See**: `.claude/skills/{skill-name}/SKILL.md` for complete workflow.
+## Database migration
+Run exactly: `python scripts/migrate.py --verify --backup`
+Do not modify flags.
 ```
 
 ---
 
-## Template Patterns
+## Skill Types
 
-Three common skill types:
-- **Operational** (spec-create, spec-archive): Multi-step workflow with state changes, document templates
-- **Generation** (spec-issues): Transform input to structured output, format templates, scripts
-- **Guidance** (python-*): Imperative instructions, code examples, extended patterns
-
----
-
-## Examples
-
-See these skills for patterns:
-- `spec-create`: Operational with document templates
-- `spec-issues`: Generation with framework reference
-- `spec-archive`: Operational with completion handling
-- `python-domain-types`: Guidance with code patterns
+| Type | Characteristics | Examples |
+|------|-----------------|----------|
+| **Operational** | Multi-step workflow, state changes, document templates | `spec-create`, `spec-archive` |
+| **Generation** | Transform input → structured output, format templates | `spec-issues-create` |
+| **Guidance** | Imperative instructions, code patterns | `code-implement`, `code-debug` |
 
 ---
 
 ## Success Criteria
 
-- Name follows `<namespace>[-<subnamespace>]-<action>` pattern
-- Directory created with templates/ and reference/
-- SKILL.md under 300 lines
-- Clear description (what + when)
+- Name follows `<namespace>[-<subnamespace>]-<action>`
+- Description is third person with what + when
+- SKILL.md under 200 lines (500 max)
 - Workflow steps numbered and actionable
 - Templates extracted to separate files
-- Reference docs point to authoritative sources
-- Paths relative to repo root
+- References point to authoritative sources
 - No emojis (text markers only)
-- Related command refactored (if applicable)
-
----
-
-## Integration
-
-**When to use:**
-- Creating new reusable capabilities
-- Converting commands to skills
-- Establishing new patterns
-
-**Related:**
-- Docs: Claude Code skills documentation
-- Skills: All existing skills serve as examples
-- Commands: Commands delegate to skills
 
 ---
 
 ## Reference
 
-- [reference.md](reference.md) - Project-specific patterns from existing skills
-- [best-practices.md](best-practices.md) - Comprehensive Anthropic skill authoring guide
+- [best-practices.md](best-practices.md) - Core principles, patterns, checklist
+- [reference.md](reference.md) - Project patterns, frontmatter specs, anti-patterns

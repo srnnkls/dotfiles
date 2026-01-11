@@ -1,38 +1,125 @@
-# Skill Patterns Reference
+# Skill Reference
 
-Analysis of patterns from existing skills in this project.
+Project-specific patterns and frontmatter specifications.
+
+## Frontmatter Specification
+
+### Required Fields
+
+```yaml
+---
+name: skill-name
+description: What it does. Use when [context].
+---
+```
+
+**name:**
+- Max 64 characters
+- Lowercase letters, numbers, hyphens only
+- No XML tags
+- No reserved words: "anthropic", "claude"
+
+**description:**
+- Max 1024 characters
+- Non-empty
+- No XML tags
+- Third person ("Processes files", not "I process files")
+
+### Optional Fields
+
+```yaml
+---
+name: skill-name
+description: What it does. Use when [context].
+context: fork
+agent: haiku
+user-invocable: false
+allowed-tools:
+  - Read
+  - Bash
+  - Edit
+hooks:
+  PreToolUse:
+    - command: echo "Before tool"
+  PostToolUse:
+    - command: echo "After tool"
+  Stop:
+    - command: echo "Skill completed"
+---
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `context` | `fork` | Run skill in forked sub-agent context |
+| `agent` | `haiku` \| `sonnet` \| `opus` | Specify agent type for execution |
+| `user-invocable` | `boolean` | Show in slash command menu (default: true) |
+| `allowed-tools` | `list` | Restrict tools available during skill execution |
+| `hooks` | `object` | Lifecycle hooks scoped to skill |
+
+### Hooks
+
+Hooks execute shell commands at skill lifecycle events:
+
+```yaml
+hooks:
+  PreToolUse:
+    - command: ./scripts/before-tool.sh
+      timeout: 5000
+  PostToolUse:
+    - command: ./scripts/after-tool.sh
+  Stop:
+    - command: ./scripts/cleanup.sh
+```
+
+**Hook types:**
+- `PreToolUse` - Before each tool invocation
+- `PostToolUse` - After each tool invocation
+- `Stop` - When skill execution completes
+
+### Allowed Tools
+
+Restrict which tools the skill can use:
+
+```yaml
+allowed-tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+```
+
+Use YAML list syntax for cleaner declarations.
+
+---
 
 ## Skill Categories
 
-### 1. Operational Skills (Workflow + State Changes)
+### Operational Skills
 
 **Examples:** `spec-create`, `spec-archive`
 
 **Characteristics:**
-- Multi-step workflow that modifies files/state
+- Multi-step workflow modifying files/state
 - Creates or moves files on disk
 - Updates tracking documents
-- Clear success criteria (files created, moved, updated)
+- Clear success criteria
 
 **Pattern:**
 ```
 1. Validate input
-2. Gather context (read existing files)
-3. Perform operations (create/move files)
-4. Update indices/metadata
+2. Gather context
+3. Perform operations
+4. Update indices
 5. Report completion
 ```
 
-**Templates:** Document templates, index templates
-**Reference:** Best practices, troubleshooting
+### Generation Skills
 
-### 2. Generation Skills (Transform Input → Structured Output)
-
-**Examples:** `spec-issues`
+**Examples:** `spec-issues-create`
 
 **Characteristics:**
 - Transform one format to another
-- Generate structured output from semi-structured input
+- Generate structured output
 - Often include helper scripts
 - Reference authoritative framework docs
 
@@ -41,115 +128,45 @@ Analysis of patterns from existing skills in this project.
 1. Validate source
 2. Detect/parse input type
 3. Apply templates
-4. Generate output files
+4. Generate output
 5. Provide usage instructions
 ```
 
-**Templates:** Output formats, helper scripts
-**Reference:** Link to comprehensive framework (don't duplicate)
+### Guidance Skills
 
-### 3. Guidance Skills (Imperative Instructions)
-
-**Examples:** `python-domain-types`, `python-composition`
+**Examples:** `code-implement`, `code-debug`
 
 **Characteristics:**
 - Provide patterns and best practices
 - Imperative style ("DO this", "DON'T do that")
 - Code examples and snippets
-- Reference detailed philosophy docs
 
 **Pattern:**
 ```
-- Core commands/principles
+- Core principles
 - Do/Don't examples
 - Code patterns
-- Integration with project standards
+- Integration notes
 ```
 
-**Templates:** Code examples, patterns
-**Reference:** Extended philosophy, detailed examples
-
-## Structural Patterns
-
-### SKILL.md Structure
-
-**Length:** 200-300 lines ideal (under 500 max)
-
-**Sections (in order):**
-1. **Frontmatter** (name, description)
-2. **Header** (title, brief description, reference link)
-3. **When to Use** (specific scenarios)
-4. **Workflow** (numbered steps)
-5. **Templates** (list with links)
-6. **Success Criteria** (checklist)
-7. **Integration** (workflow context, related items)
-8. **Reference** (link to reference docs)
-
-### Template Organization
-
-**Simple skills:** 1-3 templates
-**Complex skills:** 3-5 templates + script
-
-**Naming:**
-- Descriptive: `archive-notes.md`, `create-issue.sh`
-- Format suffix: `.md`, `.sh`, `.py`
-- Use hyphens: `archive-index.md` not `archive_index.md`
-
-### Reference Documentation
-
-**Purpose:** Extended content that doesn't fit in SKILL.md
-
-**Common files:**
-- `reference.md` or `framework.md` - Links to authoritative docs
-- `patterns.md` or `guidelines.md` - Extended examples and patterns
-- `best-practices.md` - Additional guidelines
-
-**Key principle:** Point to authoritative sources, don't duplicate them
-
-## Description Patterns
-
-**Format:** `[What]. Use when [when].`
-
-**Examples:**
-- "Create comprehensive planning documents. Use when starting large tasks, after plan acceptance, or for complex features."
-- "Generate GitHub issue drafts from plan or spec directories. Use when converting plans to GitHub issues."
-- "Archive completed development plans. Use when finishing tasks or moving completed work to archive."
-
-**What to include:**
-- What the skill does (capabilities)
-- When it's appropriate (context)
-- Key terms for discoverability
-
-**What NOT to include:**
-- Trigger strings ("Triggers: X, Y, Z")
-- Implementation details
-- Verbose explanations
+---
 
 ## Progressive Disclosure
 
 **Level 1 (Metadata):** Name + description loaded at startup
 **Level 2 (SKILL.md):** Loaded when skill invoked
-**Level 3 (Templates):** Loaded on-demand during execution
-**Level 4 (Reference):** Loaded if user needs deep details
+**Level 3 (Resources):** Loaded on-demand during execution
 
-**Benefits:**
-- Minimal startup context
-- Information loaded as needed
-- Scales to many skills
-- Fast skill discovery
+**Token budgets:**
+- SKILL.md body: <500 lines (soft limit)
+- Description: <1024 characters
+- Name: <64 characters
 
-## Command → Skill Pattern
-
-**Before (command with embedded logic):**
-```markdown
----
-description: Create planning documents
 ---
 
-[500 lines of workflow, templates, examples]
-```
+## Command Delegation Pattern
 
-**After (command delegates to skill):**
+Commands can delegate to skills for reusability:
 
 **Command (~20 lines):**
 ```markdown
@@ -158,47 +175,62 @@ description: Create planning documents for task
 ---
 
 ## User Input
+
+```text
 $ARGUMENTS
+```
 
 ## Task
-Use the `skill-name` skill to {action}.
 
-> **See**: `.claude/skills/skill-name/SKILL.md`
+Use the `spec-create` skill to create planning documents.
+
+**Input:** `$ARGUMENTS` (optional - spec name)
+
+Follow the spec-create skill workflow.
+
+> **See**: `.claude/skills/spec-create/SKILL.md`
 ```
 
-**Skill (structured capability):**
-```
-.claude/skills/skill-name/
-├── SKILL.md (~200 lines)
-├── templates/
-└── reference/
-```
-
-## Integration Patterns
-
-### With Commands
-- Commands are thin wrappers (~20 lines)
-- Commands delegate to skills
+**Benefits:**
+- Commands are thin wrappers
 - Skills contain all logic
+- Reusable across contexts
 
-### With Other Skills
-- Reference related skills in Integration section
-- Don't duplicate - reference and compose
+---
 
-### With Project Docs
-- Point to authoritative docs (CLAUDE.md, STYLE.md, .plan/issues/README.md)
-- Don't copy - link and reference specific sections
+## Directory Conventions
+
+**Project standard:**
+```
+.claude/skills/{skill-name}/
+├── SKILL.md              # Main instructions (<500 lines)
+├── templates/            # Document templates (.md)
+├── scripts/              # Executable code (.sh, .py)
+└── references/           # Extended documentation
+```
+
+**Official standard (also valid):**
+```
+skill-name/
+├── SKILL.md
+├── scripts/              # Executable code
+├── references/           # Documentation for context
+└── assets/               # Files used in output
+```
+
+---
 
 ## Anti-Patterns
 
 **Don't:**
-- Put trigger strings in description
+- Put trigger strings in description (use skill-rules.json)
 - Exceed 500 lines in SKILL.md
 - Duplicate comprehensive framework docs
 - Use emojis (use text markers)
-- Use relative paths from skill directory (use repo root)
-- Create deeply nested template hierarchies
+- Use Windows-style paths (`\` instead of `/`)
+- Create deeply nested references
 - Include information Claude already knows
+- Use reserved words in name
 
 **Do:**
 - Keep SKILL.md focused and concise
@@ -206,14 +238,38 @@ Use the `skill-name` skill to {action}.
 - Reference authoritative docs
 - Use progressive disclosure
 - Provide concrete examples
-- Clear success criteria
+- Define clear success criteria
+- Test with real usage
 
-## Testing Patterns
+---
+
+## Integration
+
+### With Other Skills
+
+Reference related skills in documentation:
+```markdown
+## Related
+- `spec-validate` - Clarify requirements before creation
+- `spec-archive` - Archive completed specs
+```
+
+### With Project Docs
+
+Point to authoritative sources:
+```markdown
+> **See**: CLAUDE.md for project conventions
+> **See**: .plan/issues/README.md for issue tracking
+```
+
+---
+
+## Testing Checklist
 
 After creating a skill:
 
-1. **Invoke via command:** Verify command delegation works
-2. **Check description:** Can Claude discover it autonomously?
-3. **Verify templates:** Do they load correctly?
-4. **Test workflow:** Follow steps end-to-end
-5. **Check paths:** All links work from repo root?
+1. **Discovery:** Does the description trigger correctly?
+2. **Resources:** Can Claude find bundled files?
+3. **Workflow:** Do steps complete successfully?
+4. **Paths:** Do all links work?
+5. **Models:** Does it work with Haiku/Sonnet/Opus?
