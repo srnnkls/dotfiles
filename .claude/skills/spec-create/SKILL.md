@@ -46,7 +46,7 @@ Read relevant files to understand: task goal, key files, central types, architec
 ### Step 4: Create Directory and Documents
 
 ```bash
-mkdir -p ./specs/active/[task-name]/
+mkdir -p ./specs/draft/[task-name]/
 ```
 
 Generate these files:
@@ -75,7 +75,8 @@ Generate these files:
 ---
 issue_type: [Initiative|Feature|Task]
 created: [Date]
-status: Active
+status: Draft
+stage: draft
 claude_plan: [path to native Claude plan file, if exists]
 ---
 ```
@@ -179,11 +180,28 @@ tasks:
 ### Step 6: Present Summary
 
 Show user:
-- Directory created: `./specs/active/[task-name]/`
+- Directory created: `./specs/draft/[task-name]/`
 - Human-facing docs: spec.md, context.md (brief overview of each)
 - Tooling artifacts: tasks.yaml, dependencies.yaml, validation.yaml (note these are for automation)
 - Validation coverage (if from spec-validate)
-- Next action: "Ready to start with [first task]?"
+- Next action: "Run `/spec.review` or `/spec.promote` when ready to activate"
+
+### Step 7: Offer Comprehensive Review (Optional)
+
+After presenting summary, offer spec review:
+
+Use AskUserQuestion:
+```
+Header: Review
+Question: Would you like a comprehensive spec review before implementation?
+multiSelect: false
+Options:
+- Yes: Run multi-agent review (Claude + OpenCode)
+- Later: Skip for now, use /spec.review when ready
+- Skip: Proceed without review
+```
+
+If "Yes": Invoke `spec-review` skill with the just-created spec name.
 
 ---
 
@@ -235,6 +253,7 @@ Located in `templates/` directory:
 - Runs `spec-validate` first, then this skill
 
 **Related commands:**
+- `/spec.review` - Review spec with multiple AI reviewers
 - `/spec.update` - Sync spec with git history
 - `/spec.archive` - Archive completed spec
 - `/spec.issues` - Generate GitHub issues from spec

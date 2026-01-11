@@ -366,6 +366,45 @@ python scripts/analyze_form.py input.pdf > fields.json
 python scripts/validate.py fields.json
 ```
 
+### Use Visual Analysis
+
+When inputs can be rendered as images, have Claude analyze them:
+
+```markdown
+## Form layout analysis
+
+1. Convert PDF to images:
+   python scripts/pdf_to_images.py form.pdf
+
+2. Analyze each page image to identify form fields
+3. Claude can see field locations and types visually
+```
+
+### Create Verifiable Intermediate Outputs
+
+For complex tasks, use plan-validate-execute pattern:
+
+1. **Analyze** → Create plan file (e.g., `changes.json`)
+2. **Validate** → Run validation script on plan
+3. **Execute** → Apply changes only after validation passes
+4. **Verify** → Confirm results
+
+**Benefits:**
+- Catches errors before changes applied
+- Machine-verifiable with scripts
+- Reversible planning (iterate without touching originals)
+- Clear debugging with specific error messages
+
+**When to use:** Batch operations, destructive changes, complex validation, high-stakes operations.
+
+### Package Dependencies
+
+Platform-specific limitations:
+- **claude.ai**: Can install from npm/PyPI, pull from GitHub
+- **Anthropic API**: No network access, no runtime installation
+
+List required packages in SKILL.md.
+
 ### MCP Tool References
 
 Use fully qualified names: `ServerName:tool_name`
