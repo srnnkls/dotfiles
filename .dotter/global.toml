@@ -26,3 +26,6 @@
 
 [opencode.files]
 ".opencode/opencode.json" = "~/.config/opencode/opencode.json"
+
+[tropos.files]
+".tropos/config.toml" = "~/.config/tropos/config.toml"
