@@ -1,59 +1,60 @@
 {
-    "hooks": {
-        "UserPromptSubmit": [
-            {
-                "hooks": [
-                    {
-                        "type": "command",
-                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
-                    }
-                ]
-            }
-        ],
-        "PreToolUse": [
-            {
-                "hooks": [
-                    {
-                        "type": "command",
-                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
-                    }
-                ]
-            }
-        ],
-        "PostToolUse": [
-            {
-                "hooks": [
-                    {
-                        "type": "command",
-                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
-                    }
-                ]
-            }
-        ],
-        "Stop": [
-            {
-                "hooks": [
-                    {
-                        "type": "command",
-                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
-                    }
-                ]
-            }
-        ],
-        "SubagentStop": [
-            {
-                "hooks": [
-                    {
-                        "type": "command",
-                        "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
-                    }
-                ]
-            }
+  "model": "opus",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
+          }
         ]
-    },
-    "statusLine": {
-        "type": "command",
-        "command": "mise x -C $HOME/.claude -- dignity status"
-    },
-    "alwaysThinkingEnabled": true
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "mise x -C $HOME/.claude -- dignity status"
+  },
+  "alwaysThinkingEnabled": true
 }
