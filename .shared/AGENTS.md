@@ -1,5 +1,21 @@
 # General
 
+## Bash Commands
+
+Always consult `/bash-use` skill before executing bash commands. It provides safety guidelines, patterns, and constraints that prevent dangerous operations.
+
+## Bash rm Commands
+
+Always use relative paths with `rm` commands. Absolute paths involving critical directories (`$HOME`, `/`, etc.) are blocked by policy.
+
+```bash
+# ✗ WRONG: Absolute path involving $HOME - blocked
+rm -rf $HOME/project/build
+
+# ✓ CORRECT: Relative path
+rm -rf ./build
+```
+
 ## Avoid Focus Leakage
 
 Don't let your internal thought process leak into artifacts. Keep your reasoning, plans, and TODO notes in your head or task list - not in code comments, documents, or plans you create.
