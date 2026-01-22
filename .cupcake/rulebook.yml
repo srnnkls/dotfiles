@@ -191,7 +191,6 @@ builtins:
       - "/etc/"
       - "/System/"
       - "~/.ssh/"
-      - "~"
 
     # Note: Read operations (cat, grep, less, etc.) are allowed
     # Write operations (edit, rm, mv, sed -i, etc.) are blocked

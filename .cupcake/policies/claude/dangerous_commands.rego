@@ -26,8 +26,12 @@ deny contains decision if {
 
 parsed := input.signals.parsed_command
 
-violation_reason := "Dangerous command blocked: recursive deletion of home directory" if {
+violation_reason := "Dangerous command blocked: recursive deletion involving home directory" if {
 	is_rm_home
+}
+
+violation_reason := "Dangerous command blocked: recursive deletion of critical system path" if {
+	is_rm_critical_path
 }
 
 violation_reason := "Dangerous command blocked: dd writing to disk device" if {
@@ -54,6 +58,24 @@ is_rm_home if {
 is_home_path(path) if startswith(path, "/home/")
 
 is_home_path(path) if startswith(path, "/Users/")
+
+# rm -rf targeting critical system paths
+critical_path_prefixes := {"/etc", "/usr", "/bin", "/sbin", "/var", "/System"}
+
+is_rm_critical_path if {
+	some cmd in parsed.commands
+	cmd.program == "rm"
+	cmd.flags.recursive == true
+	some path in cmd.resolved_paths
+	is_critical_path(path)
+}
+
+is_critical_path(path) if path == "/"
+
+is_critical_path(path) if {
+	some prefix in critical_path_prefixes
+	startswith(path, prefix)
+}
 
 # dd writing to block devices
 is_dd_to_device if {

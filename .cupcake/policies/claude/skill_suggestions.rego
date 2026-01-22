@@ -117,3 +117,16 @@ add_context contains msg if {
 	contains(prompt, kw)
 	msg := "Consider using `pr-review` skill for GitHub PR review."
 }
+
+# code-implement: coding guidelines/conventions keywords
+add_context contains msg if {
+	input.hook_event_name == "UserPromptSubmit"
+	prompt := lower(input.prompt)
+	guideline_keywords := {
+		"commit guideline", "coding guideline", "coding standard", "code convention",
+		"style guide", "naming convention", "best practice",
+	}
+	some kw in guideline_keywords
+	contains(prompt, kw)
+	msg := "Consider using `code-implement` skill for language-specific guidelines."
+}
