@@ -2,15 +2,26 @@
 
 set -euo pipefail
 
-TROPOS_DIR="$HOME/projects/tropos"
+DOTFILES="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+TROPOS_CACHE="$DOTFILES/.cache/tropos"
 
 # Install mise tools if missing
 [[ -n "$(mise ls --missing -q 2>/dev/null)" ]] && mise install || true
 [[ -n "$(mise ls --missing -q -C ~/.claude 2>/dev/null)" ]] && mise install -C ~/.claude || true
 
-# Deploy tropos (skills/agents/commands) as real files (Claude Code's Glob tool doesn't follow symlinks)
+# Deploy tropos
+tropos_src="$(mise set TROPOS_DIR 2>/dev/null)" || true
+if [[ -z "$tropos_src" ]]; then
+	git -C "$TROPOS_CACHE" pull -q 2>/dev/null || git clone -q "https://github.com/srnnkls/tropos.git" "$TROPOS_CACHE"
+	tropos_src="$TROPOS_CACHE"
+fi
 for dir in skills agents commands; do
-	rsync -a --delete "$TROPOS_DIR/$dir/" "$HOME/.claude/$dir/"
+	target="$HOME/.claude/$dir"
+	if [[ -e "$target" || -L "$target" ]]; then
+		echo "SKIP: $target already exists" >&2
+		continue
+	fi
+	ln -s "$tropos_src/$dir" "$target"
 done
 
-cupcake init --harness opencode
+cupcake init --harness opencode >/dev/null 2>&1
