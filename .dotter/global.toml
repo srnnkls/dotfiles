@@ -25,6 +25,7 @@
 [opencode.files]
 ".opencode/opencode.json" = "~/.config/opencode/opencode.json"
 ".opencode/AGENTS.md" = { target = "~/.config/opencode/AGENTS.md", type = "template" }
+".opencode/plugin" = "~/.config/opencode/plugin"
 
 [tropos.files]
 ".tropos/config.toml" = "~/.config/tropos/config.toml"

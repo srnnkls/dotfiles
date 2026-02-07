@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "cupcakePath": "cupcake",
+  "harness": "opencode",
+  "logLevel": "info",
+  "timeoutMs": 5000,
+  "failMode": "closed",
+  "cacheDecisions": false
+}

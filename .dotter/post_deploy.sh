@@ -10,5 +10,7 @@ TROPOS_DIR="$HOME/projects/tropos"
 
 # Deploy tropos (skills/agents/commands) as real files (Claude Code's Glob tool doesn't follow symlinks)
 for dir in skills agents commands; do
-    rsync -a --delete "$TROPOS_DIR/$dir/" "$HOME/.claude/$dir/"
+	rsync -a --delete "$TROPOS_DIR/$dir/" "$HOME/.claude/$dir/"
 done
+
+cupcake init --harness opencode

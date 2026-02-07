@@ -10,7 +10,7 @@
 #     required_tools: ["Bash"]
 package cupcake.policies.builtins.git_block_no_verify
 
-import data.cupcake.helpers.commands
+import data.cupcake.helpers.shell_analysis as commands
 import rego.v1
 
 deny contains decision if {

@@ -113,7 +113,7 @@ $ cat << 'EOF' |
 > }
 > EOF
 > cupcake eval --harness claude --log-level error 2>/dev/null
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"System path modification blocked by policy (/System/test.txt)"}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Access to critical system path blocked: /System/test.txt"}}
 ```
 
 ### Blocks Edit on protected path
@@ -131,10 +131,10 @@ $ cat << 'EOF' |
 > }
 > EOF
 > cupcake eval --harness claude --log-level error 2>/dev/null
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"System path modification blocked by policy (/System/config.plist)"}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Access to critical system path blocked: /System/config.plist"}}
 ```
 
-### Allows read operations on protected paths
+### Blocks read operations on critical system paths
 
 ```scrut
 $ cat << 'EOF' |
@@ -148,7 +148,7 @@ $ cat << 'EOF' |
 > }
 > EOF
 > cupcake eval --harness claude --log-level error 2>/dev/null
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Command blocked - references critical system paths"}}
 ```
 
 ### Allows Write to /tmp directory
@@ -226,7 +226,7 @@ $ cat << 'EOF' |
 > }
 > EOF
 > cupcake eval --harness claude --log-level error 2>/dev/null
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"System path modification blocked by policy (only read operations allowed)"}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Dangerous command blocked: recursive deletion of home directory"}}
 ```
 
 ### Blocks rm -rf $HOME
@@ -260,7 +260,7 @@ $ cat << 'EOF' |
 > }
 > EOF
 > cupcake eval --harness claude --log-level error 2>/dev/null
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Dangerous command blocked: dd writing to disk device"}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Command blocked - references critical system paths"}}
 ```
 
 ### Blocks fork bomb
@@ -404,7 +404,7 @@ $ cat << 'EOF' |
 > }
 > EOF
 > cupcake eval --harness claude --log-level error 2>/dev/null
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Dangerous command blocked: recursive deletion of home directory"}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Command blocked - references critical system paths"}}
 ```
 
 ### Blocks dangerous command with semicolon separator
@@ -438,7 +438,7 @@ $ cat << 'EOF' |
 > }
 > EOF
 > cupcake eval --harness claude --log-level error 2>/dev/null
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Dangerous command blocked: dd writing to disk device"}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Command blocked - references critical system paths"}}
 ```
 
 ### Blocks secret file in compound git command
@@ -492,4 +492,179 @@ $ cat << 'EOF' |
 > EOF
 > cupcake eval --harness claude --log-level error 2>/dev/null
 {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}
+```
+
+## OpenCode Harness
+
+Tests that the OpenCode harness evaluates policies correctly. OpenCode uses
+`tool`/`args` fields (normalized by cupcake) and returns `{"decision":"..."}`.
+
+### OpenCode: Blocks git commit --no-verify
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool": "bash",
+>   "args": {"command": "git commit --no-verify -m test"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness opencode --log-level error 2>/dev/null
+{"decision":"deny","reason":"Git --no-verify not permitted. Commit hooks must run."}
+```
+
+### OpenCode: Allows normal git commit
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool": "bash",
+>   "args": {"command": "git commit -m \"test message\""},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness opencode --log-level error 2>/dev/null
+{"decision":"allow"}
+```
+
+### OpenCode: Blocks rm -rf /home/user
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool": "bash",
+>   "args": {"command": "rm -rf /home/user"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness opencode --log-level error 2>/dev/null
+{"decision":"deny","reason":"Dangerous command blocked: recursive deletion of home directory"}
+```
+
+### OpenCode: Blocks dd to disk device
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool": "bash",
+>   "args": {"command": "dd if=/dev/zero of=/dev/sda"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness opencode --log-level error 2>/dev/null
+{"decision":"block","reason":"Command blocked - references critical system paths"}
+```
+
+### OpenCode: Blocks fork bomb
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool": "bash",
+>   "args": {"command": ":(){ :|:& };:"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness opencode --log-level error 2>/dev/null
+{"decision":"deny","reason":"Dangerous command blocked: fork bomb pattern detected"}
+```
+
+### OpenCode: Blocks git add .env
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool": "bash",
+>   "args": {"command": "git add .env"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness opencode --log-level error 2>/dev/null
+{"decision":"deny","reason":"Potential secret file detected: .env files should not be committed"}
+```
+
+### OpenCode: Blocks git add credentials.json
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool": "bash",
+>   "args": {"command": "git add credentials.json"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness opencode --log-level error 2>/dev/null
+{"decision":"deny","reason":"Potential secret file detected: credential files should not be committed"}
+```
+
+### OpenCode: Allows safe commands
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool": "bash",
+>   "args": {"command": "echo hello"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness opencode --log-level error 2>/dev/null
+{"decision":"allow"}
+```
+
+### OpenCode: Allows safe rm command
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool": "bash",
+>   "args": {"command": "rm -rf ./build"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness opencode --log-level error 2>/dev/null
+{"decision":"allow"}
+```
+
+### OpenCode: Allows git add normal files
+
+```scrut
+$ cat << 'EOF' |
+> {
+>   "hook_event_name": "PreToolUse",
+>   "tool": "bash",
+>   "args": {"command": "git add src/main.py"},
+>   "session_id": "test",
+>   "cwd": "/tmp",
+>   "transcript_path": "/tmp/transcript.jsonl"
+> }
+> EOF
+> cupcake eval --harness opencode --log-level error 2>/dev/null
+{"decision":"allow"}
 ```

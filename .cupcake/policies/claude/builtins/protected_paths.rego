@@ -10,7 +10,7 @@
 #     required_tools: ["Edit", "Write", "MultiEdit", "NotebookEdit", "Bash"]
 package cupcake.policies.builtins.protected_paths
 
-import data.cupcake.helpers.commands
+import data.cupcake.helpers.shell_analysis as commands
 import rego.v1
 
 halt contains decision if {

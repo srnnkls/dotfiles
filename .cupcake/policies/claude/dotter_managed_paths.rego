@@ -11,21 +11,16 @@
 #     required_signals: ["dotter_config"]
 package cupcake.policies.claude.dotter_managed_paths
 
-import data.cupcake.helpers.commands
+import data.cupcake.helpers.dotter_path_matching as dp
 import rego.v1
 
 halt contains decision if {
 	input.hook_event_name == "PreToolUse"
-	single_file_tools := {"Edit", "Write", "NotebookEdit"}
-	input.tool_name in single_file_tools
+	input.tool_name in {"Edit", "Write", "NotebookEdit"}
 	file_path := input.original_file_path
 	file_path != null
-	is_managed_path(file_path)
-	decision := {
-		"rule_id": "DOTTER-MANAGED-PATHS",
-		"reason": concat("", ["Path is managed by dotter - edit the source in ~/dotfiles instead (", file_path, ")"]),
-		"severity": "HIGH",
-	}
+	dp.is_managed_path(file_path, managed_paths)
+	decision := managed_path_decision(file_path)
 }
 
 halt contains decision if {
@@ -34,12 +29,8 @@ halt contains decision if {
 	some edit in input.tool_input.edits
 	file_path := edit.original_file_path
 	file_path != null
-	is_managed_path(file_path)
-	decision := {
-		"rule_id": "DOTTER-MANAGED-PATHS",
-		"reason": concat("", ["Path is managed by dotter - edit the source in ~/dotfiles instead (", file_path, ")"]),
-		"severity": "HIGH",
-	}
+	dp.is_managed_path(file_path, managed_paths)
+	decision := managed_path_decision(file_path)
 }
 
 halt contains decision if {
@@ -47,38 +38,16 @@ halt contains decision if {
 	input.tool_name == "Bash"
 	command := input.tool_input.command
 	lower_cmd := lower(command)
-	not is_safe_read_command(lower_cmd)
+	not dp.is_safe_read_command(lower_cmd)
 	some managed_path in managed_paths
 	contains(lower_cmd, lower(managed_path))
-	decision := {
-		"rule_id": "DOTTER-MANAGED-PATHS",
-		"reason": concat("", ["Path is managed by dotter - edit the source in ~/dotfiles instead (", managed_path, ")"]),
-		"severity": "HIGH",
-	}
+	decision := managed_path_decision(managed_path)
 }
 
-is_managed_path(path) if {
-	some managed_path in managed_paths
-	path_matches(path, managed_path)
-}
-
-path_matches(path, pattern) if {
-	lower(path) == lower(pattern)
-}
-
-path_matches(path, pattern) if {
-	prefix := concat("", [lower(pattern), "/"])
-	startswith(lower(path), prefix)
-}
-
-is_safe_read_command(cmd) if {
-	safe_verbs := {
-		"cat", "less", "more", "head", "tail", "grep", "egrep", "fgrep",
-		"wc", "file", "stat", "ls", "find", "diff", "cmp",
-	}
-	some verb in safe_verbs
-	commands.has_verb(cmd, verb)
-	not commands.has_output_redirect(cmd)
+managed_path_decision(path) := {
+	"rule_id": "DOTTER-MANAGED-PATHS",
+	"reason": concat("", ["Path is managed by dotter - edit the source in ~/dotfiles instead (", path, ")"]),
+	"severity": "HIGH",
 }
 
 default managed_paths := []

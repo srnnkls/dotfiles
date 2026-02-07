@@ -10,7 +10,7 @@
 #     required_tools: ["Edit", "Write", "MultiEdit", "NotebookEdit", "Read", "Grep", "Glob", "Bash", "Task", "WebFetch"]
 package cupcake.policies.builtins.rulebook_security_guardrails
 
-import data.cupcake.helpers.commands
+import data.cupcake.helpers.shell_analysis as commands
 import rego.v1
 
 halt contains decision if {
