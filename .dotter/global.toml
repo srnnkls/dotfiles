@@ -1,5 +1,5 @@
 [mise.files]
-".config/mise/config.toml" = "~/.config/mise/config.toml"
+".config/mise/config.toml" = { target = "~/.config/mise/config.toml", type = "symbolic" }
 
 [doom.files]
 ".doom.d/init.el" = "~/.doom.d/init.el"
@@ -17,12 +17,14 @@
 ".claude/mise.toml" = { target = "~/.claude/mise.toml", type = "symbolic" }
 ".claude/CLAUDE.md" = { target = "~/.claude/CLAUDE.md", type = "template" }
 ".claude/settings.json" = "~/.claude/settings.json"
+".claude/ripgreprc" = "~/.claude/ripgreprc"
 
 [cupcake.files]
 ".cupcake" = { target = "~/.cupcake", type = "template" }
 
 [opencode.files]
 ".opencode/opencode.json" = "~/.config/opencode/opencode.json"
+".opencode/AGENTS.md" = { target = "~/.config/opencode/AGENTS.md", type = "template" }
 
 [tropos.files]
 ".tropos/config.toml" = "~/.config/tropos/config.toml"
