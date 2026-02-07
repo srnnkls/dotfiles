@@ -1,2 +1,3 @@
 [env]
 OPENCODE_CONFIG = "{{env.HOME}}/.config/opencode/opencode.local.json"
+TROPOS_DIR = "{{env.HOME}}/projects/tropos"

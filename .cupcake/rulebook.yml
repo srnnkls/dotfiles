@@ -207,6 +207,6 @@ builtins:
     message: "Cupcake configuration files are protected from modification"
     # Protected paths (defaults to [".cupcake/"] if not specified)
     protected_paths:
-      - ".cupcake/"
+      # - ".cupcake/"
       - ".git/hooks/"
       # - "secrets/"  # Add your own sensitive directories
