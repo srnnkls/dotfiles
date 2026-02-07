@@ -1,5 +1,7 @@
 {
-  "model": "opus",
+  "env": {
+    "RIPGREP_CONFIG_PATH": "~/.claude/ripgreprc"
+  },
   "hooks": {
     "UserPromptSubmit": [
       {

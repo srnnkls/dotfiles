@@ -1,0 +1,6 @@
+# CC expects rg to behave like vanilla grep -r. User ~/.ripgreprc can inject
+# flags (--fixed-strings, --type, etc.) that silently break that assumption.
+# This file isolates CC via RIPGREP_CONFIG_PATH in settings.json.
+# See: https://github.com/anthropics/claude-code/issues/5256
+--follow
+--no-messages
