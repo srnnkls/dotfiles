@@ -262,7 +262,264 @@
                 }
             }
         },
+        "github-copilot": {
+            "options": {
+                "reasoningEffort": "medium",
+                "reasoningSummary": "auto",
+                "textVerbosity": "medium",
+                "include": ["reasoning.encrypted_content"],
+                "store": false
+            },
+            "models": {
+                "gpt-5.2": {
+                    "variants": {
+                        "none": {
+                            "reasoningEffort": "none",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "medium"
+                        },
+                        "low": {
+                            "reasoningEffort": "low",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "medium"
+                        },
+                        "medium": {
+                            "reasoningEffort": "medium",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "medium"
+                        },
+                        "high": {
+                            "reasoningEffort": "high",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "medium"
+                        },
+                        "xhigh": {
+                            "reasoningEffort": "xhigh",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "medium"
+                        },
+                        "low-low": {
+                            "reasoningEffort": "low",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "low"
+                        },
+                        "low-medium": {
+                            "reasoningEffort": "low",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "medium"
+                        },
+                        "low-high": {
+                            "reasoningEffort": "low",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "high"
+                        },
+                        "medium-low": {
+                            "reasoningEffort": "medium",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "low"
+                        },
+                        "medium-medium": {
+                            "reasoningEffort": "medium",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "medium"
+                        },
+                        "medium-high": {
+                            "reasoningEffort": "medium",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "high"
+                        },
+                        "high-low": {
+                            "reasoningEffort": "high",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "low"
+                        },
+                        "high-medium": {
+                            "reasoningEffort": "high",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "medium"
+                        },
+                        "high-high": {
+                            "reasoningEffort": "high",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "high"
+                        },
+                        "xhigh-low": {
+                            "reasoningEffort": "xhigh",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "low"
+                        },
+                        "xhigh-medium": {
+                            "reasoningEffort": "xhigh",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "medium"
+                        },
+                        "xhigh-high": {
+                            "reasoningEffort": "xhigh",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "high"
+                        }
+                    }
+                },
+                "gpt-5.2-codex": {
+                    "variants": {
+                        "low": {
+                            "reasoningEffort": "low",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "medium"
+                        },
+                        "medium": {
+                            "reasoningEffort": "medium",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "medium"
+                        },
+                        "high": {
+                            "reasoningEffort": "high",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "medium"
+                        },
+                        "xhigh": {
+                            "reasoningEffort": "xhigh",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "medium"
+                        }
+                    }
+                },
+                "gpt-5.1-codex-max": {
+                    "variants": {
+                        "low": {
+                            "reasoningEffort": "low",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "medium"
+                        },
+                        "medium": {
+                            "reasoningEffort": "medium",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "medium"
+                        },
+                        "high": {
+                            "reasoningEffort": "high",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "medium"
+                        },
+                        "xhigh": {
+                            "reasoningEffort": "xhigh",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "medium"
+                        }
+                    }
+                },
+                "gpt-5.1-codex": {
+                    "variants": {
+                        "low": {
+                            "reasoningEffort": "low",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "medium"
+                        },
+                        "medium": {
+                            "reasoningEffort": "medium",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "medium"
+                        },
+                        "high": {
+                            "reasoningEffort": "high",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "medium"
+                        }
+                    }
+                },
+                "gpt-5.1-codex-mini": {
+                    "variants": {
+                        "medium": {
+                            "reasoningEffort": "medium",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "medium"
+                        },
+                        "high": {
+                            "reasoningEffort": "high",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "medium"
+                        }
+                    }
+                },
+                "gpt-5.1": {
+                    "variants": {
+                        "none": {
+                            "reasoningEffort": "none",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "medium"
+                        },
+                        "low": {
+                            "reasoningEffort": "low",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "low"
+                        },
+                        "medium": {
+                            "reasoningEffort": "medium",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "medium"
+                        },
+                        "high": {
+                            "reasoningEffort": "high",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "high"
+                        }
+                    }
+                },
+                "gemini-3-pro": {
+                    "variants": {
+                        "low-low": {
+                            "reasoningEffort": "low",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "low"
+                        },
+                        "low-medium": {
+                            "reasoningEffort": "low",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "medium"
+                        },
+                        "low-high": {
+                            "reasoningEffort": "low",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "high"
+                        },
+                        "medium-low": {
+                            "reasoningEffort": "medium",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "low"
+                        },
+                        "medium-medium": {
+                            "reasoningEffort": "medium",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "medium"
+                        },
+                        "medium-high": {
+                            "reasoningEffort": "medium",
+                            "reasoningSummary": "auto",
+                            "textVerbosity": "high"
+                        },
+                        "high-low": {
+                            "reasoningEffort": "high",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "low"
+                        },
+                        "high-medium": {
+                            "reasoningEffort": "high",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "medium"
+                        },
+                        "high-high": {
+                            "reasoningEffort": "high",
+                            "reasoningSummary": "detailed",
+                            "textVerbosity": "high"
+                        }
+                    }
+                }
+            }
+        },
         "google": {
+            "options": {
+
+            },
             "models": {
                 "gemini-3-pro-preview": {
                     "variants": {
