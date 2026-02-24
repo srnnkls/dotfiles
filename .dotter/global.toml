@@ -21,11 +21,21 @@
 
 [cupcake.files]
 ".cupcake" = { target = "~/.cupcake", type = "template" }
+".cupcake/global" = { target = "~/Library/Application Support/cupcake", type = "symbolic" }
 
 [opencode.files]
 ".opencode/opencode.json" = "~/.config/opencode/opencode.json"
 ".opencode/AGENTS.md" = { target = "~/.config/opencode/AGENTS.md", type = "template" }
 ".opencode/plugin" = "~/.config/opencode/plugin"
 
+[pi.files]
+".pi/extensions" = { target = "~/.pi/agent/extensions", type = "symbolic" }
+
 [tropos.files]
+".cache/tropos/agents" = { target = "~/.claude/agents", type = "symbolic" }
+".cache/tropos/commands" = { target = "~/.claude/commands", type = "symbolic" }
+".cache/tropos/skills" = { target = "~/.claude/skills", type = "symbolic" }
+".cache/tropos-pi/agents" = { target = "~/.pi/agent/agents", type = "symbolic" }
+".cache/tropos-pi/skills" = { target = "~/.pi/agent/skills", type = "symbolic" }
+".shared/AGENTS.md" = { target = "~/.pi/agent/AGENTS.md", type = "symbolic" }
 ".tropos/config.toml" = "~/.config/tropos/config.toml"
