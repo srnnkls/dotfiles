@@ -2,6 +2,10 @@
   "env": {
     "RIPGREP_CONFIG_PATH": "~/.claude/ripgreprc"
   },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
   "hooks": {
     "UserPromptSubmit": [
       {

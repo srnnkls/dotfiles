@@ -1,0 +1,2 @@
+[env]
+MISE_DISABLE_TOOLS = "ubi:eqtylab/cupcake"
