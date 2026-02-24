@@ -1,0 +1,26 @@
+# Global Cupcake Configuration
+# This configuration applies to ALL Cupcake projects on this machine
+
+# Global signals - available to all global policies
+signals: {}
+
+# Global actions - triggered by global policy decisions
+actions: {}
+
+# Global builtins - machine-wide security policies
+builtins:
+  # Protect critical system paths from modification
+  system_protection:
+    enabled: true
+    additional_paths: []  # Add custom protected system paths
+    # message: "Custom message for system protection blocks"
+
+  # Block reading of credentials and sensitive data
+  sensitive_data_protection:
+    enabled: true
+    additional_patterns: []  # Add custom sensitive file patterns
+
+  # Block direct execution of cupcake binary
+  cupcake_exec_protection:
+    enabled: true
+    # message: "Custom message for cupcake execution blocks"
