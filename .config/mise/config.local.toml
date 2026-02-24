@@ -1,3 +1,11 @@
 [env]
 OPENCODE_CONFIG = "{{env.HOME}}/.config/opencode/opencode.local.json"
 TROPOS_DIR = "{{env.HOME}}/projects/tropos"
+
+[tools]
+"cargo:inferno" = "latest"
+"cargo:samply" = "latest"
+"github:mstange/samply" = "latest"
+"npm:@mariozechner/pi-coding-agent" = "latest"
+"npm:@tjboudreaux/gdcli" = "latest"
+"pipx:trafilatura" = "latest"
