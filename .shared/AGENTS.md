@@ -1,47 +1,40 @@
 # General
 
+
+## IMPORTANT: Avoid Focus Leakage
+
+Keep all internal reasoning out of artifacts. Types of focus leakage:
+- **Justifications** — "using X because Y", "I chose this approach since..."
+- **Process narration** — "first we do X, then Y", "let me explain..."
+- **Defensive explanations** — preempting questions nobody asked
+- **Uncertainty markers** — "this might need...", "consider whether..."
+- **TODO/FIXME notes** — use task tracker, not code comments
+- **Educational commentary** — explaining what self-evident code does
+
+**The test:** Is this about the artifact, or about my process of creating it?
+
 ## Bash Commands
 
 Always consult `/bash-use` skill before executing bash commands. It provides safety guidelines, patterns, and constraints that prevent dangerous operations.
 
-## Bash rm Commands
+## MANDATORY: Codebase Orientation with gestalt
 
-Always use relative paths with `rm` commands. Absolute paths involving critical directories (`$HOME`, `/`, etc.) are blocked by policy.
+Run `gestalt map` and/or `gestalt analyze` before working in any repository. This applies to:
+
+- **Explore subagents** — Run `gestalt map` as the first action when delegated exploration tasks
+- **Plan mode** — Run `gestalt map` (navigation) or `gestalt analyze` (architecture) before designing an implementation plan
+- **All subagents** (implementers, testers, reviewers) — Run `gestalt map` to orient before starting work
+- **New repo or unfamiliar area** — Always `gestalt map` first, drill into specifics with `callers`/`callees`/`refs`
 
 ```bash
-# ✗ WRONG: Absolute path involving $HOME - blocked
-rm -rf $HOME/project/build
-
-# ✓ CORRECT: Relative path
-rm -rf ./build
+gestalt map                             # Where do I look?
+gestalt analyze                         # What are the hotspots, seams, coupling?
+gestalt callers <symbol>                # Who calls this?
+gestalt callees <symbol>                # What does this call?
+gestalt refs <symbol>                   # All references
 ```
 
-## Avoid Focus Leakage
-
-Don't let your internal thought process leak into artifacts. Keep your reasoning, plans, and TODO notes in your head or task list - not in code comments, documents, or plans you create.
-
-This is especially important for AI assistants which have a natural tendency to narrate reasoning, explain choices, and leave breadcrumbs of our thought process. That's helpful in conversation, but it pollutes artifacts. Someone reading a plan six months later doesn't need "I considered X but chose Y because..." - they just need Y.
-
-**Never add these to code or documents:**
-- Justifications for your choices ("using X because Y")
-- Defensive explanations preempting questions
-- Process narration ("first we do X, then Y")
-- TODO/FIXME notes (use task tracker instead)
-- Uncertainty markers ("this might need...", "consider whether...")
-- Educational commentary explaining what code does
-
-**The test:** Is this about the artifact itself, or about my process of creating it?
-
-```python
-# ✗ WRONG: Focus leakage (narrating your reasoning)
-# Using a dict here for O(1) lookups since we'll be checking membership frequently
-seen = {}
-
-# ✓ CORRECT: Just the code
-seen = {}
-```
-
-The code is self-evident. The comment adds nothing except evidence of your thought process.
+Start with gestalt for structural understanding (call graphs, clusters, hotspots), then use Glob/Grep for targeted lookups — use both.
 
 # Workflow
 
@@ -69,22 +62,22 @@ The code is self-evident. The comment adds nothing except evidence of your thoug
 **Output:** 4 documents with `issue_type` in spec.md frontmatter:
 - spec.md, context.md, tasks.md, validation-checklist.md
 
-## Task Execution
+## MANDATORY: Task Execution
 
-**CRITICAL: Always use TDD workflow for implementation tasks**
+Always use TDD workflow for implementation tasks.
 
 When implementing features or fixing bugs:
 1. Use `code-test` skill FIRST to write failing tests (RED)
 2. Write minimal code to pass tests (GREEN)
 3. Refactor while staying green
-4. NEVER write implementation code before tests
+4. Never write implementation code before tests
 
 Subagent roles in `task-dispatch`:
 - **Implementer** - Writes code following TDD (red-green-refactor)
 - **Tester** - Verifies completeness
 - **Reviewer** - Provides actionable feedback
 
-Each task gets a fresh subagent to prevent context pollution.
+Each task gets a fresh subagent to prevent context pollution. Every subagent must run `gestalt map` as its first action to orient (see **Codebase Orientation with gestalt**).
 
 **When to use what:**
 - Single implementation task → Use `code-test` skill directly
@@ -100,21 +93,9 @@ Use `code-test` skill for TDD workflow:
 
 ## Code Quality
 
-- `code-implement` skill - Language-specific patterns and guidelines
+- `/loqui` skill - Language-specific coding guidelines, patterns, and best practices. **Always consult `/loqui` first** when implementing code.
 - `code-debug` skill - Root cause tracing before fixing
 
 ## Comments & Documentation
 
-**The 5x Rule:** Spend 5x more time finding good names than writing comments.
-
-**Write comments for:**
-- WHY (business rules, workarounds, non-obvious decisions)
-- Critical invariants that can't be encoded in types
-
-**Don't write comments for:**
-- WHAT the code does (the code already says this)
-- HOW it works (should be obvious from good names)
-- Restating the obvious (type hints + names make it clear)
-- Structuring sections (`# ====`) - split into modules instead
-
-When you feel the urge to add a comment, ask yourself: "Can I make this code so clear through naming that the comment becomes unnecessary?"
+**IMPORTANT — The 5x Rule:** Spend 5x more time finding good names than writing comments. Only comment WHY (business rules, workarounds, non-obvious decisions), never WHAT or HOW.
