@@ -1,6 +1,8 @@
 [env]
 DISABLE_AUTOUPDATER = "1"
 ENABLE_CLAUDEAI_MCP_SERVERS = "false"
+FNOX_AGE_KEY = "{{ exec(command='security find-generic-password -s fnox-age-key -w') }}"
+
 [settings]
 experimental = true
 idiomatic_version_file_enable_tools = []
@@ -52,6 +54,7 @@ gemini-cli = "latest"
 hyperfine = "latest"
 "github:sindresorhus/macos-trash" = "latest"
 "npm:@anthropic-ai/claude-code" = "latest"
+age = "latest"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"

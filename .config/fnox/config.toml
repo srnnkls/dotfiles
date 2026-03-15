@@ -1,0 +1,4 @@
+default_provider = "age-local"
+
+[providers]
+age-local = { type = "age", recipients = ["age1ehg09n3czvlfdezeu0mv5tduwvs4tmlvj6mm20hk298ppsqayumstqvljz"] }
