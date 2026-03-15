@@ -42,6 +42,8 @@ EOF
 mise x ubi:SuperCuber/dotter -- dotter deploy
 ```
 
+Dotter runs `.dotter/pre_deploy.sh` before deploying so it can clone the tropos repository into `.cache/tropos` if it is missing; after that the declarative `tropos` package in `.dotter/global.toml` mounts the Claude and Pi skill links.
+
 ## Structure
 
 ```
