@@ -50,6 +50,7 @@ opencode = "latest"
 "npm:tree-sitter-cli" = "latest"
 gemini-cli = "latest"
 hyperfine = "latest"
+"github:sindresorhus/macos-trash" = "latest"
 "npm:@anthropic-ai/claude-code" = "latest"
 
 [tasks.init]

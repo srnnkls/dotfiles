@@ -17,6 +17,10 @@ Keep all internal reasoning out of artifacts. Types of focus leakage:
 
 Always consult `/bash-use` skill before executing bash commands. It provides safety guidelines, patterns, and constraints that prevent dangerous operations.
 
+## MANDATORY: File Deletion
+
+Never use `rm`. Use `trash` for all interactive file removal. Recoverable via OS trash; git-tracked files remain restorable via `git checkout`.
+
 ## MANDATORY: Codebase Orientation with gestalt
 
 Run `gestalt map` and/or `gestalt analyze` before working in any repository. This applies to:

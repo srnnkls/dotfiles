@@ -207,10 +207,6 @@ alias cat='bat --color=auto --style=numbers,changes --theme OneHalfDark'
 # Requires `brew install multitail`.
 # alias tail='multitail -Cs --follow-all'
 
-# Safer alternative to `rm`
-# Requires `brew install trash`.
-alias trash='trash -F'
-
 # z
 zinit light agkozak/zsh-z
 
