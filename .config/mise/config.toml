@@ -1,3 +1,6 @@
+[env]
+DISABLE_AUTOUPDATER = "1"
+ENABLE_CLAUDEAI_MCP_SERVERS = "false"
 [settings]
 experimental = true
 idiomatic_version_file_enable_tools = []
@@ -19,7 +22,6 @@ bun = "latest"
 copier = "latest"
 gh = "latest"
 node = "latest"
-"npm:@anthropic-ai/claude-code" = "latest"
 "npm:@github/copilot-language-server" = "latest"
 "npm:@openai/codex" = "latest"
 "npm:@upstash/context7-mcp" = "latest"
@@ -48,6 +50,7 @@ opencode = "latest"
 "npm:tree-sitter-cli" = "latest"
 gemini-cli = "latest"
 hyperfine = "latest"
+"npm:@anthropic-ai/claude-code" = "latest"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"
