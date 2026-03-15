@@ -150,9 +150,25 @@
    :g "s-]"   #'+workspace/swap-right))
 
 (use-package! mise
+  :hook (after-init . global-mise-mode)
   :config
-  (add-hook! 'after-init-hook #'global-mise-mode)
   (advice-add 'jupyter-session-with-random-ports :around #'mise-propagate-env))
+
+;; annotate.el
+
+(use-package! annotate
+  :config
+  (setq annotate-diff-export-options "-u")
+  (defun +annotate-export-to-clipboard ()
+    (interactive)
+    (let* ((buf (annotate--integrate-annotations :switch-to-new-buffer nil))
+           (diff-buf (diff-no-select (current-buffer) buf "-u" t)))
+      (with-current-buffer diff-buf
+        (kill-ring-save (point-min) (point-max))))))
+
+
+
+;; embark
 
 (after! embark
 
@@ -458,8 +474,12 @@ Stylistic guidelines:
    :map gptel-mode-map
    :niv "C-c C-<return>" #'gptel-send)
   (gptel-make-gemini "Gemini" :key (lambda () (+gemini/get-api-key)) :stream t)
-  (setq! gptel-api-key (lambda () (+openai/get-api-key))
-         gptel-model 'gpt-5.1
+  (setq! gptel-backend
+         (gptel-make-openai "OpenAI"
+           :key (lambda () (+openai/get-api-key))
+           :stream t
+           :models '(gpt-5.2))
+         gptel-model 'gpt-5.2
          gptel-default-mode 'org-mode
          gptel-prompt-prefix-alist
          '((markdown-mode . "# ")
@@ -1339,6 +1359,54 @@ project if `+claude-code-filter-by-project' is non-nil."
         "C-g" #'claude-code-ide-send-escape)
   (claude-code-ide-emacs-tools-setup))
 
+;; agent-shell
+(defun +agent-shell--buffer ()
+  "Return the first agent-shell buffer, if any."
+  (cl-find-if (lambda (buf)
+                (string-match-p " Agent @ " (buffer-name buf)))
+              (buffer-list)))
+
+(defun +agent-shell/toggle ()
+  "Toggle agent-shell window, creating session if needed."
+  (interactive)
+  (if-let ((buffer (+agent-shell--buffer)))
+      (if-let ((window (get-buffer-window buffer)))
+          (delete-window window)
+        (pop-to-buffer buffer))
+    (agent-shell)))
+
+(use-package! agent-shell
+  :commands (agent-shell agent-shell-anthropic-start-claude-code)
+  :init
+  (set-popup-rule! " Agent @ " :quit nil :ttl nil :side 'right :width 120 :slot 1)
+  (map! :leader
+        (:prefix ("o" . "open")
+         :desc "Agent shell" "a" #'agent-shell))
+  (map! :g "s-a" #'+agent-shell/toggle)
+  :config
+  (setq agent-shell-anthropic-authentication
+        (agent-shell-anthropic-make-authentication :login t)))
+
+;; eca
+(defun +eca/toggle ()
+  "Toggle ECA window, creating session if needed."
+  (interactive)
+  (if-let ((buffer (get-buffer "*eca-chat*")))
+      (if-let ((window (get-buffer-window buffer)))
+          (delete-window window)
+        (pop-to-buffer buffer))
+    (eca)))
+
+(use-package! eca
+  :commands (eca)
+  :init
+  (setq eca-chat-use-side-window t
+        eca-chat-window-side 'right
+        eca-chat-focus-on-open t)
+  (map! :leader
+        (:prefix ("o" . "open")
+         :desc "ECA" "e" #'eca))
+  (map! :g "s-e" #'+eca/toggle))
 
 ;;; Eat Rendering Optimization (anti-flicker)
 
@@ -1446,31 +1514,15 @@ ORIG-FUN is the original function, ARGS are its arguments."
 ;;     (when (fboundp 'eat--process-output-queue)
 ;;       (advice-add 'eat--process-output-queue :around #'+claude-eat-smart-renderer))))
 
-;; org-modern
-(use-package! org-modern
-  :custom
-  (org-modern-star nil)
-  (org-modern-hide-stars nil)		; adds extra indentation
-  (org-modern-table nil)
-  (org-modern-list
-   '(;; (?- . "-")
-     (?* . "•")
-     (?+ . "‣")))
-  (org-modern-block-name '("" . "")) ; or other chars; so top bracket is drawn promptly
-  :hook
-  (org-mode . org-modern-mode)
-  (org-agenda-finalize . org-modern-agenda))
-
-(use-package! org-modern-indent
-  :config ; add late to hook
-  (add-hook 'org-mode-hook #'org-modern-indent-mode 90))
+;; org-modern (configure Doom's +pretty org-modern)
+(after! org-modern
+  (setq org-modern-table nil))
 
 ;; (use-package! org-pandoc-import
 ;;   :after org
 ;;   :config
 ;;   (org-pandoc-import-transient-mode 1))
 
-;; jupyteauth-source-pass-get 'secret "openai-key"r
 (use-package! jupyter
   :config
   (setq jupyter-repl-echo-eval-p t)
@@ -1481,7 +1533,7 @@ ORIG-FUN is the original function, ARGS are its arguments."
 
   (map! :map jupyter-repl-mode-map
         :g "s-'" #'jump-to-previous-window
-        :niv "C-r" #'+ivy/jupyter-search-repl
+        :niv "C-r" #'+jupyter/search-repl-history
         :n "C-p" #'jupyter-repl-history-previous
         :n "C-n" #'jupyter-repl-history-next
         :i "M-p" #'jupyter-repl-history-previous-matching
@@ -1498,16 +1550,21 @@ ORIG-FUN is the original function, ARGS are its arguments."
 
 (use-package! ob-jupyter
   :config
-  (map! :leader
-        (:prefix-map ("j" . "jupyter")
-         :desc "Associate buffer" "a" #'jupyter-repl-associate-buffer
-         :desc "Connect to server kernel" "c" #'jupyter-connect-server-repl
-         :desc "Switch to repl" "j" #'+complete/jupyter-repl
-         :desc "Run repl" "r" #'jupyter-run-repl
-         :desc "Open kernel list" "k" #'jupyter-server-list-kernels))
   (setq org-babel-default-header-args:jupyter-python '((:session . "py")))
   (org-babel-jupyter-aliases-from-kernelspecs)
   (org-babel-jupyter-override-src-block "python"))
+
+(map! :leader
+      (:prefix-map ("j" . "jupyter")
+       :desc "Run repl" "r" #'jupyter-run-repl
+       :desc "Associate buffer" "a" #'jupyter-repl-associate-buffer
+       :desc "Connect to server kernel" "c" #'jupyter-connect-server-repl
+       :desc "Open kernel list" "k" #'jupyter-server-list-kernels))
+
+(after! jupyter
+  (map! :leader
+        (:prefix "j"
+         :desc "Switch to repl" "j" #'+complete/jupyter-repl)))
 
 
 (defun +jupyter-server-kernel-list-new-repl ()
@@ -1531,6 +1588,14 @@ ORIG-FUN is the original function, ARGS are its arguments."
          (selected-buffer (completing-read "switch to repl: " buffer-names)))
     (when selected-buffer
       (pop-to-buffer selected-buffer))))
+
+(defun +jupyter/search-repl-history ()
+  "Search jupyter REPL history and insert selected item."
+  (interactive)
+  (when (bound-and-true-p jupyter-repl-history)
+    (let ((item (completing-read "Search repl: "
+                                 (seq-filter #'stringp (ring-elements jupyter-repl-history)))))
+      (when item (insert item)))))
 
 ;; (map! (:after jupyter
 ;;               (:leader
@@ -1946,7 +2011,7 @@ ORIG-FUN is the original function, ARGS are its arguments."
   (setq org-babel-inline-result-wrap "%s")
   (setq org-latex-prefer-user-labels t)
   (set-popup-rule! "^\\*Org Src" :size 0.9 :quit nil :select t :autosave t :modeline t :ttl nil)
-  (setq org-startup-indented t)
+  (setq org-startup-indented nil)
   (setq org-babel-results-keyword "results")
   (defun org-babel-execute:passthrough (body params)
     body)

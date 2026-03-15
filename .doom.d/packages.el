@@ -43,7 +43,7 @@
 (package! mise :recipe (:host github :repo "liuyinz/mise.el"))
 
 (package! copilot
-  :recipe (:host github :repo "zerolfx/copilot.el" :files ("*.el" "dist")))
+  :recipe (:host github :repo "zerolfx/copilot.el" :files ("*.el")))
 
 (unpin! lsp-mode)
 
@@ -111,6 +111,14 @@
 (package! tidal)
 
 (package! rego-mode :recipe (:host github :repo "psibi/rego-mode"))
+
+(package! shell-maker)
+(package! acp)
+(package! agent-shell)
+
+(package! eca :recipe (:host github :repo "editor-code-assistant/eca-emacs" :files ("*.el")))
+
+(package! annotate :recipe (:host github :repo "bastibe/annotate.el"))
 
 ;;; Examples:
 ;; (package! another-package :recipe (:fetcher github :repo "username/repo"))
