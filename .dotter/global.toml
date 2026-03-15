@@ -36,9 +36,7 @@
 
 [tropos.files]
 ".cache/tropos/agents" = { target = "~/.claude/agents", type = "symbolic" }
-".cache/tropos/commands" = { target = "~/.claude/commands", type = "symbolic" }
 ".cache/tropos/skills" = { target = "~/.claude/skills", type = "symbolic" }
 ".cache/tropos-pi/agents" = { target = "~/.pi/agent/agents", type = "symbolic" }
 ".cache/tropos-pi/skills" = { target = "~/.pi/agent/skills", type = "symbolic" }
 ".shared/AGENTS.md" = { target = "~/.pi/agent/AGENTS.md", type = "symbolic" }
-".tropos/config.toml" = "~/.config/tropos/config.toml"
