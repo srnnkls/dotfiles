@@ -1,0 +1,116 @@
+# Amethyst configuration
+# Deployed to: ~/.config/amethyst/amethyst.yml
+# Source of truth: ~/dotfiles/.config/amethyst/amethyst.yml
+#
+# Note: if settings aren't picked up, run:
+#   defaults delete com.amethyst.Amethyst && relaunch Amethyst
+
+# Layouts
+layouts:
+  - widescreen-tall
+  - two-pane
+  - fullscreen
+
+# Modifier keys
+mod1:
+  - command
+  - control
+
+mod2:
+  - command
+  - control
+  - shift
+
+# Keyboard shortcuts (decoded from plist carbonKeyCodes)
+cycle-layout:
+  mod: mod1
+  key: '\' # key 42
+
+shrink-main:
+  mod: mod1
+  key: h   # key 4
+
+expand-main:
+  mod: mod1
+  key: l   # key 37
+
+increase-main:
+  mod: mod1
+  key: '=' # key 24
+
+decrease-main:
+  mod: mod1
+  key: '-' # key 27
+
+focus-ccw:
+  mod: mod1
+  key: j   # key 38
+
+focus-cw:
+  mod: mod1
+  key: k   # key 40
+
+swap-main:
+  mod: mod1
+  key: enter # key 36
+
+throw-screen-1:
+  mod: mod1
+  key: '[' # key 33
+
+throw-screen-2:
+  mod: mod1
+  key: ']' # key 30
+
+throw-space-left:
+  mod: mod2
+  key: p   # key 35
+
+throw-space-right:
+  mod: mod2
+  key: n   # key 45
+
+toggle-float:
+  mod: mod1
+  key: y   # key 16
+
+reevaluate-windows:
+  mod: mod1
+  key: delete # key 51
+
+# Window behaviour
+window-margins: true
+window-margin-size: 10
+float-small-windows: true
+new-windows-to-main: false
+follow-space-thrown-windows: true
+restore-layouts-on-launch: true
+window-resize-step: 5
+window-max-count: 0
+window-minimum-height: 0
+window-minimum-width: 0
+
+# Screen padding
+screen-padding-left: 0
+screen-padding-right: 0
+screen-padding-top: 0
+screen-padding-bottom: 0
+
+# Focus / mouse
+focus-follows-mouse: false
+mouse-follows-focus: false
+
+# HUD
+enables-layout-hud: true
+enables-layout-hud-on-space-change: true
+debug-layout-info: false
+
+# Misc
+ignore-menu-bar: false
+use-canary-build: false
+
+# Floating windows (blacklist mode — only listed apps float)
+floating-is-blacklist: true
+floating:
+  - com.googlecode.iterm2
+  - com.apple.systempreferences
