@@ -42,17 +42,21 @@ Start with gestalt for structural understanding (call graphs, clusters, hotspots
 
 # Workflow
 
-## The Cycle: Spec → Delegate → Review → Repeat
+## The Cycle: Scope → Delegate → Review → Repeat
 
-1. **Spec** (`spec-validate` → `spec-create`) - Validate requirements, create tracking documents
+1. **Scope** (`/scope`) - Research, validate requirements, create tracking documents
 2. **Delegate** (`task-dispatch` skill) - Fresh subagent per task with quality gates
-3. **Review** (`code-review` skill) - Review completed work before continuing
-4. **Repeat** - Update spec (`spec-update`), continue cycle, archive when done (`spec-archive`)
+3. **Review** (`/review` skill) - Review completed work before continuing
+4. **Repeat** - Update scope (`/scope update`), continue cycle, mark done (`/scope done`)
 
-## Spec Pipeline
+## Scope Pipeline
 
 ```
-/spec.create [name]           # validate → create
+/scope [name]                 # auto-detect: create, resume, or operate
+/scope review [name]          # multi-agent review
+/scope update [name]          # sync task status from git
+/scope done [name]            # mark complete
+/scope list                   # show active scopes
 ```
 
 **Issue type selection (first question):**
@@ -63,8 +67,7 @@ Start with gestalt for structural understanding (call graphs, clusters, hotspots
 
 **Validation loop:** Prioritized clarifications using multiSelect, tracked by taxonomy (Scope, Behavior, Data Model, Constraints, Edge Cases, Integration, Terminology).
 
-**Output:** 4 documents with `issue_type` in spec.md frontmatter:
-- spec.md, context.md, tasks.md, validation-checklist.md
+**Output:** scope.md, tasks.yaml, dependencies.yaml, validation.yaml (+ optional design.md)
 
 ## MANDATORY: Task Execution
 
@@ -86,7 +89,7 @@ Each task gets a fresh subagent to prevent context pollution. Every subagent mus
 **When to use what:**
 - Single implementation task → Use `code-test` skill directly
 - Multiple independent tasks → Use `task-dispatch` to parallelize
-- Large feature → Use spec pipeline, then `task-dispatch`
+- Large feature → Use `/scope`, then `task-dispatch`
 
 ## Test-Driven Development
 

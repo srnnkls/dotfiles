@@ -9,7 +9,7 @@ package cupcake.policies.claude.explore_repo_map_hint
 
 import rego.v1
 
-hint_msg := "HINT: Use `gestalt-repo-map` to get a high-level overview of the codebase structure."
+hint_msg := "HINT: Use `gestalt map` to get a high-level overview of the codebase structure."
 
 # Rule 1: Broad/exploratory patterns (short, no path separators)
 add_context contains hint_msg if {
