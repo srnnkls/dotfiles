@@ -29,6 +29,7 @@
 ".claude/mise.toml" = { target = "~/.claude/mise.toml", type = "symbolic" }
 ".claude/CLAUDE.md" = { target = "~/.claude/CLAUDE.md", type = "template" }
 ".claude/settings.json" = "~/.claude/settings.json"
+".claude/file-suggestion.sh" = { target = "~/.claude/file-suggestion.sh", type = "symbolic" }
 
 [cupcake.files]
 ".cupcake" = { target = "~/.cupcake", type = "template" }

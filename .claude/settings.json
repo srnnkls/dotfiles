@@ -1,4 +1,8 @@
 {
+  "fileSuggestion": {
+    "type": "command",
+    "command": "~/.claude/file-suggestion.sh"
+  },
   "env": {
     "RIPGREP_CONFIG_PATH": "~/.config/ripgrep/config"
   },
