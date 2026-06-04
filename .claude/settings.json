@@ -1,6 +1,6 @@
 {
   "env": {
-    "RIPGREP_CONFIG_PATH": "~/.claude/ripgreprc"
+    "RIPGREP_CONFIG_PATH": "~/.config/ripgrep/config"
   },
   "attribution": {
     "commit": "",

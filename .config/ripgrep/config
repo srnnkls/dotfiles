@@ -1,0 +1,5 @@
+# Global ripgrep config; rg reads only the file named by RIPGREP_CONFIG_PATH.
+# --follow makes rg traverse symlinks (dotfiles are symlinked into ~/.config).
+# See: https://github.com/anthropics/claude-code/issues/5256
+--follow
+--no-messages
