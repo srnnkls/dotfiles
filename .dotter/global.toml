@@ -1,6 +1,9 @@
 [amethyst.files]
 ".config/amethyst/amethyst.yml" = "~/.config/amethyst/amethyst.yml"
 
+[anax.files]
+".config/anax/config.toml" = { target = "~/.config/anax/config.toml", type = "symbolic" }
+
 [fnox.files]
 ".config/fnox/config.toml" = { target = "~/.config/fnox/config.toml", type = "symbolic" }
 
