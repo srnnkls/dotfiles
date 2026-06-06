@@ -1,74 +1,116 @@
 {
-  "fileSuggestion": {
-    "type": "command",
-    "command": "~/.claude/file-suggestion.sh"
-  },
-  "env": {
-    "RIPGREP_CONFIG_PATH": "~/.config/ripgrep/config"
-  },
-  "attribution": {
-    "commit": "",
-    "pr": ""
-  },
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
-          }
-        ]
-      }
-    ]
-  },
-  "statusLine": {
-    "type": "command",
-    "command": "mise x -C $HOME/.claude -- dignity status"
-  },
-  "alwaysThinkingEnabled": true,
-  "attribution": {
-    "commit": "",
-    "pr": ""
-  }
+	"respectGitignore": false,
+	"fileSuggestion": {
+		"type": "command",
+		"command": "~/.claude/file-suggestion.sh"
+	},
+	"env": {
+		"DISABLE_TELEMETRY": "1",
+		"GESTALT_MAP_PATHS": "true"
+	},
+	"attribution": {
+		"commit": "",
+		"pr": ""
+	},
+	"permissions": {
+		"defaultMode": "auto"
+	},
+	"hooks": {
+		"UserPromptSubmit": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
+					}
+				]
+			},
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "fas eval --harness claude"
+					}
+				]
+			}
+		],
+		"PreToolUse": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
+					}
+				]
+			},
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "fas eval --harness claude"
+					}
+				]
+			}
+		],
+		"PostToolUse": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
+					}
+				]
+			},
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "fas eval --harness claude"
+					}
+				]
+			}
+		],
+		"Stop": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
+					}
+				]
+			}
+		],
+		"SubagentStart": [
+			{
+				"matcher": "Explore|Plan|general-purpose",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "fas eval --harness claude"
+					}
+				]
+			}
+		],
+		"SubagentStop": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "mise x -C $HOME/.claude -- cupcake eval --harness claude --policy-dir $HOME/.cupcake"
+					}
+				]
+			}
+		]
+	},
+	"statusLine": {
+		"type": "command",
+		"command": "mise x -C $HOME/.claude -- dignity status"
+	},
+	"alwaysThinkingEnabled": true,
+	"effortLevel": "xhigh",
+	"autoMemoryEnabled": false,
+	"theme": "auto",
+	"editorMode": "vim",
+	"autoCompactEnabled": false,
+	"skipAutoPermissionPrompt": true
 }
