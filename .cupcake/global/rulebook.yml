@@ -15,9 +15,9 @@ builtins:
     additional_paths: []  # Add custom protected system paths
     # message: "Custom message for system protection blocks"
 
-  # Block reading of credentials and sensitive data
+  # Off: substring keyword matching false-positives on legit files; fas handles this now.
   sensitive_data_protection:
-    enabled: true
+    enabled: false
     additional_patterns: []  # Add custom sensitive file patterns
 
   # Block direct execution of cupcake binary
