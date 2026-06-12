@@ -6,6 +6,10 @@
 # A numeric first positional (optionally #-prefixed) is a GitHub issue; a path
 # (existing directory, or anything containing /) is a local scope: gh is
 # skipped, the branch is feat/<scope-name>, and the prompt is `implement @<path>`.
+# A new scope branch is created from the freshly fetched origin trunk
+# (origin/HEAD, falling back to origin/main|master), or from -b/--base <ref>;
+# only without any remote trunk does it fork from HEAD. Like issue mode, -b on
+# an existing scope branch is refused.
 # A scope under a draft/ directory is moved to its sibling active/ directory
 # (after the worktree/checkout switch, so the move lands in the working tree).
 # A scope absent from the worktree (uncommitted) stays in the launching
@@ -25,7 +29,7 @@
 
 setopt localoptions extendedglob
 
-local harness=claude target="" extra="" checkout=0 force_create=0 force_name=0 dry=0
+local harness=claude target="" extra="" checkout=0 force_create=0 force_name=0 dry=0 base_arg=""
 local -a gh_args repo_args harness_args
 while (( $# )); do
   case $1 in
@@ -44,7 +48,7 @@ while (( $# )); do
       gh_args+=("$1" "$2"); force_create=1; force_name=1; shift 2 ;;
     -b|--base)
       [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
-      gh_args+=("$1" "$2"); force_create=1; shift 2 ;;
+      gh_args+=("$1" "$2"); base_arg=$2; force_create=1; shift 2 ;;
     -R|--repo)
       [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
       gh_args+=("$1" "$2"); repo_args=(-R "$2"); shift 2 ;;
@@ -104,12 +108,35 @@ fi
 if [[ -n $scope ]]; then
   local branch=feat/${scope:t} scope_origin=${scope:a}
   if (( ! dry )); then
+    local base=$base_arg
+    if command git show-ref --verify --quiet "refs/heads/$branch"; then
+      if [[ -n $base ]]; then
+        print -u2 "$0: $branch already exists; --base applies only to new branches."
+        return 1
+      fi
+    else
+      if [[ -z $base ]]; then
+        base=$(command git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)
+        if [[ -z $base ]]; then
+          local t
+          for t in main master; do
+            command git show-ref --verify --quiet "refs/remotes/origin/$t" \
+              && { base=origin/$t; break; }
+          done
+        fi
+      fi
+      if [[ $base == origin/* ]]; then
+        command git fetch origin "${base#origin/}" >/dev/null 2>&1 \
+          || print -u2 "$0: fetch failed; branching from local $base"
+      fi
+      [[ -n $base ]] && print -u2 "$0: branching $branch from $base"
+    fi
     if (( checkout )); then
       command git checkout "$branch" 2>/dev/null \
-        || command git checkout -b "$branch" || return $?
+        || command git checkout --no-track -b "$branch" ${base:+"$base"} || return $?
     else
       command git show-ref --verify --quiet "refs/heads/$branch" \
-        || command git branch "$branch" || return $?
+        || command git branch --no-track "$branch" ${base:+"$base"} || return $?
       w "$branch" || return $?
     fi
   fi
