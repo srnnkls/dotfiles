@@ -1,0 +1,238 @@
+#!/usr/bin/env zsh
+# workon - issue/scope-driven harness launcher: link a branch, create a worktree, launch a harness.
+#   workon [--harness <name>] [--dry] [<gh issue develop opts>] <issue#|scope-path> [<extra prompt>]
+# Harnesses: claude (default), pi, codex. Codex uses $skill prefix; others use /skill.
+# --dry prints the assembled prompt and exits without launching the harness.
+# A numeric first positional (optionally #-prefixed) is a GitHub issue; a path
+# (existing directory, or anything containing /) is a local scope: gh is
+# skipped, the branch is feat/<scope-name>, and the prompt is `implement @<path>`.
+# A scope under a draft/ directory is moved to its sibling active/ directory
+# (after the worktree/checkout switch, so the move lands in the working tree).
+# A scope absent from the worktree (uncommitted) stays in the launching
+# checkout — promoted there if draft — and is @-referenced relative to cwd.
+# Forwards -b/--base, -n/--name, -c/--checkout, -R/--repo, --branch-repo to gh.
+# -m/--model <name> is forwarded to the harness as --model <name>.
+# Other flags are passed through to the harness (value-taking ones need
+# --flag=value form).
+# With -c/--checkout, the branch is checked out in the current repo and no
+# worktree is created; otherwise a worktree is set up via `w`.
+# An optional second positional is appended to the implement prompt.
+# If the issue already has linked branches, reuses them instead of creating
+# a new one (single → auto, multiple → fzf). -n/--name or -b/--base force
+# creation regardless. Because gh applies --base only to a newly created
+# branch, -b on an issue that already has a linked branch is refused (gh would
+# reuse the old branch and ignore the base); pass -n <name> for a fresh one.
+
+setopt localoptions extendedglob
+
+local harness=claude target="" extra="" checkout=0 force_create=0 force_name=0 dry=0
+local -a gh_args repo_args harness_args
+while (( $# )); do
+  case $1 in
+    --harness)
+      [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
+      harness=$2; shift 2 ;;
+    --harness=*) harness=${1#--harness=}; shift ;;
+    -m|--model)
+      [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
+      harness_args+=(--model "$2"); shift 2 ;;
+    -m=*|--model=*) harness_args+=(--model "${1#*=}"); shift ;;
+    --dry|--dry-run) dry=1; shift ;;
+    -c|--checkout) checkout=1; gh_args+=("$1"); shift ;;
+    -n|--name)
+      [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
+      gh_args+=("$1" "$2"); force_create=1; force_name=1; shift 2 ;;
+    -b|--base)
+      [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
+      gh_args+=("$1" "$2"); force_create=1; shift 2 ;;
+    -R|--repo)
+      [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
+      gh_args+=("$1" "$2"); repo_args=(-R "$2"); shift 2 ;;
+    --branch-repo)
+      [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
+      gh_args+=("$1" "$2"); shift 2 ;;
+    --) shift; (( $# )) && { target=$1; shift; }; break ;;
+    -*) harness_args+=("$1"); shift ;;
+    *)  [[ -n $target ]] && break
+        target=$1; shift ;;
+  esac
+done
+
+(( $# )) && { extra=$1; shift; }
+
+if [[ -z $target ]]; then
+  print -u2 "usage: $0 [--harness claude|pi|codex] [--dry] [gh options] <issue#|scope-path> [<extra prompt>]"
+  return 1
+fi
+
+local issue="" scope=""
+if [[ $target == (\#|)<-> ]]; then
+  issue=${target#\#}
+elif [[ -d $target || $target == */* ]]; then
+  scope=${target%%/##}
+  if [[ ! -d $scope ]]; then
+    if [[ ${scope:h:t} == draft && -d ${scope:h:h}/active/${scope:t} ]]; then
+      scope=${scope:h:h}/active/${scope:t}
+      print -u2 "$0: already active: $scope"
+    else
+      print -u2 "$0: no such directory: $scope"
+      return 1
+    fi
+  fi
+else
+  print -u2 "$0: '$target' is neither an issue number nor a path"
+  return 1
+fi
+
+if [[ -n $issue ]] && ! command -v gh >/dev/null 2>&1; then
+  print -u2 "$0: gh not found"
+  return 1
+fi
+
+local skill_prefix cmd=$harness
+case $harness in
+  claude|pi) skill_prefix='/' ;;
+  codex)     skill_prefix='$' ;;
+  *) print -u2 "$0: unknown harness '$harness' (want: claude, pi, codex)"; return 1 ;;
+esac
+
+if (( ! dry )) && ! command -v "$cmd" >/dev/null 2>&1; then
+  print -u2 "$0: $cmd not found"
+  return 1
+fi
+
+if [[ -n $scope ]]; then
+  local branch=feat/${scope:t} scope_origin=${scope:a}
+  if (( ! dry )); then
+    if (( checkout )); then
+      command git checkout "$branch" 2>/dev/null \
+        || command git checkout -b "$branch" || return $?
+    else
+      command git show-ref --verify --quiet "refs/heads/$branch" \
+        || command git branch "$branch" || return $?
+      w "$branch" || return $?
+    fi
+  fi
+
+  local dest=$scope origin_dest=$scope_origin
+  if [[ ${scope:h:t} == draft ]]; then
+    dest=${scope:h:h}/active/${scope:t}
+    origin_dest=${scope_origin:h:h}/active/${scope_origin:t}
+  fi
+
+  if (( dry )); then
+    [[ $dest != $scope ]] && print -u2 "$0: would move $scope → $dest"
+    scope=$dest
+  elif [[ -d $scope && $dest != $scope ]]; then
+    command mkdir -p "${dest:h}" && command mv "$scope" "$dest" || return $?
+    print -u2 "$0: moved $scope → $dest"
+    scope=$dest
+  elif [[ -d $dest ]]; then
+    [[ $dest != $scope ]] && print -u2 "$0: already active: $dest"
+    scope=$dest
+  elif [[ -d $scope_origin && $origin_dest != $scope_origin ]]; then
+    command mkdir -p "${origin_dest:h}" && command mv "$scope_origin" "$origin_dest" || return $?
+    print -u2 "$0: moved $scope_origin → $origin_dest"
+    scope=$origin_dest
+  elif [[ -d $origin_dest ]]; then
+    print -u2 "$0: referencing scope outside worktree: $origin_dest"
+    scope=$origin_dest
+  else
+    print -u2 "$0: scope not found here or at $scope_origin"
+    return 1
+  fi
+
+  if [[ $scope == /* ]]; then
+    local -a from=(${(s:/:)PWD}) to=(${(s:/:)scope}) parts
+    local i=1 j
+    while (( i <= $#from && i <= $#to )) && [[ $from[i] == $to[i] ]]; do (( i++ )); done
+    for (( j = i; j <= $#from; j++ )); do parts+=(..); done
+    parts+=($to[i,-1])
+    scope=${(j:/:)parts}
+    [[ -z $scope ]] && scope=.
+  fi
+fi
+
+if [[ -n $issue ]] && (( ! dry )); then
+  local branch="" created=0
+  local -a existing
+  existing=(${(f)"$(gh issue develop "${repo_args[@]}" --list "$issue" 2>/dev/null \
+    | awk -F'\t' 'NF {print $1}')"})
+  # --base only applies to a freshly created branch; gh reuses any existing
+  # linked branch and silently ignores the base. Refuse rather than mislead.
+  if (( force_create && ! force_name )) && (( $#existing )); then
+    print -u2 "$0: #$issue already has linked branch ${existing[1]}; --base applies only to new branches."
+    print -u2 "$0: pass -n <name> for a fresh branch off the base, or rebase ${existing[1]} manually."
+    return 1
+  fi
+  if (( ! force_create )); then
+    case ${#existing} in
+      0) ;;
+      1) branch=$existing[1]
+         print -u2 "$0: reusing linked branch $branch" ;;
+      *) branch=$(printf '%s\n' $existing | fzf --prompt='linked branch> ') \
+           || { print -u2 "$0: cancelled"; return 1; }
+         [[ -z $branch ]] && { print -u2 "$0: no branch selected"; return 1; }
+         ;;
+    esac
+  fi
+
+  if [[ -z $branch ]]; then
+    gh_args+=("$issue")
+    local url
+    url=$(gh issue develop "${gh_args[@]}") || return $?
+    branch=${url##*/tree/}
+    if [[ -z $branch || $branch == "$url" ]]; then
+      print -u2 "$0: could not parse branch from gh output: $url"
+      return 1
+    fi
+    print -u2 "$0: branch $branch"
+    created=1
+  fi
+
+  if (( checkout )); then
+    if (( ! created )); then
+      command git fetch origin "$branch" >/dev/null 2>&1
+      command git checkout "$branch" 2>/dev/null \
+        || command git checkout -b "$branch" "origin/$branch" \
+        || return $?
+    fi
+  else
+    (( created )) || command git fetch origin "$branch" >/dev/null 2>&1
+    w "origin/$branch" || return $?
+  fi
+fi
+
+local prompt
+if [[ -n $scope ]]; then
+  prompt="${skill_prefix}implement @$scope"
+else
+  prompt="${skill_prefix}implement #$issue"
+
+  local issue_info gh_rc
+  issue_info=$(gh issue view "${repo_args[@]}" "$issue" \
+    --json number,title,url,state,labels,body \
+    --template \
+'## #{{.number}}: {{.title}}
+{{.url}}
+State: {{.state}}{{if .labels}}
+Labels: {{range $i, $l := .labels}}{{if $i}}, {{end}}{{$l.name}}{{end}}{{end}}
+
+{{.body}}')
+  gh_rc=$?
+  if (( gh_rc != 0 )); then
+    print -u2 "$0: gh issue view failed (rc=$gh_rc); prompt will lack issue body"
+  elif [[ -n $issue_info ]]; then
+    prompt+=$'\n\n'"$issue_info"
+  fi
+fi
+
+[[ -n $extra ]] && prompt+=$'\n\n---\n\n'"$extra"
+
+if (( dry )); then
+  (( $#harness_args )) && print -u2 "$0: harness args: $harness_args"
+  printf '%s\n' "$prompt"
+  return 0
+fi
+
+"$cmd" "${harness_args[@]}" "$prompt"
