@@ -1,0 +1,84 @@
+#!/usr/bin/env zsh
+# w / W - worktree navigator and creator.
+#   w              # fzf over worktrees; if none match, fall through to branches
+#   w <pattern>    # same, with pre-filtered query
+#   W [<pattern>]  # skip worktree picker; go straight to branch picker
+# New worktrees go under <toplevel>/.worktrees/<branch-with-/-as-->.
+# A new worktree with a mise config is trusted and `mise install`ed.
+
+if ! command git rev-parse --show-toplevel >/dev/null 2>&1; then
+  print -u2 "$0: not in a git repository"
+  return 1
+fi
+
+local toplevel
+toplevel=$(command git worktree list | head -n1 | sed 's/ .*//')
+
+local target rc
+if [[ $0 != W ]]; then
+  local -a worktrees
+  worktrees=(${(f)"$(command git worktree list | sed 's/ .*//')"})
+
+  if (( ${#worktrees} )); then
+    target=$(printf '%s\n' $worktrees \
+      | fzf --select-1 --exit-0 --query="$*" --prompt='worktree> ')
+    rc=$?
+    case $rc in
+      0) print -u2 "$0: → $target"; cd -- "$target"; return ;;
+      1) print -u2 "$0: no worktree matched${*:+ \'$*\'} — searching branches…" ;;
+      130) print -u2 "$0: cancelled"; return $rc ;;
+      *) print -u2 "$0: fzf exited $rc"; return $rc ;;
+    esac
+  fi
+fi
+
+local branch
+branch=$(command git for-each-ref --format='%(refname:short)' refs/heads refs/remotes \
+  | command grep -v '/HEAD$' \
+  | fzf --select-1 --exit-0 --query="$*" --prompt='checkout> ')
+rc=$?
+case $rc in
+  0) ;;
+  1)   print -u2 "$0: no branch matched${*:+ '$*'}"; return 1 ;;
+  130) print -u2 "$0: cancelled"; return $rc ;;
+  *)   print -u2 "$0: fzf (branches) exited $rc"; return $rc ;;
+esac
+[[ -z $branch ]] && { print -u2 "$0: no branch selected"; return 1; }
+
+local local_branch is_remote=0
+if command git show-ref --verify --quiet "refs/heads/$branch"; then
+  local_branch=$branch
+elif command git show-ref --verify --quiet "refs/remotes/$branch"; then
+  local_branch=${branch#*/}
+  is_remote=1
+else
+  print -u2 "$0: cannot resolve branch: $branch"
+  return 1
+fi
+
+local wt_path="$toplevel/.worktrees/${local_branch//\//-}"
+
+if [[ -d $wt_path ]]; then
+  cd -- "$wt_path"
+  return
+fi
+
+if command git show-ref --verify --quiet "refs/heads/$local_branch"; then
+  git worktree add "$wt_path" "$local_branch" || return
+else
+  git worktree add -b "$local_branch" "$wt_path" "$branch" || return
+fi
+
+cd -- "$wt_path"
+
+# A fresh worktree path is untrusted by mise, so trust before installing tools.
+if command -v mise >/dev/null 2>&1; then
+  local cfg
+  for cfg in mise.toml .mise.toml .config/mise/config.toml mise/config.toml; do
+    [[ -f $cfg ]] || continue
+    print -u2 "$0: mise config found — trusting and installing tools…"
+    mise trust --quiet 2>/dev/null
+    mise install
+    break
+  done
+fi
