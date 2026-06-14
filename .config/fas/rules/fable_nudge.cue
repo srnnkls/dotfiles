@@ -45,3 +45,16 @@ fable_delegate_async: {
 		text:    "Sub-agent running — keep working on independent threads instead of blocking on its result. Intervene only if it goes off track or is missing context."
 	}
 }
+
+// Fable fans research out in parallel and pulls from the web far more than Opus
+// (anax store: WebFetch 1.6% of Fable tool calls vs ~0.1% for Opus 4.8). Nudge
+// the same shape at the moment a web call is made.
+fable_parallel_research: {
+	when: hook.#PreToolUse & {tool_name: "WebSearch" | "WebFetch"}
+	then: inject: {
+		rule_id:  "fable-parallel-research"
+		channel:  "agent"
+		priority: 40
+		text:     "If you have several queries or URLs, issue them as parallel WebSearch/WebFetch calls in THIS message rather than one at a time."
+	}
+}
