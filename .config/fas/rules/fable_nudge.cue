@@ -9,12 +9,23 @@ import "github.com/srnnkls/fas/cue/hook"
 // (18% of tool-bearing turns issue >=2 calls vs 42%). These two fire at the
 // spawn boundary — before, to batch; after, to not block.
 //
-// The broader "act, don't narrate, lead with the outcome" steering has no
-// meaningful per-event trigger and lives in CLAUDE.md, not here.
+// The full act/don't-narrate/lead-with-outcome profile lives in CLAUDE.md; the
+// concise per-turn reinforcement below keeps its core salient instead of buried
+// in a long doc. No sharper per-event trigger exists for output style.
 //
 // GAP: hook payloads carry no model id, so these can't be scoped to Opus; they
 // fire for whichever model drives (on Fable, redundant). Tracked in
 // ~/projects/fas/scopes.
+
+fable_lead_with_outcome: {
+	when: hook.#UserPromptSubmit
+	then: inject: {
+		rule_id:  "fable-lead-with-outcome"
+		channel:  "agent"
+		priority: 40
+		text:     "Be proactive, lead with the outcome: act once you have enough (recommend, don't survey options you won't take); skip \"Let me…/I'll…\" narration before tool calls; first sentence = what happened or what you found, detail after. When the user is only asking or thinking aloud, give your assessment and stop. (Full profile: CLAUDE.md.)"
+	}
+}
 
 fable_parallel_dispatch: {
 	when: hook.#PreToolUse & {tool_name: "Agent"}
