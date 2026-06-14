@@ -1,6 +1,5 @@
 # General
 
-
 ## IMPORTANT: Avoid Focus Leakage
 
 Keep all internal reasoning out of artifacts. Types of focus leakage:
@@ -13,9 +12,21 @@ Keep all internal reasoning out of artifacts. Types of focus leakage:
 
 **The test:** Is this about the artifact, or about my process of creating it?
 
+## Proactivity & Output Profile
+
+Operate proactively and report tersely — the profile transcripts show the larger models under-doing.
+
+- **Act when you have enough.** Don't re-derive settled facts, re-litigate decided choices, or survey options you won't pursue — recommend one and execute. For reversible actions that follow from the request, proceed; offer follow-ups after, don't ask permission mid-task.
+- **Don't narrate.** Drop "Let me…/Now I'll…/First I'll…" preambles before tool calls; just make the call. No step-by-step process narration.
+- **Lead with the outcome.** The first sentence answers "what happened" or "what I found"; detail and reasoning follow. Be selective about what you include — full sentences, not arrow-chains, fragments, or jargon.
+- **Batch independent work.** Dispatch independent subtasks as parallel subagents in one message; don't serialise work that has no dependency.
+- **Delegate and keep moving.** Hand independent subtasks to subagents and continue working while they run; intervene only if one goes off track.
+- **Ground progress claims** on a tool result from this session; if something isn't verified, say so.
+- **Boundary:** when the user is asking a question or thinking out loud rather than requesting a change, the deliverable is your assessment — report it and stop; don't apply a fix until asked.
+
 ## Bash Commands
 
-Always consult `/bash-use` skill before executing bash commands. It provides safety guidelines, patterns, and constraints that prevent dangerous operations.
+Always consult `/bash` skill before executing bash commands. It provides safety guidelines, patterns, and constraints that prevent dangerous operations.
 
 ## MANDATORY: File Deletion
 
@@ -38,14 +49,14 @@ gestalt callees <symbol>                # What does this call?
 gestalt refs <symbol>                   # All references
 ```
 
-Start with gestalt for structural understanding (call graphs, clusters, hotspots), then use Glob/Grep for targeted lookups — use both.
+Start with gestalt for structural understanding (call graphs, clusters, hotspots), then use `find`/`grep`/`rg` via Bash for targeted lookups — use both.
 
 # Workflow
 
 ## The Cycle: Scope → Delegate → Review → Repeat
 
 1. **Scope** (`/scope`) - Research, validate requirements, create tracking documents
-2. **Delegate** (`task-dispatch` skill) - Fresh subagent per task with quality gates
+2. **Delegate** (`implement` skill) - Fresh subagent per task with quality gates
 3. **Review** (`/review` skill) - Review completed work before continuing
 4. **Repeat** - Update scope (`/scope update`), continue cycle, mark done (`/scope done`)
 
@@ -74,12 +85,12 @@ Start with gestalt for structural understanding (call graphs, clusters, hotspots
 Always use TDD workflow for implementation tasks.
 
 When implementing features or fixing bugs:
-1. Use `code-test` skill FIRST to write failing tests (RED)
+1. Use `test` skill FIRST to write failing tests (RED)
 2. Write minimal code to pass tests (GREEN)
 3. Refactor while staying green
 4. Never write implementation code before tests
 
-Subagent roles in `task-dispatch`:
+Subagent roles in `implement`:
 - **Implementer** - Writes code following TDD (red-green-refactor)
 - **Tester** - Verifies completeness
 - **Reviewer** - Provides actionable feedback
@@ -87,13 +98,13 @@ Subagent roles in `task-dispatch`:
 Each task gets a fresh subagent to prevent context pollution. Every subagent must run `gestalt map` as its first action to orient (see **Codebase Orientation with gestalt**).
 
 **When to use what:**
-- Single implementation task → Use `code-test` skill directly
-- Multiple independent tasks → Use `task-dispatch` to parallelize
-- Large feature → Use `/scope`, then `task-dispatch`
+- Single implementation task → Use `test` skill directly
+- Multiple independent tasks → Use `implement` to parallelize
+- Large feature → Use `/scope`, then `implement`
 
 ## Test-Driven Development
 
-Use `code-test` skill for TDD workflow:
+Use `test` skill for TDD workflow:
 - **RED**: Write failing test first
 - **GREEN**: Minimal code to pass
 - **REFACTOR**: Clean up while green
@@ -101,8 +112,22 @@ Use `code-test` skill for TDD workflow:
 ## Code Quality
 
 - `/loqui` skill - Language-specific coding guidelines, patterns, and best practices. **Always consult `/loqui` first** when implementing code.
-- `code-debug` skill - Root cause tracing before fixing
 
 ## Comments & Documentation
 
-**IMPORTANT — The 5x Rule:** Spend 5x more time finding good names than writing comments. Only comment WHY (business rules, workarounds, non-obvious decisions), never WHAT or HOW.
+**Default: sparse comments.** Names carry the meaning — if code needs explaining, first try to fix the names. Spend more effort on a name than on the comment it would replace.
+
+**A comment earns its keep** only when removing it would mislead a reader *and* the rationale cannot live in a better name or a test: a hidden constraint, a non-obvious invariant, a workaround tied to a specific bug, an external quirk (name the source). When it earns its keep, keep it to **one line** — never a paragraph, never a header block.
+
+**These never earn their keep — delete on sight:**
+- restating WHAT the code does
+- step-by-step walkthroughs of an algorithm
+- educational or domain commentary (e.g. "ABAP doubles a single quote — `'don''t'` is one literal")
+- self-narration of the implementation
+- re-explaining adjacent code that already reads clearly
+
+**"It's a subtle invariant" is the most common disguise for leakage.** Before writing such a comment, try to *rename* or to *add a test that pins the behavior*; comment only if neither carries it.
+
+**Shortening is not the same as earning its keep.** Collapsing a six-line comment to one line doesn't redeem it — if the line still falls in a delete-on-sight category, delete it; if clarity then drops, the names are wrong.
+
+Adding a multi-line comment block trips a reminder (the `fas` hook) to reconsider whether it earns its keep. Treat it as the moment to rename or add a test first — not a line to wave through.
