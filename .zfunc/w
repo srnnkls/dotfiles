@@ -3,6 +3,11 @@
 #   w              # fzf over worktrees; if none match, fall through to branches
 #   w <pattern>    # same, with pre-filtered query
 #   W [<pattern>]  # skip worktree picker; go straight to branch picker
+#   w|W -b <ref> <name>  # create <name> as a new branch off <ref>, then worktree it
+# With no branch match and a query given, offer (y/N) to create <query> as a
+# new branch off fresh trunk (origin/HEAD → main|master, fetched) and worktree it.
+# -b/--base <ref> sets the base explicitly and skips the picker; it refuses if
+# <name> already exists (base applies only to new branches).
 # New worktrees go under <toplevel>/.worktrees/<branch-with-/-as-->.
 # A new worktree with a mise config is trusted and `mise install`ed.
 
@@ -14,8 +19,20 @@ fi
 local toplevel
 toplevel=$(command git worktree list | head -n1 | sed 's/ .*//')
 
+local base_arg=""
+while (( $# )); do
+  case $1 in
+    -b|--base)
+      [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
+      base_arg=$2; shift 2 ;;
+    -b=*|--base=*) base_arg=${1#*=}; shift ;;
+    --) shift; break ;;
+    *) break ;;
+  esac
+done
+
 local target rc
-if [[ $0 != W ]]; then
+if [[ $0 != W && -z $base_arg ]]; then
   local -a worktrees
   worktrees=(${(f)"$(command git worktree list | sed 's/ .*//')"})
 
@@ -32,21 +49,55 @@ if [[ $0 != W ]]; then
   fi
 fi
 
-local branch
-branch=$(command git for-each-ref --format='%(refname:short)' refs/heads refs/remotes \
-  | command grep -v '/HEAD$' \
-  | fzf --select-1 --exit-0 --query="$*" --prompt='checkout> ')
-rc=$?
-case $rc in
-  0) ;;
-  1)   print -u2 "$0: no branch matched${*:+ '$*'}"; return 1 ;;
-  130) print -u2 "$0: cancelled"; return $rc ;;
-  *)   print -u2 "$0: fzf (branches) exited $rc"; return $rc ;;
-esac
-[[ -z $branch ]] && { print -u2 "$0: no branch selected"; return 1; }
+local branch create_base=""
+if [[ -n $base_arg ]]; then
+  [[ -n $* ]] || { print -u2 "$0: -b/--base needs a branch name to create"; return 1; }
+  if command git show-ref --verify --quiet "refs/heads/$*"; then
+    print -u2 "$0: branch '$*' already exists; --base applies only to new branches."
+    return 1
+  fi
+  branch=$* create_base=$base_arg
+else
+  branch=$(command git for-each-ref --format='%(refname:short)' refs/heads refs/remotes \
+    | command grep -v '/HEAD$' \
+    | fzf --select-1 --exit-0 --query="$*" --prompt='checkout> ')
+  rc=$?
+  case $rc in
+    0) ;;
+    1)   [[ -n $* ]] || { print -u2 "$0: no branch matched"; return 1; }
+         print -u2 "$0: no branch matched '$*'"
+         read -q "?$0: create branch '$*' off trunk? [y/N] " || { print -u2; return 1; }
+         print -u2
+         create_base=$(command git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)
+         if [[ -z $create_base ]]; then
+           local t
+           for t in main master; do
+             command git show-ref --verify --quiet "refs/remotes/origin/$t" \
+               && { create_base=origin/$t; break; }
+           done
+         fi
+         [[ -z $create_base ]] && create_base=HEAD
+         branch=$* ;;
+    130) print -u2 "$0: cancelled"; return $rc ;;
+    *)   print -u2 "$0: fzf (branches) exited $rc"; return $rc ;;
+  esac
+  [[ -z $branch ]] && { print -u2 "$0: no branch selected"; return 1; }
+fi
+
+# Fresh-fetch the base when it's a remote-tracking ref, so a new branch starts
+# from current trunk rather than a stale local copy.
+if [[ -n $create_base ]]; then
+  if [[ $create_base == origin/* ]]; then
+    command git fetch origin "${create_base#origin/}" >/dev/null 2>&1 \
+      || print -u2 "$0: fetch failed; branching from local $create_base"
+  fi
+  print -u2 "$0: branching '$branch' from $create_base"
+fi
 
 local local_branch is_remote=0
-if command git show-ref --verify --quiet "refs/heads/$branch"; then
+if [[ -n $create_base ]]; then
+  local_branch=$branch
+elif command git show-ref --verify --quiet "refs/heads/$branch"; then
   local_branch=$branch
 elif command git show-ref --verify --quiet "refs/remotes/$branch"; then
   local_branch=${branch#*/}
@@ -63,22 +114,30 @@ if [[ -d $wt_path ]]; then
   return
 fi
 
-if command git show-ref --verify --quiet "refs/heads/$local_branch"; then
+if [[ -n $create_base ]]; then
+  git worktree add -b "$local_branch" "$wt_path" "$create_base" || return
+elif command git show-ref --verify --quiet "refs/heads/$local_branch"; then
   git worktree add "$wt_path" "$local_branch" || return
 else
   git worktree add -b "$local_branch" "$wt_path" "$branch" || return
 fi
 
-cd -- "$wt_path"
-
-# A fresh worktree path is untrusted by mise, so trust before installing tools.
+local mise_cfg=""
 if command -v mise >/dev/null 2>&1; then
   local cfg
   for cfg in mise.toml .mise.toml .config/mise/config.toml mise/config.toml; do
-    [[ -f $cfg ]] || continue
-    print -u2 "$0: mise config found — trusting and installing tools…"
-    mise trust --quiet 2>/dev/null
-    mise install
-    break
+    [[ -f $wt_path/$cfg ]] && { mise_cfg=$cfg; break; }
   done
 fi
+
+# Trust before the cd so any mise `enter` hook (e.g. per-worktree dep install)
+# fires on first entry; an untrusted path silently skips it.
+if [[ -n $mise_cfg ]]; then
+  print -u2 "$0: mise config found — trusting and provisioning…"
+  mise trust --quiet -C "$wt_path" 2>/dev/null
+fi
+
+cd -- "$wt_path" || return
+
+[[ -n $mise_cfg ]] && mise install
+return 0
