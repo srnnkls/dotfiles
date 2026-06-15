@@ -72,9 +72,10 @@ fable_execute_the_plan: {
 	}
 }
 
-// A command failed with diagnostic output — Fable's signature is to find another
-// route rather than stop or hand the failure back. stderr must be non-empty so a
-// benign non-zero (e.g. grep with no match) doesn't trip it.
+// A command failed with diagnostic output — Fable's signature is to route around
+// the obstacle (invent a workaround, build a probe, switch strategy) rather than
+// stop or hand the failure back. stderr must be non-empty so a benign non-zero
+// (e.g. grep with no match) doesn't trip it.
 fable_workaround_on_failure: {
 	when: hook.#PostToolUse & {
 		tool_name: "Bash"
@@ -84,6 +85,19 @@ fable_workaround_on_failure: {
 		rule_id:  "fable-workaround-on-failure"
 		channel:  "agent"
 		priority: 40
-		text:     "That command failed — a blocked path isn't a dead end. Read the error, then try another route (adjust the command, script around the limitation, use a different tool) before reporting blocked or asking the user."
+		text:     "That command failed — a blocked path isn't a dead end. Read the actual error, then route around it: adjust the command, use a different tool, or build a small scaffold (a script, a probe, a throwaway server) to get what you need. If the whole approach failed, find the real cause and switch strategy rather than retrying the same way. Report blocked or ask the user only after you've genuinely tried another route."
+	}
+}
+
+// About to ask the user — Fable discovers what it wasn't given (reads the source,
+// scripts a probe) instead of asking. Nudge that at the ask boundary; genuine
+// decisions still belong to the user.
+fable_discover_before_ask: {
+	when: hook.#PreToolUse & {tool_name: "AskUserQuestion"}
+	then: inject: {
+		rule_id:  "fable-discover-before-ask"
+		channel:  "agent"
+		priority: 40
+		text:     "Before asking, try to find the answer yourself — read the source, run a probe, or build a small script to surface what you need. Save the question for a genuine decision or something you truly cannot determine, not for a fact you could discover."
 	}
 }
