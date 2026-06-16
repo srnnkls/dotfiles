@@ -37,6 +37,8 @@
 
 ;; (set-frame-font "Menlo" nil t)
 (setq frame-title-format "%b")
+(setq initial-frame-alist '((width . 120) (height . 40)))
+(setq default-frame-alist '((width . 120) (height . 40)))
 ;; (setq icon-title-format nil)
 
 ;; (doom-load-envvars-file "~/.doom.d/myenv")
@@ -159,12 +161,65 @@
 (use-package! annotate
   :config
   (setq annotate-diff-export-options "-u")
+
+  (defun +annotate--fix-integrate-padding (buf)
+    "Advice to fix annotation padding in BUF for multi-char comment markers.
+The upstream padding doesn't account for `comment-start'/`comment-end' width."
+    (let ((offset (annotate-comments-length)))
+      (when (> offset 1)
+        (with-current-buffer buf
+          (goto-char (point-min))
+          (let ((comment-re (regexp-quote (string-trim-right
+                                           (annotate-actual-comment-start)))))
+            (while (re-search-forward
+                    (concat "^\\( +\\)" comment-re) nil t)
+              (let* ((pad (match-string 1))
+                     (new-len (max 0 (- (length pad) (1- offset)))))
+                (replace-match (concat (make-string new-len ?\s) comment-re)
+                               t t)))))))
+    buf)
+
+  (advice-add #'annotate--integrate-annotations
+              :filter-return #'+annotate--fix-integrate-padding)
+
+  (defun +annotate-export-rustc ()
+    "Export annotations as rustc-style compiler messages to kill ring."
+    (interactive)
+    (let* ((filename (or (buffer-file-name) (buffer-name)))
+           (overlays (sort (cl-remove-if-not
+                            (lambda (ov) (and (annotationp ov)
+                                              (annotate-chain-last-p ov)))
+                            (overlays-in (point-min) (point-max)))
+                           (lambda (a b) (< (overlay-start a) (overlay-start b)))))
+           (parts nil))
+      (save-excursion
+        (dolist (ov overlays)
+          (let* ((beg       (overlay-start ov))
+                 (end       (overlay-end ov))
+                 (text      (annotate-annotation-get-annotation-text ov))
+                 (line-num  (line-number-at-pos beg))
+                 (line-beg  (progn (goto-char beg) (line-beginning-position)))
+                 (line-end  (line-end-position))
+                 (line-text (buffer-substring-no-properties line-beg line-end))
+                 (col-start (- beg line-beg))
+                 (col-end   (min (- end line-beg) (length line-text)))
+                 (gutter-w  (length (number-to-string line-num)))
+                 (gutter    (make-string gutter-w ?\s))
+                 (carets    (make-string (max 1 (- col-end col-start)) ?^)))
+            (push (format "%s--> %s:%d:%d\n%s |\n%d | %s\n%s | %s%s %s\n%s |"
+                          gutter filename line-num (1+ col-start)
+                          gutter
+                          line-num line-text
+                          gutter (make-string col-start ?\s) carets text
+                          gutter)
+                  parts))))
+      (let ((result (string-join (nreverse parts) "\n\n")))
+        (kill-new result)
+        (message "Exported %d annotation(s) to kill ring" (length parts)))))
+
   (defun +annotate-export-to-clipboard ()
     (interactive)
-    (let* ((buf (annotate--integrate-annotations :switch-to-new-buffer nil))
-           (diff-buf (diff-no-select (current-buffer) buf "-u" t)))
-      (with-current-buffer diff-buf
-        (kill-ring-save (point-min) (point-max))))))
+    (+annotate-export-rustc)))
 
 
 
@@ -491,6 +546,92 @@ Stylistic guidelines:
 (use-package! gptel-magit
   :hook (magit-mode . gptel-magit-install))
 
+(after! magit
+  (defun +magit-read-worktree-directory-local (prompt branch)
+    "Read worktree path under <repo>/.worktrees/<branch>."
+    (read-directory-name prompt
+                         (file-name-as-directory
+                          (expand-file-name ".worktrees" (magit-toplevel)))
+                         nil nil
+                         (and branch (string-replace "/" "-" branch))))
+  (setq magit-read-worktree-directory-function
+        #'+magit-read-worktree-directory-local)
+
+  (defun +magit--strip-remote-prefix (ref)
+    "Return REF without a leading remote name (e.g. `origin/foo' → `foo').
+If REF is a local branch or doesn't match any known remote, return it as-is."
+    (or (seq-some (lambda (remote)
+                    (let ((prefix (concat remote "/")))
+                      (and (string-prefix-p prefix ref)
+                           (substring ref (length prefix)))))
+                  (magit-list-remotes))
+        ref))
+
+  (defun +magit-branch-read-args (prompt &optional default-start)
+    "Like `magit-branch-read-args' but always pre-fills the local
+branch name with the start-point's name (sans remote prefix)."
+    (if magit-branch-read-upstream-first
+        (let ((choice (magit-read-starting-point prompt nil default-start)))
+          (cond
+           ((magit-rev-verify choice)
+            (list (magit-read-string-ns
+                   (format "%s (starting at `%s')" prompt choice)
+                   (+magit--strip-remote-prefix choice))
+                  choice))
+           ((eq magit-branch-read-upstream-first 'fallback)
+            (list choice
+                  (magit-read-starting-point prompt choice default-start)))
+           ((user-error "Not a valid starting-point: %s" choice))))
+      (let ((branch (magit-read-string-ns (concat prompt " named"))))
+        (if (magit-branch-p branch)
+            (+magit-branch-read-args
+             (format "Branch `%s' already exists; pick another name" branch)
+             default-start)
+          (list branch (magit-read-starting-point prompt branch default-start))))))
+  (advice-add 'magit-branch-read-args :override #'+magit-branch-read-args)
+
+  (defun +magit-worktree-checkout-or-branch ()
+    "Hybrid worktree command: pick a local branch, remote branch, or new name.
+- Local branch  → check it out into a new worktree.
+- Remote branch → create a tracking local branch + worktree.
+- New name      → prompt for start-point, create new branch + worktree."
+    (interactive)
+    (let* ((locals  (magit-list-local-branch-names))
+           (remotes (magit-list-remote-branch-names))
+           (choices (delete-dups (append locals remotes)))
+           (input   (magit-completing-read
+                     "Worktree (branch / remote / new name)"
+                     choices nil nil nil 'magit-revision-history)))
+      (cond
+       ((member input locals)
+        (let ((dir (magit--read-worktree-directory input t)))
+          (when (zerop (magit-run-git "worktree" "add"
+                                      (magit--expand-worktree dir) input))
+            (magit-diff-visit-directory dir))))
+       ((member input remotes)
+        (let* ((local-name (+magit--strip-remote-prefix input))
+               (dir (magit--read-worktree-directory local-name t)))
+          (when (zerop (magit-run-git "worktree" "add" "-b" local-name
+                                      (magit--expand-worktree dir) input))
+            (magit-diff-visit-directory dir))))
+       (t
+        (let* ((start-point (magit-read-starting-point
+                             (format "Create `%s' starting at" input)))
+               (dir (magit--read-worktree-directory input t)))
+          (when (zerop (magit-run-git "worktree" "add" "-b" input
+                                      (magit--expand-worktree dir) start-point))
+            (magit-diff-visit-directory dir))))))))
+
+(after! (magit evil-collection-magit)
+  (dolist (change evil-collection-magit-popup-changes)
+    (ignore-errors
+      (apply #'evil-collection-magit-change-popup-key change))))
+
+(map! :leader
+      :prefix "g"
+      :n "w" #'magit-worktree-status
+      :n "W" #'+magit-worktree-checkout-or-branch)
+
 (setq +gptel-workspace-buffer-alist '())
 
 (use-package! tidal
@@ -699,11 +840,29 @@ For shell/eat modes, also includes shell history file."
   :config (auth-source-1password-enable)
   (setq! auth-source-1password-vault "Employee"))
 
+;; Project shells often export OP_SERVICE_ACCOUNT_TOKEN, which forces `op` into
+;; service-account mode and hides the personal Employee vault. Strip it for the
+;; duration of an auth-source lookup so account-based access is restored.
+(defmacro +1password/with-account-auth (&rest body)
+  (declare (indent 0))
+  `(let ((process-environment
+          (seq-remove (lambda (entry)
+                        (string-prefix-p "OP_SERVICE_ACCOUNT_TOKEN=" entry))
+                      process-environment)))
+     ,@body))
+
 ;; dirvish
 (after! dirvish
   (map! :leader
         (:prefix "o"
                  "p" #'dirvish-side)))
+
+(when (modulep! :os macos)
+  (map! :leader
+        (:prefix "o"
+         :desc "Open in iTerm"            "i" #'+macos/open-in-iterm
+         :desc "Open in new iTerm window" "I" #'+macos/open-in-iterm-new-window
+         "s" nil)))
 ;; eshell
 (after! esh-mode
   (map! :map eshell-mode-map
@@ -864,7 +1023,19 @@ Returns the eat buffer."
 (define-and-bind-text-object "$" "\\$" "\\$")
 
 ;; Completion
-;; Counsel/Ivy
+;; Vertico/Consult
+(defun +vertico/switch-to-consult-fd ()
+  "Switch from file-completion minibuffer to `consult-fd', preserving dir and input."
+  (interactive)
+  (let* ((input (minibuffer-contents-no-properties))
+         (path  (expand-file-name input))
+         (is-dir (file-directory-p path))
+         (dir     (if is-dir (file-name-as-directory path) (file-name-directory path)))
+         (initial (if is-dir "" (file-name-nondirectory path))))
+    (run-at-time 0 nil (lambda () (consult-fd dir initial)))
+    (abort-recursive-edit)))
+
+;; Counsel/Ivy (legacy; unused on vertico)
 (defun counsel-switch-to-fzf ()
   "Switch to counsel-fzf, preserving current input."
   (interactive)
@@ -920,6 +1091,9 @@ Returns the eat buffer."
       :map counsel-find-file-map
       "C-t" #'counsel-switch-to-fzf)
 
+(map! :map minibuffer-local-filename-completion-map
+      "C-t" #'+vertico/switch-to-consult-fd)
+
 ;; Company
 (after! company
   (setq company-idle-delay 0.5
@@ -959,6 +1133,13 @@ Returns the eat buffer."
   :hook (prog-mode . copilot-mode)
   :config
   (setq copilot-indent-offset-warning-disable t)
+  (let ((node-bin (string-trim
+                   (shell-command-to-string "mise which node 2>/dev/null")))
+        (server-bin (string-trim
+                     (shell-command-to-string "mise which copilot-language-server 2>/dev/null"))))
+    (when (and (file-exists-p node-bin) (file-exists-p server-bin))
+      (setq copilot-server-executable node-bin
+            copilot-server-args (list server-bin "--stdio"))))
   (map! :map copilot-completion-map
         "<tab>" #'copilot-accept-completion
         "TAB" #'copilot-accept-completion
@@ -978,10 +1159,12 @@ Returns the eat buffer."
 
 ;; gptel
 (defun +openai/get-api-key ()
-  (auth-source-pick-first-password :host "api.openai.com" :user "srnnkls/api-key"))
+  (+1password/with-account-auth
+    (auth-source-pick-first-password :host "api.openai.com" :user "srnnkls/api-key")))
 
 (defun +gemini/get-api-key ()
-  (auth-source-pick-first-password :host "generativelanguage.googleapis.com" :user "getml-playground/api-key"))
+  (+1password/with-account-auth
+    (auth-source-pick-first-password :host "generativelanguage.googleapis.com" :user "getml-playground/api-key")))
 
 (defun wrap-with-src-block (str)
   "Wrap the input string STR in an org-mode src block."
@@ -1662,6 +1845,16 @@ ORIG-FUN is the original function, ARGS are its arguments."
 (after! apheleia
   (setf (alist-get 'python-mode apheleia-mode-alist) '(ruff ruff-isort)))
 
+(after! apheleia
+  (setf (alist-get 'biome apheleia-formatters) '("biome" "format" "--stdin-file-path" filepath))
+  (setf (alist-get 'typescript-mode apheleia-mode-alist) '(biome))
+  (setf (alist-get 'typescript-tsx-mode apheleia-mode-alist) '(biome))
+  (setf (alist-get 'js-mode apheleia-mode-alist) '(biome))
+  (setf (alist-get 'js2-mode apheleia-mode-alist) '(biome))
+  (setf (alist-get 'rjsx-mode apheleia-mode-alist) '(biome))
+  (setf (alist-get 'json-mode apheleia-mode-alist) '(biome))
+  (setf (alist-get 'jsonc-mode apheleia-mode-alist) '(biome)))
+
 ;; (defun python-before-save-hook ()
 ;;   (progn
 ;;     ;; (py-isort-before-save)
@@ -2104,3 +2297,34 @@ ORIG-FUN is the original function, ARGS are its arguments."
   (map! :after evil-org
         :map evil-org-mode-map
         :i "C-c '" #'powerthesaurus-lookup-word-dwim))
+
+;; emacsclient: C-c C-c finishes, C-c C-k aborts
+;; Opt-in: the emacsclient-server-edit wrapper sets +server-edit-next
+;; via --eval before opening the file; the next server-switch consumes it.
+(defvar +server-edit-next nil
+  "When non-nil, install server-edit keybindings on the next server-switch.")
+
+(defun +server-edit-finish ()
+  "Save buffer (silently) and signal server-edit done."
+  (interactive)
+  (when (buffer-modified-p) (save-buffer))
+  (server-edit))
+
+(defun +server-edit-cancel ()
+  "Discard changes and signal server-edit aborted."
+  (interactive)
+  (set-buffer-modified-p nil)
+  (server-edit-abort))
+
+(after! server
+  ;; Treat CC's editor tempfiles as server temp files so server-buffer-done
+  ;; saves silently instead of prompting "Save file FOO?".
+  (setq server-temp-file-regexp
+        (concat server-temp-file-regexp
+                "\\|/claude-prompt-[^/]*\\'"))
+  (defun +server-edit-bindings ()
+    (when (and server-buffer-clients +server-edit-next)
+      (setq +server-edit-next nil)
+      (local-set-key (kbd "C-c C-c") #'+server-edit-finish)
+      (local-set-key (kbd "C-c C-k") #'+server-edit-cancel)))
+  (add-hook 'server-switch-hook #'+server-edit-bindings))
