@@ -198,6 +198,12 @@ zinit ice wait"2" as"command" from"gh-r" lucid \
 zinit light ajeetdsouza/zoxide
 # alias cd='z'
 
+# Report $PWD to the terminal via OSC 7 so new tabs/splits inherit the directory.
+autoload -Uz add-zsh-hook
+_emit_osc7_cwd() { printf '\e]7;file://%s%s\e\\' "$HOST" "$PWD" }
+add-zsh-hook chpwd _emit_osc7_cwd
+_emit_osc7_cwd
+
 # Color `grep`
 alias grep='grep --color=always'
 
