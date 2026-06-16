@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# CC's @-picker skips symlinks; --follow restores them. CC pipes {query,...} on
-# stdin and lists our stdout verbatim (no fuzzy pass of its own), so we filter.
+# CC's @-picker drops symlinks (--follow restores them) and lists our stdout verbatim (no fuzzy pass), so we filter here.
 
-# Strip a leading ./ : rg --files emits no such prefix, so it only breaks fuzzy matching.
-query="$(jq -r '.query // ""' | sed 's#^\./##')"
-# --sort path: rg's parallel traversal is otherwise non-deterministic, so fzf's input-order tie-break shuffles equal-scored files across the head cap.
-files="$(rg --files --hidden --follow --sort path --glob '!.git/*' 2>/dev/null)"
+raw="$(cat)"
+cwd="$(printf '%s' "$raw" | jq -r '.cwd // ""')"
+query="$(printf '%s' "$raw" | jq -r '.query // ""')"
+# rg --files paths are repo-relative; fold ~/ , cwd, and ./ off the query so @~/repo/path still matches.
+query="${query/#\~\//$HOME/}"
+[ -n "$cwd" ] && query="${query#"$cwd"/}"
+query="${query#./}"
+prune=(.git .worktrees node_modules target .venv __pycache__ .mypy_cache .pytest_cache dist build .next .turbo)
+globs=(); for d in "${prune[@]}"; do globs+=(--glob "!**/$d/**"); done
+# --no-ignore-vcs mirrors settings.json respectGitignore:false (vendored resources/, scopes/ stay searchable); sort -u makes rg's parallel order deterministic.
+files="$(rg --files --hidden --follow --no-ignore-vcs "${globs[@]}" 2>/dev/null | LC_ALL=C sort -u)"
 
 # No pipefail: a SIGPIPE from head must not fail the script, or CC drops every result.
 if [ -z "$query" ]; then
