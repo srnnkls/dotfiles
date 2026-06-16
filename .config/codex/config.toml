@@ -1,0 +1,18 @@
+model = "gpt-5.5"
+personality = "pragmatic"
+model_reasoning_effort = "high"
+plan_mode_reasoning_effort = "xhigh"
+service_tier = "default"
+
+[shell_environment_policy]
+set = { GESTALT_MAP_PATHS = "true" }
+
+[notice.model_migrations]
+gpt-5-codex = "gpt-5.3-codex"
+"gpt-5.2" = "gpt-5.3-codex"
+
+[plugins."github@openai-curated"]
+enabled = true
+
+[tui.model_availability_nux]
+"gpt-5.5" = 4
