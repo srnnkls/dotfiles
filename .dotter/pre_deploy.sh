@@ -5,9 +5,40 @@ set -euo pipefail
 DOTFILES="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 TROPOS_CACHE="$DOTFILES/.cache/tropos"
 TROPOS_REPO="https://github.com/srnnkls/tropos.git"
+TROPOS_LOCAL="$HOME/projects/tropos"
 
 mkdir -p "$(dirname "$TROPOS_CACHE")"
 
-if [[ ! -d "$TROPOS_CACHE/.git" ]]; then
+if [[ -d "$TROPOS_LOCAL" ]]; then
+    if [[ ! -L "$TROPOS_CACHE" ]]; then
+        rm -rf "$TROPOS_CACHE"
+        ln -s "$TROPOS_LOCAL" "$TROPOS_CACHE"
+    fi
+elif [[ ! -d "$TROPOS_CACHE/.git" ]]; then
     git clone -q "$TROPOS_REPO" "$TROPOS_CACHE"
 fi
+
+# Per-harness aliases so each dotter mapping has a unique source path.
+alias_harness() {
+    local dir="$DOTFILES/.cache/tropos-$1"
+    mkdir -p "$dir"
+    [[ -L "$dir/agents" ]] || ln -s ../tropos/agents "$dir/agents"
+    [[ -L "$dir/skills" ]] || ln -s ../tropos/skills "$dir/skills"
+}
+
+alias_harness pi
+alias_harness codex
+
+# Codex enumerates direct children of ~/.codex/skills/ (alongside bundled
+# .system/), and its loader doesn't traverse per-file symlinks. Materialize
+# each tropos skill as a directory-level symlink so codex sees real dirs.
+codex_skills="$HOME/.codex/skills"
+mkdir -p "$codex_skills"
+for skill in "$TROPOS_CACHE/skills"/*/; do
+    [[ -d "$skill" ]] || continue
+    name="$(basename "$skill")"
+    [[ "$name" == ".system" ]] && continue
+    link="$codex_skills/$name"
+    [[ -L "$link" ]] && continue
+    ln -s "$skill" "$link"
+done

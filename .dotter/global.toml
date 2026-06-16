@@ -7,6 +7,9 @@
 [fnox.files]
 ".config/fnox/config.toml" = { target = "~/.config/fnox/config.toml", type = "symbolic" }
 
+[fas.files]
+".config/fas/rules" = { target = "~/.config/fas/rules", type = "symbolic" }
+
 [mise.files]
 ".config/mise/config.toml" = { target = "~/.config/mise/config.toml", type = "symbolic" }
 
@@ -20,7 +23,14 @@
 
 [zsh.files]
 ".zshrc" = "~/.zshrc"
-".zfunc" = "~/.zfunc"
+".zshenv" = "~/.zshenv"
+".zfunc" = { target = "~/.zfunc", type = "symbolic" }
+
+[bin.files]
+"bin/emacsclient-server-edit" = { target = "~/.local/bin/emacsclient-server-edit", type = "symbolic" }
+
+[zellij.files]
+".config/zellij/config.kdl" = { target = "~/.config/zellij/config.kdl", type = "symbolic" }
 
 [ripgrep.files]
 ".config/ripgrep/config" = { target = "~/.config/ripgrep/config", type = "symbolic" }
@@ -28,8 +38,14 @@
 [claude.files]
 ".claude/mise.toml" = { target = "~/.claude/mise.toml", type = "symbolic" }
 ".claude/CLAUDE.md" = { target = "~/.claude/CLAUDE.md", type = "template" }
-".claude/settings.json" = "~/.claude/settings.json"
+".claude/settings.json" = { target = "~/.claude/settings.json", type = "symbolic" }
 ".claude/file-suggestion.sh" = { target = "~/.claude/file-suggestion.sh", type = "symbolic" }
+".claude/ripgreprc" = { target = "~/.claude/ripgreprc", type = "symbolic" }
+".claude/keybindings.json" = "~/.claude/keybindings.json"
+".claude/commands" = "~/.claude/commands"
+
+[codex.files]
+".config/codex/config.toml" = { target = "~/.codex/config.toml", type = "symbolic" }
 
 [opencode.files]
 ".opencode/opencode.json" = "~/.config/opencode/opencode.json"
