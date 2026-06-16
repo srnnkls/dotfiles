@@ -16,6 +16,8 @@
 # checkout — promoted there if draft — and is @-referenced relative to cwd.
 # Forwards -b/--base, -n/--name, -c/--checkout, -R/--repo, --branch-repo to gh.
 # -m/--model <name> is forwarded to the harness as --model <name>.
+# -e/--effort <level> is forwarded per harness: claude --effort, pi --thinking,
+#   codex -c model_reasoning_effort=<level>.
 # Other flags are passed through to the harness (value-taking ones need
 # --flag=value form).
 # With -c/--checkout, the branch is checked out in the current repo and no
@@ -29,7 +31,7 @@
 
 setopt localoptions extendedglob
 
-local harness=claude target="" extra="" checkout=0 force_create=0 force_name=0 dry=0 base_arg=""
+local harness=claude target="" extra="" checkout=0 force_create=0 force_name=0 dry=0 base_arg="" effort=""
 local -a gh_args repo_args harness_args
 while (( $# )); do
   case $1 in
@@ -41,6 +43,10 @@ while (( $# )); do
       [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
       harness_args+=(--model "$2"); shift 2 ;;
     -m=*|--model=*) harness_args+=(--model "${1#*=}"); shift ;;
+    -e|--effort)
+      [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
+      effort=$2; shift 2 ;;
+    -e=*|--effort=*) effort=${1#*=}; shift ;;
     --dry|--dry-run) dry=1; shift ;;
     -c|--checkout) checkout=1; gh_args+=("$1"); shift ;;
     -n|--name)
@@ -95,8 +101,9 @@ fi
 
 local skill_prefix cmd=$harness
 case $harness in
-  claude|pi) skill_prefix='/' ;;
-  codex)     skill_prefix='$' ;;
+  claude) skill_prefix='/'; [[ -n $effort ]] && harness_args+=(--effort "$effort") ;;
+  pi)     skill_prefix='/'; [[ -n $effort ]] && harness_args+=(--thinking "$effort") ;;
+  codex)  skill_prefix='$'; [[ -n $effort ]] && harness_args+=(-c "model_reasoning_effort=$effort") ;;
   *) print -u2 "$0: unknown harness '$harness' (want: claude, pi, codex)"; return 1 ;;
 esac
 
