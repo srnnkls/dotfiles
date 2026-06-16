@@ -31,10 +31,6 @@
 ".claude/settings.json" = "~/.claude/settings.json"
 ".claude/file-suggestion.sh" = { target = "~/.claude/file-suggestion.sh", type = "symbolic" }
 
-[cupcake.files]
-".cupcake" = { target = "~/.cupcake", type = "template" }
-".cupcake/global" = { target = "~/Library/Application Support/cupcake", type = "symbolic" }
-
 [opencode.files]
 ".opencode/opencode.json" = "~/.config/opencode/opencode.json"
 ".opencode/AGENTS.md" = { target = "~/.config/opencode/AGENTS.md", type = "template" }

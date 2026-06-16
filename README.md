@@ -8,7 +8,7 @@ Personal configuration files managed with [dotter](https://github.com/SuperCuber
 |-----------------|-------------------------------------------------------------------------------------------------------|
 | `.claude/`      | [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) configuration |
 | `.config/mise/` | [mise](https://mise.jdx.dev/) global tool versions                                                    |
-| `.cupcake/`     | [Cupcake](https://cupcake.eqtylab.io/) policy engine for Claude Code hooks                            |
+| `.config/fas/`  | [fas](https://github.com/srnnkls/fas) rule engine for agent hooks                                     |
 | `.doom.d/`      | [Doom Emacs](https://github.com/doomemacs/doomemacs) configuration                                    |
 | `.loqui/`       | [Loqui](https://github.com/srnnkls/loqui) language style guides (submodule)                           |
 | `.opencode/`    | [OpenCode](https://github.com/anomalyco/opencode) configuration                                       |
@@ -32,7 +32,7 @@ Dotter requires a local configuration file `.dotter/local.toml` (gitignored) to 
 
 ```sh
 cat > .dotter/local.toml << 'EOF'
-packages = ["claude", "cupcake", "doom", "mise", "opencode", "zsh"] # Add or remove packages as desired
+packages = ["claude", "doom", "fas", "mise", "opencode", "zsh"] # Add or remove packages as desired
 EOF
 ```
 
@@ -56,13 +56,10 @@ Dotter runs `.dotter/pre_deploy.sh` before deploying so it can clone the tropos 
 │   ├── hooks/         # Event hooks (validation, formatting)
 │   └── skills/        # Reusable skill prompts
 ├── .config/
-│   └── mise/
-│       └── config.toml  # Global tool versions
-├── .cupcake/
-│   ├── rulebook.yml     # Policy configuration
-│   ├── policies/        # Rego policies for Claude Code hooks
-│   ├── signals/         # Data providers for policies
-│   └── tests/           # Policy tests
+│   ├── mise/
+│   │   └── config.toml  # Global tool versions
+│   └── fas/
+│       └── rules/       # CUE rules for agent hooks
 ├── .doom.d/
 │   ├── config.el
 │   ├── init.el
