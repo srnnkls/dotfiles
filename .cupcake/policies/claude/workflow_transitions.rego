@@ -9,24 +9,24 @@ package cupcake.policies.claude.workflow_transitions
 
 import rego.v1
 
-# After ExitPlanMode, suggest spec-create
+# After ExitPlanMode, suggest scope
 add_context contains msg if {
 	input.hook_event_name == "Stop"
 	input.signals.stop_context.exit_plan_mode == true
-	msg := "Plan approved. Consider using `spec-create` skill to generate tracking documents."
+	msg := "Plan approved. Consider using `scope` skill to generate tracking documents."
 }
 
-# After spec-create skill, suggest task-dispatch
+# After scope skill, suggest implement
 add_context contains msg if {
 	input.hook_event_name == "Stop"
-	"spec-create" in input.signals.stop_context.invoked_skills
-	msg := "Spec created. Consider using `task-dispatch` skill to begin task execution."
+	"scope" in input.signals.stop_context.invoked_skills
+	msg := "Scope created. Consider using `implement` skill to begin task execution."
 }
 
-# After task-implementer subagent, suggest spec-update
+# After task-implementer subagent, suggest scope update
 add_context contains msg if {
 	input.hook_event_name == "SubagentStop"
 	some task in input.signals.stop_context.task_invocations
 	task.subagent_type == "task-implementer"
-	msg := "Implementation complete. Consider using `spec-update` skill to sync task status."
+	msg := "Implementation complete. Consider using `scope update` skill to sync task status."
 }

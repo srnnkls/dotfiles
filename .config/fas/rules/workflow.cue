@@ -23,7 +23,7 @@ task_next_after_reviewer: {
 
 task_reviewer_dispatch: {
 	when: hook.#PreToolUse & {tool_name: "Task", tool_input: subagent_type: "task-reviewer"}
-	then: inject: {rule_id: "task-reviewer-dispatch", channel: "agent", text: "Reviewers run in parallel: read validation.yaml review_config and dispatch each reviewer in the same message via Bash(run_in_background=true)."}
+	then: inject: {rule_id: "task-reviewer-dispatch", channel: "agent", text: "Reviewers run in parallel: the Claude `task-reviewer` (Task) + ONE `peer run` (Bash, run_in_background) that fans out to the external reviewers from validation.yaml review_config. Never shell out to codex/gemini directly; read `peer run`'s manifest."}
 }
 
 todo_all_completed: {

@@ -158,7 +158,7 @@ builtins:
   # This ensures code quality checks, linting, and security scans always run.
 
   git_block_no_verify:
-    enabled: true
+    enabled: false
     message: "Git operations with --no-verify are not permitted"
     # Optional: Add exceptions for specific environments
     # exceptions:
@@ -185,7 +185,7 @@ builtins:
   # approach for bash commands - only known-safe read operations are allowed.
 
   protected_paths:
-    enabled: true
+    enabled: false
     message: "System path modification blocked by policy"
     paths:
       - "/etc/"
@@ -204,6 +204,7 @@ builtins:
   # configuration and sensitive system files.
 
   rulebook_security_guardrails:
+    enabled: false
     message: "Cupcake configuration files are protected from modification"
     # Protected paths (defaults to [".cupcake/"] if not specified)
     protected_paths:

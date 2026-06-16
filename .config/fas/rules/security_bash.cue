@@ -8,7 +8,7 @@ import (
 )
 
 git_no_verify: {
-	when: hook.#PreToolUse & tool.#Tool.Bash & {
+	when: hook.#PreToolUse & tool.#Bash & {
 		tool_input: command: =~"(?i)\\bgit\\b[^\\n]*\\b(commit|push|merge)\\b[^\\n]*--no-verify\\b"
 	}
 	then: deny: {
@@ -19,7 +19,7 @@ git_no_verify: {
 }
 
 git_hook_disable: {
-	when: hook.#PreToolUse & tool.#Tool.Bash & {
+	when: hook.#PreToolUse & tool.#Bash & {
 		tool_input: command: =~"(?i)(core\\.hookspath\\s+/dev/null|chmod\\b[^|;&]*\\.git/hooks|\\.git/hooks[^|;&]*\\b(rm|unlink|trash)\\b|\\b(rm|unlink|trash|mv)\\b[^|;&]*\\.git/hooks)"
 	}
 	then: deny: {
@@ -50,7 +50,7 @@ rm_catastrophic: {
 }
 
 dd_to_device: {
-	when: hook.#PreToolUse & tool.#Tool.Bash & {
+	when: hook.#PreToolUse & tool.#Bash & {
 		tool_input: command: =~"(?i)\\bdd\\b[^\\n]*\\bof=/dev/(sd|hd|nvme|vd|xvd|disk|rdisk)[a-z0-9]*"
 	}
 	then: deny: {
@@ -61,7 +61,7 @@ dd_to_device: {
 }
 
 fork_bomb: {
-	when: hook.#PreToolUse & tool.#Tool.Bash & {
+	when: hook.#PreToolUse & tool.#Bash & {
 		tool_input: command: =~":\\(\\)\\s*\\{[^}]*:\\s*\\|[^}]*:[^}]*&[^}]*\\}"
 	}
 	then: deny: {
@@ -72,7 +72,7 @@ fork_bomb: {
 }
 
 mkfs_device: {
-	when: hook.#PreToolUse & tool.#Tool.Bash & {
+	when: hook.#PreToolUse & tool.#Bash & {
 		tool_input: command: =~"(?i)\\bmkfs(\\.[a-z0-9]+)?\\b[^\\n]*\\s/dev/"
 	}
 	then: deny: {
@@ -83,7 +83,7 @@ mkfs_device: {
 }
 
 git_add_secret: {
-	when: hook.#PreToolUse & tool.#Tool.Bash & {
+	when: hook.#PreToolUse & tool.#Bash & {
 		tool_input: command: =~"(?i)\\bgit\\s+add\\b" & =~"(?i)(\\.env($|[ ./])|\\.env\\.(local|development|production|test|staging)|credentials|credential\\.json|id_(rsa|dsa|ecdsa|ed25519)($|[ ./])|\\.pem($|[ ])|\\.key($|[ ])|secret[^ ]*\\.(json|ya?ml|txt)|token[^ ]*\\.(json|ya?ml|txt)|api_?key)"
 	}
 	then: deny: {

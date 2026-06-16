@@ -14,3 +14,4 @@ __pycache__
 .opencode/.gitignore
 /.opencode/opencode.local.json
 /.DS_Store
+/resources/

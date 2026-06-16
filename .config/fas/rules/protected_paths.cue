@@ -32,7 +32,7 @@ protected_multiedit: {
 }
 
 protected_bash_write: {
-	when: hook.#PreToolUse & tool.#Tool.Bash & {
+	when: hook.#PreToolUse & tool.#Bash & {
 		tool_input: command: =~"(?i)\\b(rm|cp|mv|ln|dd|tee|install|truncate|chmod|chown|chgrp|mkdir|rmdir|touch)\\b"
 		tool_input: parsed: targets: list.MatchN(>0, =~"^(/etc|/System|/private/etc)(/|$)" | =~"(^|/)\\.ssh(/|$)")
 	}

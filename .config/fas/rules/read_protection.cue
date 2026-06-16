@@ -46,7 +46,7 @@ grep_secret_path: {
 }
 
 bash_read_secret_file: {
-	when: hook.#PreToolUse & tool.#Tool.Bash & {
+	when: hook.#PreToolUse & tool.#Bash & {
 		tool_input: parsed: {
 			commands: list.MatchN(>0, _readVerb)
 			targets:  list.MatchN(>0, _secretFile)
