@@ -1,0 +1,6 @@
+# Claude-scoped ripgrep config. rg reads only one file (no merge with the
+# global ~/.config/ripgrep/config), so this is a superset: global flags first,
+# then Claude-specific additions below. Pointed at by RIPGREP_CONFIG_PATH in
+# .claude/settings.json.
+--follow
+--no-messages
