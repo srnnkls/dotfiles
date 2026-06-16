@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+#MISE description="Initialize mise.toml for a language"
+
+set -euo pipefail
+
+cd "$MISE_ORIGINAL_CWD"
+
+language="${1:-}"
+
+if [[ -z "$language" ]]; then
+    echo "Usage: mise run init <language>"
+    echo "Supported: python, node, rust, go"
+    exit 1
+fi
+
+case "$language" in
+    python|py)
+        mise use --pin --path mise.toml uv@latest
+        mise config set --file mise.toml settings.python.uv_venv_auto true
+        ;;
+    node|js|ts)
+        mise use --pin --path mise.toml node@latest bun@latest
+        mise config set --file mise.toml settings.npm.bun true
+        ;;
+    rust|rs)
+        mise use --pin --path mise.toml rust@latest
+        ;;
+    go|golang)
+        mise use --pin --path mise.toml go@latest
+        ;;
+    *)
+        echo "Unsupported: $language"
+        echo "Supported: python, node, rust, go"
+        exit 1
+        ;;
+esac

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+#MISE description="Wire .gitignore.local into this repo's .git/info/exclude (keeps global excludes)"
+
+set -euo pipefail
+
+cd "$MISE_ORIGINAL_CWD"
+
+root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+    echo "Not inside a git repository." >&2
+    exit 1
+}
+
+local_ignore="$root/.gitignore.local"
+exclude="$(git rev-parse --git-path info/exclude)"
+
+# Drop a local core.excludesFile override pointing at .gitignore.local — it
+# *replaces* the global excludes file rather than layering on top of it.
+current_override="$(git config --local --get core.excludesFile || true)"
+if [[ "$(basename "$current_override")" == ".gitignore.local" ]]; then
+    git config --local --unset-all core.excludesFile
+    echo "unset local core.excludesFile (global default restored)"
+fi
+
+[[ -e "$local_ignore" ]] || : >"$local_ignore"
+
+# If info/exclude is a real file, migrate its patterns into .gitignore.local
+# before replacing it, so nothing already ignored is lost.
+if [[ -f "$exclude" && ! -L "$exclude" ]]; then
+    while IFS= read -r line; do
+        [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+        grep -qxF "$line" "$local_ignore" || printf '%s\n' "$line" >>"$local_ignore"
+    done <"$exclude"
+    mv "$exclude" "$exclude.bak"
+    echo "migrated existing patterns; backed up old exclude to ${exclude}.bak"
+fi
+
+if [[ -L "$exclude" && "$(readlink "$exclude")" == "$local_ignore" ]]; then
+    echo "already wired: $exclude -> $local_ignore"
+    exit 0
+fi
+
+ln -sf "$local_ignore" "$exclude"
+echo "wired: $exclude -> $local_ignore"

@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+#MISE description="Initialize .mcpls.toml for a language"
+
+set -euo pipefail
+
+cd "$MISE_ORIGINAL_CWD"
+
+language="${1:-}"
+server="${2:-}"
+
+if [[ -z "$language" ]]; then
+    echo "Usage: mise run mcpls/init <language> [server]"
+    echo "Supported: python [ty|basedpyright|pyright], typescript, rust, go"
+    exit 1
+fi
+
+case "$language" in
+python | py)
+    server="${server:-ty}"
+    case "$server" in
+    ty)
+        uv add --group dev ty
+        cat >.mcpls.toml <<'EOF'
+[[lsp_servers]]
+language_id = "python"
+command = "ty"
+args = ["server"]
+file_patterns = ["**/*.py"]
+EOF
+        ;;
+    basedpyright)
+        uv add --group dev basedpyright
+        cat >.mcpls.toml <<'EOF'
+[[lsp_servers]]
+language_id = "python"
+command = "basedpyright"
+args = ["--stdio"]
+file_patterns = ["**/*.py"]
+
+[lsp_servers.initialization_options.basedpyright.analysis]
+diagnosticMode = "openFilesOnly"
+EOF
+        ;;
+    pyright)
+        uv add --group dev pyright
+        cat >.mcpls.toml <<'EOF'
+[[lsp_servers]]
+language_id = "python"
+command = "pyright"
+args = ["--stdio"]
+file_patterns = ["**/*.py"]
+
+[lsp_servers.initialization_options.pyright.analysis]
+diagnosticMode = "openFilesOnly"
+EOF
+        ;;
+    *)
+        echo "Unsupported Python server: $server"
+        echo "Supported: ty, basedpyright, pyright"
+        exit 1
+        ;;
+    esac
+    ;;
+typescript | ts | javascript | js | node)
+    cat >.mcpls.toml <<'EOF'
+[[lsp_servers]]
+language_id = "typescript"
+command = "typescript-language-server"
+args = ["--stdio"]
+file_patterns = ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"]
+EOF
+    ;;
+rust | rs)
+    cat >.mcpls.toml <<'EOF'
+[[lsp_servers]]
+language_id = "rust"
+command = "rust-analyzer"
+args = []
+file_patterns = ["**/*.rs"]
+EOF
+    ;;
+go | golang)
+    cat >.mcpls.toml <<'EOF'
+[[lsp_servers]]
+language_id = "go"
+command = "gopls"
+args = []
+file_patterns = ["**/*.go"]
+EOF
+    ;;
+*)
+    echo "Unsupported: $language"
+    echo "Supported: python [ty|basedpyright|pyright], typescript, rust, go"
+    exit 1
+    ;;
+esac
+
+echo "Created .mcpls.toml for $language"
