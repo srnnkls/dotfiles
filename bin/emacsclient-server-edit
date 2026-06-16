@@ -1,0 +1,6 @@
+#!/bin/sh
+# Tell the daemon the next server-switch should install server-edit bindings,
+# then open the file(s). Eval is best-effort: if the daemon is down, the second
+# emacsclient call will start it (or fall back via ALTERNATE_EDITOR).
+/usr/bin/env emacsclient --eval '(setq +server-edit-next t)' >/dev/null 2>&1 || true
+exec /usr/bin/env emacsclient "$@"

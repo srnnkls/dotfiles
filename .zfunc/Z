@@ -1,0 +1,19 @@
+#!/usr/bin/env zsh
+# Z(oxide) - variant of `z` that fzf-picks when multiple matches exist.
+# Usage:
+#   Z              # fzf over all zoxide entries
+#   Z <pattern>    # cd if unique match; fzf-pick if multiple
+
+local -a matches
+matches=(${(f)"$(zoxide query --list "$@" 2>/dev/null)"})
+
+if (( ${#matches} == 0 )); then
+  print -u2 "Z: no match for: $*"
+  return 1
+elif (( ${#matches} == 1 )); then
+  cd -- "${matches[1]}"
+else
+  local target
+  target=$(printf '%s\n' $matches | fzf --select-1 --exit-0)
+  [[ -n $target ]] && cd -- "$target"
+fi

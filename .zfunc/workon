@@ -108,13 +108,14 @@ fi
 if [[ -n $scope ]]; then
   local branch=feat/${scope:t} scope_origin=${scope:a}
   if (( ! dry )); then
-    local base=$base_arg
+    local base=$base_arg created=0
     if command git show-ref --verify --quiet "refs/heads/$branch"; then
       if [[ -n $base ]]; then
         print -u2 "$0: $branch already exists; --base applies only to new branches."
         return 1
       fi
     else
+      created=1
       if [[ -z $base ]]; then
         base=$(command git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)
         if [[ -z $base ]]; then
@@ -129,6 +130,7 @@ if [[ -n $scope ]]; then
         command git fetch origin "${base#origin/}" >/dev/null 2>&1 \
           || print -u2 "$0: fetch failed; branching from local $base"
       fi
+      [[ -z $base ]] && base=$(command git rev-parse --abbrev-ref HEAD 2>/dev/null)
       [[ -n $base ]] && print -u2 "$0: branching $branch from $base"
     fi
     if (( checkout )); then
@@ -139,6 +141,7 @@ if [[ -n $scope ]]; then
         || command git branch --no-track "$branch" ${base:+"$base"} || return $?
       w "$branch" || return $?
     fi
+    (( created )) && printf '%s\t%s\n' "$branch" "$base"
   fi
 
   local dest=$scope origin_dest=$scope_origin
@@ -227,6 +230,13 @@ if [[ -n $issue ]] && (( ! dry )); then
   else
     (( created )) || command git fetch origin "$branch" >/dev/null 2>&1
     w "origin/$branch" || return $?
+  fi
+
+  if (( created )); then
+    local base=$base_arg
+    [[ -z $base ]] && base=$(gh repo view "${repo_args[@]}" \
+      --json defaultBranchRef -q .defaultBranchRef.name 2>/dev/null)
+    printf '%s\t%s\n' "$branch" "$base"
   fi
 fi
 

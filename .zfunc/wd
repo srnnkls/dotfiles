@@ -1,0 +1,93 @@
+#!/usr/bin/env zsh
+# Wd - delete a worktree.
+#   Wd               # fzf-pick from worktrees (main excluded), confirm, remove
+#   Wd <pattern>     # pre-filtered query; auto-selects on a unique match
+#   Wd -f|-y [...]   # skip confirmation; also passes --force to worktree remove
+#   Wd -b [...]      # also delete the local branch (git branch -d)
+#   Wd -B [...]      # also force-delete the local branch (git branch -D)
+# Tears down any docker compose project whose ConfigFiles live under the
+# worktree (queried via `docker compose ls`); noop if none.
+
+if ! command git rev-parse --show-toplevel >/dev/null 2>&1; then
+  print -u2 "$0: not in a git repository"
+  return 1
+fi
+
+local force=0 del_branch=0 force_branch=0
+local -a query
+while (( $# )); do
+  case $1 in
+    -f|-y) force=1; shift ;;
+    -b)    del_branch=1; shift ;;
+    -B)    del_branch=1; force_branch=1; shift ;;
+    --)    shift; query+=("$@"); break ;;
+    *)     query+=("$1"); shift ;;
+  esac
+done
+
+local toplevel
+toplevel=$(command git worktree list | head -n1 | sed 's/ .*//')
+
+local -a worktrees
+worktrees=(${(f)"$(command git worktree list | sed 's/ .*//')"})
+worktrees=(${worktrees:#$toplevel})
+
+if (( ! ${#worktrees} )); then
+  print -u2 "$0: no removable worktrees"
+  return 1
+fi
+
+local target rc
+target=$(printf '%s\n' $worktrees \
+  | fzf --select-1 --exit-0 --query="${query[*]}" --prompt='delete worktree> ')
+rc=$?
+case $rc in
+  0) ;;
+  1)   print -u2 "$0: no worktree matched${query:+ '${query[*]}'}"; return 1 ;;
+  130) print -u2 "$0: cancelled"; return $rc ;;
+  *)   print -u2 "$0: fzf exited $rc"; return $rc ;;
+esac
+[[ -z $target ]] && { print -u2 "$0: no worktree selected"; return 1; }
+
+local branch=""
+if (( del_branch )); then
+  branch=$(command git -C "$target" symbolic-ref --short HEAD 2>/dev/null) || branch=""
+fi
+
+if (( ! force )); then
+  local reply prompt_msg="$0: remove $target"
+  [[ -n $branch ]] && prompt_msg+=" (and branch $branch)"
+  print -u2 -n "$prompt_msg? [y/N] "
+  read -r reply
+  [[ $reply == [yY]* ]] || { print -u2 "$0: aborted"; return 1; }
+fi
+
+if command -v docker >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+  local -a compose_projects
+  compose_projects=(${(f)"$(command docker compose ls --all --format json 2>/dev/null \
+    | command jq -r --arg dir "$target/" \
+        '.[] | select((.ConfigFiles // "") | split(",") | any(startswith($dir))) | .Name')"})
+  for proj in $compose_projects; do
+    print -u2 "$0: docker compose -p $proj down"
+    command docker compose -p "$proj" down --remove-orphans \
+      || print -u2 "$0: docker compose down failed for $proj (continuing)"
+  done
+fi
+
+if [[ "$PWD/" = "$target/"* ]]; then
+  cd -- "$toplevel"
+fi
+
+if (( force )); then
+  command git worktree remove --force "$target" || return $?
+else
+  command git worktree remove "$target" || return $?
+fi
+
+if (( del_branch )) && [[ -n $branch ]]; then
+  if (( force_branch )); then
+    command git branch -D "$branch"
+  else
+    command git branch -d "$branch"
+  fi
+fi

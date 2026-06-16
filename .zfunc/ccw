@@ -1,0 +1,3 @@
+#!/usr/bin/env zsh
+# ccw - alias for `workon --harness claude`.
+workon --harness claude "$@"
