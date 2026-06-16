@@ -212,8 +212,14 @@ alias ll='ls -ghlm --time-style=long-iso --icons'
 tree() {
   ll -T -L=6 $@
 }
-# Better `cat`
-alias cat='bat --color=auto --style=numbers,changes --theme OneHalfDark'
+# Better `cat` — bat on a TTY, real cat when piped (keeps -v/-e/-n and POSIX semantics).
+cat() {
+  if [[ -t 1 ]]; then
+    command bat --color=auto --style=numbers,changes --theme OneHalfDark "$@"
+  else
+    command cat "$@"
+  fi
+}
 
 # Log file highlighting in `tail`
 # Requires `brew install multitail`.
