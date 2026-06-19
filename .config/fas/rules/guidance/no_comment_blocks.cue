@@ -1,4 +1,4 @@
-package rules
+package guidance
 
 import (
 	"list"
@@ -16,7 +16,12 @@ _hashBlock:  =~"(?m)^[ \\t]*#[^!\\n][^\\n]*\\n[ \\t]*#"
 _injectComment: {
 	rule_id: "comment-block"
 	channel: "agent"
-	text:    "STOP — delete this comment block. House style (AGENTS.md → Comments & Documentation) forbids comment blocks; the default answer is DELETE, not justify. Before you keep ANY of it, the burden is on you to pass all four, out loud: (1) name the exact category — hidden constraint / non-obvious invariant / workaround tied to a NAMED bug+issue / external quirk with a NAMED source; nothing else exists. (2) Show why a better NAME cannot carry it. (3) Show why a TEST cannot pin it. (4) Collapse what survives to ONE line — a block never survives as a block. Fail any step, or find yourself reaching for words like \"load-bearing\", \"subtle\", \"important to note\", \"for clarity\", or any defense of your own choices → that IS the leakage; delete the whole block now and fix the name. Restating WHAT the code does, walkthroughs, and process narration are auto-delete — do not even evaluate them."
+	text: """
+		STOP — delete this comment block. House style (AGENTS.md → Comments & Documentation) forbids comment blocks; the default answer is DELETE, not justify.
+		Before you keep ANY of it, the burden is on you to pass all three, out loud: (1) name the exact category — hidden constraint / non-obvious invariant / workaround tied to a NAMED bug+issue / external quirk with a NAMED source; nothing else exists. (2) Show why a better NAME cannot carry it. (3) Show why a TEST cannot pin it.
+		Fail any step, or find yourself reaching for words like "load-bearing", "subtle", "important to note", "for clarity", or any defense of your own choices → that IS the leakage; delete the whole block now and fix the name.
+		Restating WHAT the code does, walkthroughs, and process narration are auto-delete — do not even evaluate them.
+		"""
 }
 
 slash_comment_block_edit: {

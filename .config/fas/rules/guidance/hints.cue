@@ -1,4 +1,4 @@
-package rules
+package guidance
 
 import "github.com/srnnkls/fas/cue/hook"
 

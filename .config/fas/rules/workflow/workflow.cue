@@ -1,4 +1,4 @@
-package rules
+package workflow
 
 import (
 	"list"

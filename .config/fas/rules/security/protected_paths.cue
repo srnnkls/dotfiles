@@ -1,4 +1,4 @@
-package rules
+package security
 
 import (
 	"list"
