@@ -50,6 +50,22 @@ focus-cw:
   mod: mod1
   key: k   # key 40
 
+# focus-screen-* all unbound (mod: none) — frees ⌃⌘Q for the macOS lock shortcut
+focus-screen-1:
+  mod: none
+focus-screen-2:
+  mod: none
+focus-screen-3:
+  mod: none
+focus-screen-4:
+  mod: none
+focus-screen-5:
+  mod: none
+focus-screen-ccw:
+  mod: none
+focus-screen-cw:
+  mod: none
+
 swap-main:
   mod: mod1
   key: enter # key 36
