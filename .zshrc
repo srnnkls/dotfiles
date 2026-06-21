@@ -213,7 +213,7 @@ alias grep='grep --color=always'
 
 # Better `ls` and `tree`
 # Requires `brew install exa`.
-alias ls='eza -aF --git --color=always --color-scale -s=extension --group-directories-first'
+alias ls='eza -aF --git --color=auto --color-scale -s=extension --group-directories-first'
 alias ll='ls -ghlm --time-style=long-iso --icons'
 
 tree() {
