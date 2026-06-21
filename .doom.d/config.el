@@ -35,16 +35,23 @@
 (defvar +light-theme 'doom-one-light)
 (defvar +dark-theme 'doom-one)
 
-(defun +apply-appearance (appearance)
-  "Load the theme matching macOS APPEARANCE (`light' or `dark')."
-  (mapc #'disable-theme custom-enabled-themes)
-  (load-theme (pcase appearance
-                ('light +light-theme)
-                (_ +dark-theme))
-              t))
+(defun +macos-dark-appearance-p ()
+  "Non-nil when macOS is in dark mode (emacs-mac port)."
+  (when (fboundp 'mac-application-state)
+    (equal (plist-get (mac-application-state) :appearance)
+           "NSAppearanceNameDarkAqua")))
 
-(if (boundp 'ns-system-appearance-change-functions)
-    (add-hook 'ns-system-appearance-change-functions #'+apply-appearance)
+(defun +sync-appearance (&rest _)
+  "Load the theme matching the current macOS appearance."
+  (let ((theme (if (+macos-dark-appearance-p) +dark-theme +light-theme)))
+    (unless (eq theme (car custom-enabled-themes))
+      (mapc #'disable-theme custom-enabled-themes)
+      (load-theme theme t))))
+
+(if (boundp 'mac-effective-appearance-change-hook)
+    (progn
+      (add-hook 'mac-effective-appearance-change-hook #'+sync-appearance)
+      (add-hook 'doom-after-init-hook #'+sync-appearance))
   (setq doom-theme +dark-theme))
 
 (advice-add 'doom/increase-font-size :after #'set-unicode-meslo)
