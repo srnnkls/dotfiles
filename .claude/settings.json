@@ -15,6 +15,7 @@
   "permissions": {
     "defaultMode": "auto"
   },
+  "model": "opus",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -122,7 +123,7 @@
     "command": "mise x -C $HOME/.claude -- dignity status"
   },
   "alwaysThinkingEnabled": true,
-  "effortLevel": "high",
+  "effortLevel": "medium",
   "autoMemoryEnabled": false,
   "theme": "auto",
   "editorMode": "vim",
