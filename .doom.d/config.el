@@ -32,6 +32,21 @@
         doom-themes-enable-italic t)
   (set-unicode-meslo))
 
+(defvar +light-theme 'doom-one-light)
+(defvar +dark-theme 'doom-one)
+
+(defun +apply-appearance (appearance)
+  "Load the theme matching macOS APPEARANCE (`light' or `dark')."
+  (mapc #'disable-theme custom-enabled-themes)
+  (load-theme (pcase appearance
+                ('light +light-theme)
+                (_ +dark-theme))
+              t))
+
+(if (boundp 'ns-system-appearance-change-functions)
+    (add-hook 'ns-system-appearance-change-functions #'+apply-appearance)
+  (setq doom-theme +dark-theme))
+
 (advice-add 'doom/increase-font-size :after #'set-unicode-meslo)
 (advice-add 'doom/decrease-font-size :after #'set-unicode-meslo)
 
