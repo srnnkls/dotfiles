@@ -3,4 +3,8 @@
 # then open the file(s). Eval is best-effort: if the daemon is down, the second
 # emacsclient call will start it (or fall back via ALTERNATE_EDITOR).
 /usr/bin/env emacsclient --eval '(setq +server-edit-next t)' >/dev/null 2>&1 || true
+# macOS 14+ cooperative activation: the daemon can't self-focus, so route the
+# activation through LaunchServices once the frame is up (see open(1)).
+# TODO(emacs-mac#138): drop the open(1) line once native focus ships — https://github.com/jdtsmith/emacs-mac/pull/138
+(sleep 0.2; open -a /Applications/Emacs.app >/dev/null 2>&1) &
 exec /usr/bin/env emacsclient "$@"

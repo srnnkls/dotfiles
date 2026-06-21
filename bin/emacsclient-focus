@@ -1,0 +1,8 @@
+#!/bin/sh
+# Open args (or pwd) in the Emacs server, then pull the GUI frame to the front.
+# On macOS 14+ the daemon can't self-activate, so focus via LaunchServices.
+# TODO(emacs-mac#138): drop the open(1) line once native focus ships — https://github.com/jdtsmith/emacs-mac/pull/138
+/usr/bin/env emacsclient -n -a '' "${@:-.}"
+status=$?
+open -a /Applications/Emacs.app >/dev/null 2>&1
+exit "$status"

@@ -28,6 +28,7 @@
 
 [bin.files]
 "bin/emacsclient-server-edit" = { target = "~/.local/bin/emacsclient-server-edit", type = "symbolic" }
+"bin/emacsclient-focus" = { target = "~/.local/bin/emacsclient-focus", type = "symbolic" }
 
 [zellij.files]
 ".config/zellij/config.kdl" = { target = "~/.config/zellij/config.kdl", type = "symbolic" }

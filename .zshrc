@@ -145,7 +145,8 @@ alias arrange='displayplacer "id:3B84CDBA-74BC-E804-5314-7C013F497060 res:3840x1
 # editor
 export ALTERNATE_EDITOR='/usr/bin env nvim'
 export EDITOR="$HOME/.local/bin/emacsclient-server-edit"
-alias e='/usr/bin/env emacsclient -n'
+# TODO(emacs-mac#138): revert to 'emacsclient -n' once native focus ships — https://github.com/jdtsmith/emacs-mac/pull/138
+alias e='emacsclient-focus'
 alias et='/usr/bin/env emacsclient -nw'
 
 export PKG_CONFIG_PATH=/opt/X11/lib/pkgconfig
