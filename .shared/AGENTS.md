@@ -117,7 +117,9 @@ Use `test` skill for TDD workflow:
 
 **Default: sparse comments.** Names carry the meaning — if code needs explaining, first try to fix the names. Spend more effort on a name than on the comment it would replace.
 
-**A comment earns its keep** only when removing it would mislead a reader *and* the rationale cannot live in a better name or a test: a hidden constraint, a non-obvious invariant, a workaround tied to a specific bug, an external quirk (name the source). When it earns its keep, keep it to **one line** — never a paragraph, never a header block.
+**A comment earns its keep** only when removing it would mislead a reader *and* the rationale cannot live in a better name or a test: a hidden constraint, a non-obvious invariant, a workaround tied to a specific bug, an external quirk (name the source). There is **no length exception** — a comment is never redeemed by being short. If it doesn't clear this bar, delete it whatever its length.
+
+**Non-technical comments are not allowed.** Linter directives, suppressions, and pragmas (`# noqa`, `# type: ignore`, `// eslint-disable`, and the like) are banned — fix the underlying issue instead of silencing the tool. The only comments that survive are the technical ones that clear the bar above.
 
 **These never earn their keep — delete on sight:**
 - restating WHAT the code does
@@ -125,6 +127,7 @@ Use `test` skill for TDD workflow:
 - educational or domain commentary (e.g. "ABAP doubles a single quote — `'don''t'` is one literal")
 - self-narration of the implementation
 - re-explaining adjacent code that already reads clearly
+- linter directives, suppressions, pragmas (`# noqa`, `# type: ignore`, `// eslint-disable`) — fix the issue, don't silence the tool
 
 **"It's a subtle invariant" is the most common disguise for leakage.** Before writing such a comment, try to *rename* or to *add a test that pins the behavior*; comment only if neither carries it.
 

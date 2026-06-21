@@ -13,14 +13,28 @@ _hashFile:  =~"\\.(py|sh|bash)$"
 _slashBlock: =~"(?m)(^[ \\t]*//[^\\n]*\\n[ \\t]*//|/\\*\\*?[ \\t]*$)"
 _hashBlock:  =~"(?m)^[ \\t]*#[^!\\n][^\\n]*\\n[ \\t]*#"
 
+_slashLint: =~"(?i)(//|/\\*)[ \\t]*(eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|prettier-ignore|biome-ignore|nolint|istanbul ignore|[cv]8 ignore|stylelint-disable)"
+_hashLint:  =~"(?i)#[ \\t]*(noqa|type:[ \\t]*ignore|pylint:|pyright:|mypy:|ruff:|fmt:[ \\t]*(on|off)|nosec|flake8:|pragma:[ \\t]*no|shellcheck[ \\t]+disable)"
+
 _injectComment: {
 	rule_id: "comment-block"
 	channel: "agent"
 	text: """
 		STOP — delete this comment block. House style (AGENTS.md → Comments & Documentation) forbids comment blocks; the default answer is DELETE, not justify.
 		Before you keep ANY of it, the burden is on you to pass all three, out loud: (1) name the exact category — hidden constraint / non-obvious invariant / workaround tied to a NAMED bug+issue / external quirk with a NAMED source; nothing else exists. (2) Show why a better NAME cannot carry it. (3) Show why a TEST cannot pin it.
+		There is NO length exception — collapsing the block to a single line does not redeem it. The bar is the category test above, not brevity. Fail it → delete, whatever the length.
 		Fail any step, or find yourself reaching for words like "load-bearing", "subtle", "important to note", "for clarity", or any defense of your own choices → that IS the leakage; delete the whole block now and fix the name.
 		Restating WHAT the code does, walkthroughs, and process narration are auto-delete — do not even evaluate them.
+		"""
+}
+
+_injectLint: {
+	rule_id: "lint-suppression"
+	channel: "agent"
+	text: """
+		STOP — delete this linter directive. House style (AGENTS.md → Comments & Documentation) bans non-technical comments, suppressions, and pragmas (# noqa, # type: ignore, // eslint-disable, // @ts-expect-error, # shellcheck disable, and the like).
+		A suppression silences the tool instead of fixing the code. Fix the underlying issue — the type, the unused import, the real violation — so the directive is unnecessary.
+		If the suppression is genuinely unavoidable, that is a NAMED external-quirk exception: state the tool, the exact rule, and why the code cannot satisfy it — out loud, before keeping it. Default is DELETE.
 		"""
 }
 
@@ -70,4 +84,52 @@ hash_comment_block_multiedit: {
 		tool_input: edits: list.MatchN(>0, {new_string: _hashBlock, ...})
 	}
 	then: inject: _injectComment
+}
+
+slash_lint_suppression_edit: {
+	when: hook.#PreToolUse & tool.#Edit & {
+		tool_input: file_path:  _slashFile
+		tool_input: new_string: _slashLint
+	}
+	then: inject: _injectLint
+}
+
+slash_lint_suppression_write: {
+	when: hook.#PreToolUse & tool.#Write & {
+		tool_input: file_path: _slashFile
+		tool_input: content:   _slashLint
+	}
+	then: inject: _injectLint
+}
+
+slash_lint_suppression_multiedit: {
+	when: hook.#PreToolUse & tool.#MultiEdit & {
+		tool_input: file_path: _slashFile
+		tool_input: edits: list.MatchN(>0, {new_string: _slashLint, ...})
+	}
+	then: inject: _injectLint
+}
+
+hash_lint_suppression_edit: {
+	when: hook.#PreToolUse & tool.#Edit & {
+		tool_input: file_path:  _hashFile
+		tool_input: new_string: _hashLint
+	}
+	then: inject: _injectLint
+}
+
+hash_lint_suppression_write: {
+	when: hook.#PreToolUse & tool.#Write & {
+		tool_input: file_path: _hashFile
+		tool_input: content:   _hashLint
+	}
+	then: inject: _injectLint
+}
+
+hash_lint_suppression_multiedit: {
+	when: hook.#PreToolUse & tool.#MultiEdit & {
+		tool_input: file_path: _hashFile
+		tool_input: edits: list.MatchN(>0, {new_string: _hashLint, ...})
+	}
+	then: inject: _injectLint
 }
