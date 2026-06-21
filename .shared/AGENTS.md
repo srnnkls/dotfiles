@@ -134,3 +134,16 @@ Use `test` skill for TDD workflow:
 **Shortening is not the same as earning its keep.** Collapsing a six-line comment to one line doesn't redeem it — if the line still falls in a delete-on-sight category, delete it; if clarity then drops, the names are wrong.
 
 Adding a multi-line comment block trips a reminder (the `fas` hook) to reconsider whether it earns its keep. Treat it as the moment to rename or add a test first — not a line to wave through.
+
+## MANDATORY: Emphasis in Markup
+
+Applies to all markup and prose outputs — Markdown, docstrings, comments, PR descriptions, READMEs, chat.
+
+**Emphasis is reserved strictly for terminology or genuinely distinct/contrastive items.** Italics mark a defined term on introduction, the name of a source-kind or category, or a load-bearing contrast (e.g. rendered-vs-source). Nothing else earns it.
+
+**Delete on sight:**
+- formatting-labels — bolded lead-ins that restate the item that follows
+- gratuitous inline emphasis used for tone, importance, or rhythm
+- emphasis as a substitute for structure — if a point needs to stand out, give it its own line, heading, or list item, not bold
+
+The test: does the emphasis mark a *term* or a *genuine contrast*? If not, strip it.
