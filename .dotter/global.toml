@@ -55,6 +55,7 @@
 
 [pi.files]
 ".pi/extensions" = { target = "~/.pi/agent/extensions", type = "symbolic" }
+".pi/settings/pi-vertex.json" = { target = "~/.pi/agent/settings/pi-vertex.json", type = "symbolic" }
 
 [tropos.files]
 ".cache/tropos/agents" = { target = "~/.claude/agents", type = "symbolic" }

@@ -237,6 +237,10 @@ bfs() {
   command bfs -exclude \( -name .git -o -name node_modules -o -name .venv -o -name __pycache__ -o -name .cache -o -name target -o -name dist -o -name build \) "$@"
 }
 
+pi() {
+  GOOGLE_CLOUD_PROJECT=code17-main command pi "$@"
+}
+
 # z
 zinit light agkozak/zsh-z
 
