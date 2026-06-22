@@ -63,6 +63,7 @@ fzf = "latest"
 claude = "latest"
 "npm:@sourcegraph/scip-typescript" = "latest"
 actionlint = "latest"
+"go:cuelang.org/go/cmd/cue" = "latest"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"
