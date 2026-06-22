@@ -1,10 +1,8 @@
 #!/bin/sh
-# Tell the daemon the next server-switch should install server-edit bindings,
-# then open the file(s). Eval is best-effort: if the daemon is down, the second
-# emacsclient call will start it (or fall back via ALTERNATE_EDITOR).
-/usr/bin/env emacsclient --eval '(setq +server-edit-next t)' >/dev/null 2>&1 || true
-# macOS 14+ cooperative activation: the daemon can't self-focus, so route the
-# activation through LaunchServices once the frame is up (see open(1)).
-# TODO(emacs-mac#138): drop the open(1) line once native focus ships — https://github.com/jdtsmith/emacs-mac/pull/138
+caller=$(osascript -e 'tell application "System Events" to get bundle identifier of first application process whose frontmost is true' 2>/dev/null)
+caller_elisp=nil
+[ -n "$caller" ] && caller_elisp="\"$caller\""
+/usr/bin/env emacsclient --eval "(setq +server-edit-next t +server-edit-caller $caller_elisp +server-edit-window-config (current-window-configuration))" >/dev/null 2>&1 || true
+# TODO(emacs-mac#138): drop the open -a line once native focus ships — https://github.com/jdtsmith/emacs-mac/pull/138
 (sleep 0.2; open -a /Applications/Emacs.app >/dev/null 2>&1) &
 exec /usr/bin/env emacsclient "$@"
