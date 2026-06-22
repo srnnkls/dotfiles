@@ -7,14 +7,19 @@ import (
 	"github.com/srnnkls/fas/cue/tool"
 )
 
-_slashFile: =~"\\.(go|rs|ts|tsx|js|jsx|mjs|cjs|c|h|cc|cpp|hpp|java)$"
-_hashFile:  =~"\\.(py|sh|bash)$"
+_slashFile: =~"\\.(go|rs|ts|tsx|js|jsx|mjs|cjs|c|h|cc|cpp|hpp|java|cue|kdl|kt|kts|scala|swift|dart|php|cs|proto|zig)$"
+_hashFile:  =~"\\.(py|sh|bash|zsh|fish|toml|yaml|yml|rb|pl|r|jl|nix|tf|ps1)$"
+_semiFile:  =~"\\.(el|lisp|lsp|cl|clj|cljs|cljc|edn|scm|ss|rkt|fnl)$"
+_dashFile:  =~"\\.(lua|sql|hs|lhs|elm|applescript)$"
 
 _slashBlock: =~"(?m)(^[ \\t]*//[^\\n]*\\n[ \\t]*//|/\\*\\*?[ \\t]*$)"
 _hashBlock:  =~"(?m)^[ \\t]*#[^!\\n][^\\n]*\\n[ \\t]*#"
+_semiBlock:  =~"(?m)^[ \\t]*;[^\\n]*\\n[ \\t]*;"
+_dashBlock:  =~"(?m)^[ \\t]*--[^\\n]*\\n[ \\t]*--"
 
 _slashLint: =~"(?i)(//|/\\*)[ \\t]*(eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|prettier-ignore|biome-ignore|nolint|istanbul ignore|[cv]8 ignore|stylelint-disable)"
-_hashLint:  =~"(?i)#[ \\t]*(noqa|type:[ \\t]*ignore|pylint:|pyright:|mypy:|ruff:|fmt:[ \\t]*(on|off)|nosec|flake8:|pragma:[ \\t]*no|shellcheck[ \\t]+disable)"
+_hashLint:  =~"(?i)#[ \\t]*(noqa|type:[ \\t]*ignore|pylint:|pyright:|mypy:|ruff:|fmt:[ \\t]*(on|off)|nosec|flake8:|pragma:[ \\t]*no|shellcheck[ \\t]+disable|rubocop:|yamllint|tflint-ignore)"
+_dashLint:  =~"(?i)--+[ \\t]*(luacheck:|noqa|@diagnostic|stylua:|sqlfluff:)"
 
 _injectComment: {
 	rule_id: "comment-block"
@@ -86,6 +91,54 @@ hash_comment_block_multiedit: {
 	then: inject: _injectComment
 }
 
+semi_comment_block_edit: {
+	when: hook.#PreToolUse & tool.#Edit & {
+		tool_input: file_path:  _semiFile
+		tool_input: new_string: _semiBlock
+	}
+	then: inject: _injectComment
+}
+
+semi_comment_block_write: {
+	when: hook.#PreToolUse & tool.#Write & {
+		tool_input: file_path: _semiFile
+		tool_input: content:   _semiBlock
+	}
+	then: inject: _injectComment
+}
+
+semi_comment_block_multiedit: {
+	when: hook.#PreToolUse & tool.#MultiEdit & {
+		tool_input: file_path: _semiFile
+		tool_input: edits: list.MatchN(>0, {new_string: _semiBlock, ...})
+	}
+	then: inject: _injectComment
+}
+
+dash_comment_block_edit: {
+	when: hook.#PreToolUse & tool.#Edit & {
+		tool_input: file_path:  _dashFile
+		tool_input: new_string: _dashBlock
+	}
+	then: inject: _injectComment
+}
+
+dash_comment_block_write: {
+	when: hook.#PreToolUse & tool.#Write & {
+		tool_input: file_path: _dashFile
+		tool_input: content:   _dashBlock
+	}
+	then: inject: _injectComment
+}
+
+dash_comment_block_multiedit: {
+	when: hook.#PreToolUse & tool.#MultiEdit & {
+		tool_input: file_path: _dashFile
+		tool_input: edits: list.MatchN(>0, {new_string: _dashBlock, ...})
+	}
+	then: inject: _injectComment
+}
+
 slash_lint_suppression_edit: {
 	when: hook.#PreToolUse & tool.#Edit & {
 		tool_input: file_path:  _slashFile
@@ -130,6 +183,30 @@ hash_lint_suppression_multiedit: {
 	when: hook.#PreToolUse & tool.#MultiEdit & {
 		tool_input: file_path: _hashFile
 		tool_input: edits: list.MatchN(>0, {new_string: _hashLint, ...})
+	}
+	then: inject: _injectLint
+}
+
+dash_lint_suppression_edit: {
+	when: hook.#PreToolUse & tool.#Edit & {
+		tool_input: file_path:  _dashFile
+		tool_input: new_string: _dashLint
+	}
+	then: inject: _injectLint
+}
+
+dash_lint_suppression_write: {
+	when: hook.#PreToolUse & tool.#Write & {
+		tool_input: file_path: _dashFile
+		tool_input: content:   _dashLint
+	}
+	then: inject: _injectLint
+}
+
+dash_lint_suppression_multiedit: {
+	when: hook.#PreToolUse & tool.#MultiEdit & {
+		tool_input: file_path: _dashFile
+		tool_input: edits: list.MatchN(>0, {new_string: _dashLint, ...})
 	}
 	then: inject: _injectLint
 }
