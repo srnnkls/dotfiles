@@ -3,6 +3,8 @@ package security
 import (
 	"list"
 
+	"github.com/srnnkls/fas/cue/bash"
+	"github.com/srnnkls/fas/cue/flag"
 	"github.com/srnnkls/fas/cue/hook"
 	"github.com/srnnkls/fas/cue/tool"
 )
@@ -83,12 +85,30 @@ mkfs_device: {
 }
 
 git_add_secret: {
-	when: hook.#PreToolUse & tool.#Bash & {
-		tool_input: command: =~"(?i)\\bgit\\s+add\\b" & =~"(?i)(\\.env($|[ ./])|\\.env\\.(local|development|production|test|staging)|credentials|credential\\.json|id_(rsa|dsa|ecdsa|ed25519)($|[ ./])|\\.pem($|[ ])|\\.key($|[ ])|secret[^ ]*\\.(json|ya?ml|txt)|token[^ ]*\\.(json|ya?ml|txt)|api_?key)"
+	_dotenv:     "(?i)(^|/)\\.env($|\\.)"
+	_credential: "(?i)credentials|credential\\.json"
+	_sshKey:     "(?i)(^|/)id_(rsa|dsa|ecdsa|ed25519)($|\\.)"
+	_pemOrKey:   "(?i)\\.(pem|key)$"
+	_secretBlob: "(?i)(secret|token)[^/]*\\.(json|ya?ml|txt)$"
+	_apiKey:     "(?i)api_?key"
+
+	when: hook.#PreToolUse & tool.#Bash & (bash.#subcommand & {#of: "git", #name: "add"}) & {
+		tool_input: parsed: targets: list.MatchN(>0, =~_dotenv | =~_credential | =~_sshKey | =~_pemOrKey | =~_secretBlob | =~_apiKey)
 	}
 	then: deny: {
 		rule_id:  "git-add-secret"
 		reason:   "Refusing to stage a likely secret (.env / credentials / private key / token). Add it to .gitignore or use a secret manager."
 		severity: "HIGH"
+	}
+}
+
+git_add_all: {
+	when: hook.#PreToolUse & tool.#Bash &
+		(bash.#subcommand & {#of: "git", #name: "add"}) &
+		(flag.#hasOption & {#spellings: ["-A", "--all"]})
+	then: deny: {
+		rule_id:  "git-add-all"
+		reason:   "git add -A / --all is not permitted — stage specific paths so unintended files don't get committed."
+		severity: "MEDIUM"
 	}
 }
