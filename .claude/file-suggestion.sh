@@ -4,10 +4,13 @@
 raw="$(cat)"
 cwd="$(printf '%s' "$raw" | jq -r '.cwd // ""')"
 query="$(printf '%s' "$raw" | jq -r '.query // ""')"
+rawquery="$query"
 # rg --files paths are repo-relative; fold ~/ , cwd, and ./ off the query so @~/repo/path still matches.
 query="${query/#\~\//$HOME/}"
 [ -n "$cwd" ] && query="${query#"$cwd"/}"
 query="${query#./}"
+# CC keeps only suggestions that begin with the exact path the user typed.
+prefix="${rawquery%"$query"}"
 
 prune=(.git node_modules target .venv __pycache__ .mypy_cache .pytest_cache .cache dist build .next .turbo)
 globs=()
@@ -39,7 +42,7 @@ fi
 
 # No pipefail: a SIGPIPE from head must not fail the script, or CC drops every result.
 if [ -z "$query" ]; then
-  printf '%s\n' "$files" | head -n 200
+  printf '%s\n' "$files" | head -n 200 | awk -v p="$prefix" '{print p $0}'
 else
-  printf '%s\n' "$files" | fzf --filter="$query" | head -n 200
+  printf '%s\n' "$files" | fzf --filter="$query" | head -n 200 | awk -v p="$prefix" '{print p $0}'
 fi
