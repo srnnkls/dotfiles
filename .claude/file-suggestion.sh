@@ -11,6 +11,7 @@ query="${query/#\~\//$HOME/}"
 query="${query#./}"
 # CC keeps only suggestions that begin with the exact path the user typed.
 prefix="${rawquery%"$query"}"
+case "$query" in */*) base="${query%/*}/" ;; *) base="" ;; esac
 
 prune=(.git node_modules target .venv __pycache__ .mypy_cache .pytest_cache .cache dist build .next .turbo)
 globs=()
@@ -40,9 +41,25 @@ else
   printf '%s\n' "$files" > "$cache.$$" && mv -f "$cache.$$" "$cache"  # atomic: overlapping invocations never read a partial cache
 fi
 
+next_segment_dirs_first() {
+  awk -v base="$base" -v q="$query" -v p="$prefix" '
+    index($0,q)!=1 { next }
+    { line[++m]=$0
+      rest=substr($0,length(base)+1)
+      s=index(rest,"/")
+      if (s && !(seen[base substr(rest,1,s)]++)) dir[++n]=base substr(rest,1,s)
+    }
+    END {
+      for(i=1;i<=n;i++) print p dir[i]
+      for(i=1;i<=m;i++) print p line[i]
+    }'
+}
+
 # No pipefail: a SIGPIPE from head must not fail the script, or CC drops every result.
 if [ -z "$query" ]; then
   printf '%s\n' "$files" | head -n 200 | awk -v p="$prefix" '{print p $0}'
+elif [ -n "$base" ]; then
+  printf '%s\n' "$files" | next_segment_dirs_first | head -n 200
 else
   printf '%s\n' "$files" | fzf --filter="$query" | head -n 200 | awk -v p="$prefix" '{print p $0}'
 fi
