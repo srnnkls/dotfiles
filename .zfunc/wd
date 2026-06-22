@@ -3,7 +3,9 @@
 #   Wd               # fzf-pick from worktrees (main excluded), confirm, remove
 #   Wd <pattern>     # pre-filtered query; auto-selects on a unique match
 #   Wd -f|-y [...]   # skip confirmation; unlock locked worktrees before removal
-#   Wd -b [...]      # also delete the local branch (git branch -d)
+#   Wd -b [...]      # also delete the local branch; safe delete, falling back to
+#                    #   force-delete when the branch is squash-merged into the
+#                    #   main worktree's branch (ancestry check fails on squash)
 #   Wd -B [...]      # also force-delete the local branch (git branch -D)
 # Tears down any docker compose project whose ConfigFiles live under the
 # worktree (queried via `docker compose ls`); noop if none.
@@ -91,7 +93,21 @@ command git worktree prune
 if (( del_branch )) && [[ -n $branch ]]; then
   if (( force_branch )); then
     command git branch -D "$branch"
+  elif command git branch -d "$branch" 2>/dev/null; then
+    :
   else
-    command git branch -d "$branch"
+    local main_branch mb tree dangling
+    main_branch=$(command git -C "$toplevel" symbolic-ref --short HEAD 2>/dev/null) \
+      || main_branch=main
+    mb=$(command git merge-base "$main_branch" "$branch" 2>/dev/null)
+    [[ -n $mb ]] && tree=$(command git rev-parse "$branch^{tree}" 2>/dev/null)
+    [[ -n $tree ]] && dangling=$(command git commit-tree "$tree" -p "$mb" -m _ 2>/dev/null)
+    if [[ -n $dangling && $(command git cherry "$main_branch" "$dangling" 2>/dev/null) == "-"* ]]; then
+      print -u2 "$0: $branch squash-merged into $main_branch; force-deleting"
+      command git branch -D "$branch"
+    else
+      print -u2 "$0: branch $branch not merged into $main_branch; keeping (use -B to force)"
+      return 1
+    fi
   fi
 fi
