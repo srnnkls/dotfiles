@@ -4,6 +4,9 @@
 .dotter/cache/
 .cache/
 
+# fnox age cache (machine-local, holds resolved secrets)
+*.local.toml
+
 # Lock files
 .claude/hooks/uv.lock
 

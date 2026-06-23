@@ -201,7 +201,7 @@ zinit light ajeetdsouza/zoxide
 
 # Report $PWD to the terminal via OSC 7 so new tabs/splits inherit the directory.
 autoload -Uz add-zsh-hook
-_emit_osc7_cwd() { printf '\e]7;file://%s%s\e\\' "$HOST" "$PWD" }
+_emit_osc7_cwd() { [[ -t 1 ]] && printf '\e]7;file://%s%s\e\\' "$HOST" "$PWD" }
 add-zsh-hook chpwd _emit_osc7_cwd
 _emit_osc7_cwd
 
@@ -238,7 +238,8 @@ bfs() {
 }
 
 pi() {
-  GOOGLE_CLOUD_PROJECT=code17-main command pi "$@"
+  local k=$(cd "$HOME/.pi/agent" && fnox get OPENROUTER_API_KEY 2>/dev/null)
+  GOOGLE_CLOUD_PROJECT=code17-main OPENROUTER_API_KEY=$k command pi "$@"
 }
 
 # z
