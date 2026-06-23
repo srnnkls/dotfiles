@@ -64,6 +64,7 @@ claude = "latest"
 "npm:@sourcegraph/scip-typescript" = "latest"
 actionlint = "latest"
 "go:cuelang.org/go/cmd/cue" = "latest"
+hk = "latest"
 "npm:@earendil-works/pi-coding-agent" = "latest"
 
 [tasks.init]
