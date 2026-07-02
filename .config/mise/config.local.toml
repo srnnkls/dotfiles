@@ -4,7 +4,7 @@ TROPOS_DIR = "{{env.HOME}}/projects/tropos"
 FNOX_AGE_KEY = "{{ exec(command='security find-generic-password -s fnox-age-key -w') }}"
 
 [settings]
-trusted_config_paths = ["~/.config/mise", "~/.claude", "~/projects/anax", "~/projects/phora", "~/project/nmnm", "~/project/sira"]
+trusted_config_paths = ["~/.config/mise", "~/.claude", "~/projects/anax", "~/projects/phora", "~/project/nmnm", "~/project/sira", "~/projects/fas"]
 
 [tools]
 "cargo:inferno" = "latest"
