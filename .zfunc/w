@@ -107,6 +107,17 @@ else
   return 1
 fi
 
+# The branch may already be checked out in a worktree whose directory name
+# differs from the branch name.
+local existing
+existing=$(command git worktree list --porcelain | awk -v b="branch refs/heads/$local_branch" '
+  /^worktree /{p=substr($0,10)} $0==b{print p; exit}')
+if [[ -n $existing ]]; then
+  print -u2 "$0: → $existing"
+  cd -- "$existing"
+  return
+fi
+
 local wt_path="$toplevel/.worktrees/${local_branch//\//-}"
 
 if [[ -d $wt_path ]]; then
