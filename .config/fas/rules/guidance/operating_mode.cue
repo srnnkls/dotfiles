@@ -6,25 +6,25 @@ import (
 	"github.com/srnnkls/fas/cue/hook"
 )
 
-// Push the driver toward Claude Fable's operating profile — organised by MINDSET
+// Push the driver toward a proactive operating mode — organised by MINDSET
 // (how to approach the turn), WORKFLOW (how to structure the work), and ACTING
 // (bias to execute and verify). Grounded in a transcript analysis of this user's
-// sessions (anax store): vs Fable, Opus 4.8 narrates more and acts less, spawns
-// fewer sub-agents (Agent 2.6% of tool calls vs 3.7%) and parallelises less
-// (18% of tool-bearing turns issue >=2 calls vs 42%). The full prose profile
-// lives in CLAUDE.md; these fire concise reinforcement at meaningful moments.
+// sessions (anax store): Opus 4.8 narrates more and acts less, spawns fewer
+// sub-agents (Agent 2.6% of tool calls) and parallelises less (18% of
+// tool-bearing turns issue >=2 calls). The full prose profile lives in
+// CLAUDE.md; these fire concise reinforcement at meaningful moments.
 //
-// GAP: hook payloads carry no model id, so these can't be scoped to Opus; they
-// fire for whichever model drives (on Fable, redundant). Turn-end ACTING rules
-// (recover an early stop) need a continuation lane fas lacks. Both tracked in
+// GAP: hook payloads carry no model id, so these can't be scoped to a specific
+// model; they fire for whichever model drives. Turn-end ACTING rules (recover an
+// early stop) need a continuation lane fas lacks. Both tracked in
 // ~/projects/fas/scopes/draft/continuation-and-model-matching.
 
 // ---------------------------------------------------------------- MINDSET ----
 
-fable_mindset: {
+proactive_mindset: {
 	when: hook.#UserPromptSubmit
 	then: inject: {
-		rule_id:  "fable-mindset"
+		rule_id:  "proactive-mindset"
 		channel:  "agent"
 		priority: 40
 		text: """
@@ -36,20 +36,20 @@ fable_mindset: {
 // --------------------------------------------------------------- WORKFLOW ----
 
 // Before spawning: parallelise. After spawning: don't block.
-fable_parallel_dispatch: {
+proactive_parallel_dispatch: {
 	when: hook.#PreToolUse & {tool_name: "Agent"}
 	then: inject: {
-		rule_id:  "fable-parallel-dispatch"
+		rule_id:  "proactive-parallel-dispatch"
 		channel:  "agent"
 		priority: 40
 		text:     "If other subtasks here are independent, dispatch them as additional Agent calls in THIS message so they run concurrently — don't spawn one, wait for it, then spawn the next."
 	}
 }
 
-fable_delegate_async: {
+proactive_delegate_async: {
 	when: hook.#PostToolUse & {tool_name: "Agent" | "TaskCreate"}
 	then: inject: {
-		rule_id: "fable-delegate-async"
+		rule_id: "proactive-delegate-async"
 		channel: "agent"
 		text:    "Sub-agent running — keep working on independent threads instead of blocking on its result. Intervene only if it goes off track or is missing context."
 	}
@@ -59,30 +59,30 @@ fable_delegate_async: {
 
 // A plan exists with queued work and nothing in flight — the moment to execute,
 // not to keep refining the list.
-fable_execute_the_plan: {
+proactive_execute_the_plan: {
 	when: hook.#PostToolUse & {
 		tool_name: "TodoWrite"
 		tool_input: todos: list.MatchN(>0, {status: "pending", ...}) & list.MatchN(0, {status: "in_progress", ...})
 	}
 	then: inject: {
-		rule_id:  "fable-execute-the-plan"
+		rule_id:  "proactive-execute-the-plan"
 		channel:  "agent"
 		priority: 40
 		text:     "Plan captured — now execute. Start the first task immediately and dispatch independent ones as parallel sub-agents; don't keep refining the list before acting."
 	}
 }
 
-// A command failed with diagnostic output — Fable's signature is to route around
+// A command failed with diagnostic output — the signature move is to route around
 // the obstacle (invent a workaround, build a probe, switch strategy) rather than
 // stop or hand the failure back. stderr must be non-empty so a benign non-zero
 // (e.g. grep with no match) doesn't trip it.
-fable_workaround_on_failure: {
+proactive_workaround_on_failure: {
 	when: hook.#PostToolUse & {
 		tool_name: "Bash"
 		tool_response: {exit_code: !=0, stderr: =~".+", ...}
 	}
 	then: inject: {
-		rule_id:  "fable-workaround-on-failure"
+		rule_id:  "proactive-workaround-on-failure"
 		channel:  "agent"
 		priority: 40
 		text:     "That command failed — a blocked path isn't a dead end. Read the actual error, then route around it: adjust the command, use a different tool, or build a small scaffold (a script, a probe, a throwaway server) to get what you need. If the whole approach failed, find the real cause and switch strategy rather than retrying the same way. Report blocked or ask the user only after you've genuinely tried another route."
