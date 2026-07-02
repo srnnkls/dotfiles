@@ -44,6 +44,7 @@
 ".claude/ripgreprc" = { target = "~/.claude/ripgreprc", type = "symbolic" }
 ".claude/keybindings.json" = "~/.claude/keybindings.json"
 ".claude/commands" = "~/.claude/commands"
+".claude/output-styles" = "~/.claude/output-styles"
 
 [codex.files]
 ".config/codex/config.toml" = { target = "~/.codex/config.toml", type = "symbolic" }
