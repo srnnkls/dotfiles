@@ -33,13 +33,25 @@ done
 
 local target rc
 if [[ $0 != W && -z $base_arg ]]; then
-  local -a worktrees
-  worktrees=(${(f)"$(command git worktree list | sed 's/ .*//')"})
+  # Lines are "<path>\t<branch>" so fzf matches a query against either the
+  # worktree directory or the branch name (whose /-as-- path differs).
+  local wt_raw
+  wt_raw=$(command git worktree list --porcelain | command awk '
+    /^worktree /{p=substr($0,10); b=""}
+    /^branch /{b=substr($0,8); sub(/^refs\/heads\//,"",b)}
+    /^detached/{b="(detached)"}
+    /^$/{if(p!="") print p"\t"b; p=""}
+    END{if(p!="") print p"\t"b}')
+  local -a wt_lines
+  wt_lines=("${(@f)wt_raw}")
 
-  if (( ${#worktrees} )); then
-    target=$(printf '%s\n' $worktrees \
-      | fzf --select-1 --exit-0 --query="$*" --prompt='worktree> ')
+  if (( ${#wt_lines} )); then
+    local line
+    line=$(printf '%s\n' $wt_lines \
+      | fzf --select-1 --exit-0 --delimiter=$'\t' --with-nth=2,1 \
+            --query="$*" --prompt='worktree> ')
     rc=$?
+    target=${line%%$'\t'*}
     case $rc in
       0) print -u2 "$0: → $target"; cd -- "$target"; return ;;
       1) print -u2 "$0: no worktree matched${*:+ \'$*\'} — searching branches…" ;;

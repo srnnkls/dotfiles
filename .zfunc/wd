@@ -30,18 +30,28 @@ done
 local toplevel
 toplevel=$(command git worktree list | head -n1 | sed 's/ .*//')
 
-local -a worktrees
-worktrees=(${(f)"$(command git worktree list | sed 's/ .*//')"})
-worktrees=(${worktrees:#$toplevel})
+# Lines are "<path>\t<branch>" so fzf matches a query against either the
+# worktree directory or the branch name (whose /-as-- path differs).
+local wt_raw
+wt_raw=$(command git worktree list --porcelain | command awk '
+  /^worktree /{p=substr($0,10); b=""}
+  /^branch /{b=substr($0,8); sub(/^refs\/heads\//,"",b)}
+  /^detached/{b="(detached)"}
+  /^$/{if(p!="") print p"\t"b; p=""}
+  END{if(p!="") print p"\t"b}')
+local -a wt_lines
+wt_lines=("${(@f)wt_raw}")
+wt_lines=(${wt_lines:#${toplevel}$'\t'*})
 
-if (( ! ${#worktrees} )); then
+if (( ! ${#wt_lines} )); then
   print -u2 "$0: no removable worktrees"
   return 1
 fi
 
-local target rc
-target=$(printf '%s\n' $worktrees \
-  | fzf --select-1 --exit-0 --query="${query[*]}" --prompt='delete worktree> ')
+local target rc line
+line=$(printf '%s\n' $wt_lines \
+  | fzf --select-1 --exit-0 --delimiter=$'\t' --with-nth=2,1 \
+        --query="${query[*]}" --prompt='delete worktree> ')
 rc=$?
 case $rc in
   0) ;;
@@ -49,11 +59,13 @@ case $rc in
   130) print -u2 "$0: cancelled"; return $rc ;;
   *)   print -u2 "$0: fzf exited $rc"; return $rc ;;
 esac
-[[ -z $target ]] && { print -u2 "$0: no worktree selected"; return 1; }
+[[ -z $line ]] && { print -u2 "$0: no worktree selected"; return 1; }
+target=${line%%$'\t'*}
 
 local branch=""
 if (( del_branch )); then
-  branch=$(command git -C "$target" symbolic-ref --short HEAD 2>/dev/null) || branch=""
+  branch=${line#*$'\t'}
+  [[ $branch == "(detached)" ]] && branch=""
 fi
 
 if (( ! force )); then
