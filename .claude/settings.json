@@ -15,7 +15,7 @@
   "permissions": {
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "opus[1m]",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -127,6 +127,7 @@
   "autoMemoryEnabled": false,
   "theme": "auto",
   "editorMode": "vim",
+  "verbose": false,
   "autoCompactEnabled": false,
   "skipAutoPermissionPrompt": true
 }
