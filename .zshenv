@@ -1,2 +1,10 @@
 # Set before /etc/zshrc so macOS Terminal's session restore never merges plain, timestamp-less history into ~/.zsh_history.
 export SHELL_SESSIONS_DISABLE=1
+
+# `mosh host` runs `ssh host mosh-server`, a non-interactive shell that sources only .zshenv;
+# Homebrew's PATH is set in .zprofile (login-only), so mosh-server needs resolving here too.
+export PATH="/opt/homebrew/bin:$PATH"
+
+# mosh-server aborts without a UTF-8 locale; the non-interactive SSH env supplies none, so default one.
+: ${LANG:=en_US.UTF-8}
+export LANG
