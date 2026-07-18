@@ -237,11 +237,6 @@ bfs() {
   command bfs -exclude \( -name .git -o -name node_modules -o -name .venv -o -name __pycache__ -o -name .cache -o -name target -o -name dist -o -name build \) "$@"
 }
 
-pi() {
-  local k=$(cd "$HOME/.pi/agent" && fnox get OPENROUTER_API_KEY 2>/dev/null)
-  GOOGLE_CLOUD_PROJECT=code17-main OPENROUTER_API_KEY=$k command pi "$@"
-}
-
 # z
 zinit light agkozak/zsh-z
 
