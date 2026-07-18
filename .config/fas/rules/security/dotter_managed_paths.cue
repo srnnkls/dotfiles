@@ -36,12 +36,19 @@ _dotterTargets: [
 	".claude/agents",
 	".claude/skills",
 	".codex/config.toml",
-	".pi/agent",
+	".pi/agent/extensions",
+	".pi/agent/settings/pi-vertex.json",
+	".pi/agent/fnox.toml",
+	".pi/agent/agents",
+	".pi/agent/skills",
+	".pi/agent/AGENTS.md",
 ]
 
-_dotterRe: "^(~|\\$HOME|/Users/[^/]+|/home/[^/]+)/(" +
+_dotterPathRe: "(~|\\$HOME|/Users/[^/]+|/home/[^/]+)/(" +
 	strings.Join([for t in _dotterTargets {strings.Replace(t, ".", "\\.", -1)}], "|") +
 	")(/|$)"
+
+_dotterRe: "^" + _dotterPathRe
 
 _dotterReason: "This path is managed by dotter — edit the source in ~/dotfiles and run `dotter deploy`, not the deployed copy."
 
@@ -69,13 +76,30 @@ dotter_managed_multiedit: {
 	}
 }
 
+_alwaysWrites: "\\b(rm|cp|mv|ln|dd|tee|install|truncate|chmod|chown|chgrp|mkdir|rmdir|touch|trash|rsync)\\b"
+_inPlaceEdit: "\\b(sed|perl)\\b[^|;&]*\\s-[a-zA-Z]*i\\b"
+
+_writeCommandRe: "(?i)(" + _alwaysWrites + "|" + _inPlaceEdit + ")"
+_dotterRedirectRe: "^[0-9]*>>?" + _dotterPathRe
+
 dotter_managed_bash_write: {
 	when: hook.#PreToolUse & tool.#Bash & {
-		tool_input: command: =~"(?i)\\b(rm|cp|mv|ln|dd|tee|install|truncate|chmod|chown|chgrp|mkdir|rmdir|touch|trash|rsync|sed|perl)\\b"
+		tool_input: command: =~_writeCommandRe
 		tool_input: parsed: targets: list.MatchN(>0, =~_dotterRe)
 	}
 	then: deny: {
 		rule_id:  "dotter-managed-path-bash"
+		reason:   _dotterReason
+		severity: "HIGH"
+	}
+}
+
+dotter_managed_bash_redirect: {
+	when: hook.#PreToolUse & tool.#Bash & {
+		tool_input: parsed: attributes: redirections: list.MatchN(>0, =~_dotterRedirectRe)
+	}
+	then: deny: {
+		rule_id:  "dotter-managed-path-redirect"
 		reason:   _dotterReason
 		severity: "HIGH"
 	}
