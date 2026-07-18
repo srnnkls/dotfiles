@@ -1,2 +1,4 @@
 [embeddings]
 enabled = true
+hnsw_ef_construction = 16
+boilerplate_mode = "skip"
