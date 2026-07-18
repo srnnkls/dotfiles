@@ -6,8 +6,8 @@ import "github.com/srnnkls/fas/cue/hook"
 // Phase A.5 test-review gate → Phase B implementer → Phase C reviewers — and an
 // orchestrator that NEVER authors code or tests, only dispatches and verifies
 // (~/projects/tropos/skills/implement). Opus keeps shortcutting it: spawning a
-// generic `Agent` for phase work instead of the dedicated task-tester /
-// task-implementer / task-reviewer subagents, so workflow.cue's phase-transition
+// generic `Agent` for phase work instead of the dedicated tester /
+// implementer / reviewer subagents, so workflow.cue's phase-transition
 // nudges never engage and the never-author invariant slips.
 //
 // Two layers reinforce the protocol:
@@ -25,15 +25,15 @@ dispatch_use_tester: {
 	when: hook.#PreToolUse & {
 		tool_name: "Task" | "Agent"
 		tool_input: {
-			description: =~"(?i)(\\b(write|add|strengthen|update|fix|red)\\b[^\\n]*\\btests?\\b|\\btdd\\b|\\bfailing tests?\\b)"
-			subagent_type?: !="task-tester"
+			description:    =~"(?i)(\\b(write|add|strengthen|update|fix|red)\\b[^\\n]*\\btests?\\b|\\btdd\\b|\\bfailing tests?\\b)"
+			subagent_type?: !="tester"
 		}
 	}
 	then: inject: {
 		rule_id:  "dispatch-use-tester"
 		channel:  "agent"
 		priority: 60
-		text:     "This is Phase A (tester) work — dispatch it as the dedicated `task-tester` subagent, not a generic Agent, so the phase-transition protocol engages (A → A.5 test-review gate → B → C). The orchestrator NEVER authors tests; delegate. Verify RED before moving on."
+		text:     "This is Phase A (tester) work — dispatch it as the dedicated `tester` subagent, not a generic Agent, so the phase-transition protocol engages (A → A.5 test-review gate → B → C). The orchestrator NEVER authors tests; delegate. Verify RED before moving on."
 	}
 }
 
@@ -41,15 +41,15 @@ dispatch_use_implementer: {
 	when: hook.#PreToolUse & {
 		tool_name: "Task" | "Agent"
 		tool_input: {
-			description: =~"(?i)(\\bimplement(ation|ing)?\\b|\\bmake [^\\n]{0,24}\\bpass\\b|\\bgreen state\\b|\\bbuild (the )?feature\\b)"
-			subagent_type?: !="task-implementer"
+			description:    =~"(?i)(\\bimplement(ation|ing)?\\b|\\bmake [^\\n]{0,24}\\bpass\\b|\\bgreen state\\b|\\bbuild (the )?feature\\b)"
+			subagent_type?: !="implementer"
 		}
 	}
 	then: inject: {
 		rule_id:  "dispatch-use-implementer"
 		channel:  "agent"
 		priority: 60
-		text:     "This is Phase B (implementer) work — dispatch it as the dedicated `task-implementer` subagent, not a generic Agent. Precondition: tests exist, are RED, and cleared the Phase A.5 review gate. The orchestrator NEVER writes code; delegate, then verify GREEN."
+		text:     "This is Phase B (implementer) work — dispatch it as the dedicated `implementer` subagent, not a generic Agent. Precondition: tests exist, are RED, and cleared the Phase A.5 review gate. The orchestrator NEVER writes code; delegate, then verify GREEN."
 	}
 }
 
@@ -57,22 +57,22 @@ dispatch_use_reviewer: {
 	when: hook.#PreToolUse & {
 		tool_name: "Task" | "Agent"
 		tool_input: {
-			description: =~"(?i)\\breview(s|er|ers|ing)?\\b"
-			subagent_type?: !="task-reviewer"
+			description:    =~"(?i)\\breview(s|er|ers|ing)?\\b"
+			subagent_type?: !="reviewer"
 		}
 	}
 	then: inject: {
 		rule_id:  "dispatch-use-reviewer"
 		channel:  "agent"
 		priority: 60
-		text:     "Review work — per role, dispatch a Claude `task-reviewer` subagent PLUS one `peer run` for the external reviewers (codex + gemini, per validation.yaml review_config). `peer run` fans out to all external harnesses; never shell out to codex/gemini directly. Every batch is reviewed before commit. See the `peer` skill."
+		text:     "Review work — per role, dispatch a Claude `reviewer` subagent PLUS one `peer run` for the external reviewers (codex + gemini, per validation.yaml review_config). `peer run` fans out to all external harnesses; never shell out to codex/gemini directly. Every batch is reviewed before commit. See the `peer` skill."
 	}
 }
 
 // ------------------------------------------------------- ROLE CONTRACTS (Start) ----
 
 tester_role_contract: {
-	when: hook.#SubagentStart & {agent_type: "task-tester"}
+	when: hook.#SubagentStart & {agent_type: "tester"}
 	then: inject: {
 		rule_id: "tester-role-contract"
 		channel: "agent"
@@ -85,7 +85,7 @@ tester_role_contract: {
 }
 
 implementer_role_contract: {
-	when: hook.#SubagentStart & {agent_type: "task-implementer"}
+	when: hook.#SubagentStart & {agent_type: "implementer"}
 	then: inject: {
 		rule_id: "implementer-role-contract"
 		channel: "agent"
@@ -98,7 +98,7 @@ implementer_role_contract: {
 }
 
 reviewer_role_contract: {
-	when: hook.#SubagentStart & {agent_type: "task-reviewer"}
+	when: hook.#SubagentStart & {agent_type: "reviewer"}
 	then: inject: {
 		rule_id: "reviewer-role-contract"
 		channel: "agent"
