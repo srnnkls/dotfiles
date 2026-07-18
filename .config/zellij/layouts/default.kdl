@@ -1,0 +1,43 @@
+layout {
+    default_tab_template {
+        children
+
+        pane size=1 borderless=true {
+            plugin location="zjstatus" {
+                format_left   "{mode}#[bg=#222436] {tabs}"
+                format_center "{pipe_zjstatus_hints}"
+                format_right  "#[fg=#c099ff,bg=#222436,bold]{session} #[fg=#828bb8,bg=#222436]{datetime}"
+                format_space  "#[bg=#222436]"
+                format_hide_on_overlength "true"
+                format_precedence "crl"
+
+                border_enabled "false"
+                hide_frame_for_single_pane "false"
+
+                mode_normal       "#[bg=#c3e88d,fg=#222436,bold] NORMAL "
+                mode_locked       "#[bg=#828bb8,fg=#222436,bold] LOCKED "
+                mode_pane         "#[bg=#82aaff,fg=#222436,bold] PANE "
+                mode_tab          "#[bg=#86e1fc,fg=#222436,bold] TAB "
+                mode_resize       "#[bg=#ff966c,fg=#222436,bold] RESIZE "
+                mode_move         "#[bg=#ff757f,fg=#222436,bold] MOVE "
+                mode_scroll       "#[bg=#ffc777,fg=#222436,bold] SCROLL "
+                mode_enter_search "#[bg=#ffc777,fg=#222436,bold] SEARCH "
+                mode_search       "#[bg=#ffc777,fg=#222436,bold] SEARCH "
+                mode_rename_tab   "#[bg=#86e1fc,fg=#222436,bold] RENAME "
+                mode_rename_pane  "#[bg=#82aaff,fg=#222436,bold] RENAME "
+                mode_session      "#[bg=#c099ff,fg=#222436,bold] SESSION "
+                mode_tmux         "#[bg=#ff757f,fg=#222436,bold] TMUX "
+
+                tab_normal      "#[fg=#828bb8,bg=#222436] {index} {name} "
+                tab_active      "#[fg=#222436,bg=#82aaff,bold] {index} {name} "
+                tab_sync_active "#[fg=#222436,bg=#c3e88d,bold] {index} {name} "
+                tab_separator   "#[bg=#222436] "
+
+                pipe_zjstatus_hints_format "#[fg=#828bb8,bg=#222436]{output}"
+
+                datetime        "{format} "
+                datetime_format "%a %d %b %H:%M"
+            }
+        }
+    }
+}

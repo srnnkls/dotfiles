@@ -32,6 +32,8 @@
 
 [zellij.files]
 ".config/zellij/config.kdl" = { target = "~/.config/zellij/config.kdl", type = "symbolic" }
+".config/zellij/themes" = { target = "~/.config/zellij/themes", type = "symbolic" }
+".config/zellij/layouts" = { target = "~/.config/zellij/layouts", type = "symbolic" }
 
 [ripgrep.files]
 ".config/ripgrep/config" = { target = "~/.config/ripgrep/config", type = "symbolic" }
@@ -61,6 +63,7 @@
 
 [tropos.files]
 ".cache/tropos/agents" = { target = "~/.claude/agents", type = "symbolic", recurse = false }
+".cache/tropos-codex/agents" = { target = "~/.codex/agents", type = "symbolic", recurse = false }
 ".cache/tropos/skills" = { target = "~/.claude/skills", type = "symbolic", recurse = false }
 ".cache/tropos-pi/agents" = { target = "~/.pi/agent/agents", type = "symbolic", recurse = false }
 ".cache/tropos-pi/skills" = { target = "~/.pi/agent/skills", type = "symbolic", recurse = false }
