@@ -18,7 +18,6 @@ uv_venv_auto = true
 bun = true
 
 [tools]
-bat = "latest"
 bun = "latest"
 "cargo:emacs-lsp-booster" = "latest"
 copier = "latest"
@@ -37,11 +36,9 @@ yq = "latest"
 "github:facebookincubator/scrut" = "latest"
 "npm:openskills" = "latest"
 "pipx:tombi" = "latest"
-"pipx:git-filter-repo" = "latest"
 "npm:@sourcegraph/scip-python" = "latest"
 uv = "latest"
 ast-grep = "latest"
-fnox = "latest"
 opencode = "latest"
 "npm:tree-sitter-cli" = "latest"
 hyperfine = "latest"
@@ -67,6 +64,11 @@ actionlint = "latest"
 hk = "latest"
 "github:srnnkls/fas" = "latest"
 "npm:@earendil-works/pi-coding-agent" = "latest"
+"github:srnnkls/git-worktreeinclude" = "latest"
+git-filter-repo = "latest"
+herdr = "latest"
+"github:jdx/fnox" = "latest"
+bat = "latest"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"
