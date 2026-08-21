@@ -5,55 +5,6 @@ import (
 	"github.com/srnnkls/fas/cue/tool"
 )
 
-_findingBar: """
-	FINDING BAR (skills/review/reference/finding-bar.md):
-	1. A finding names a REACHABLE TRIGGER and the WRONG OUTCOME it produces. Neither → not a finding. "Could be unsafe if" / "should also handle" / "consider hardening" are not triggers.
-	2. Group by mechanism. Touching a state machine — publication, sealing, invalidation, recovery, verification — means enumerating its states and transitions FIRST, then reporting every defect in it as ONE finding. One transition per round buys a fix round per assertion.
-	3. Suggestion = smallest change that removes the failure mode, at the shared root, not per caller. Needs new API surface, a new type, or a signature change → prefix `needs decision:` and describe the constraint; do not design it.
-	4. Sufficiency: documented guarantees holding under representative falsifiers, with confirmed reachable failures fixed, is DONE. Further permutations, observability, telemetry precision, provenance formalism = deferred, not gate failures.
-	5. Out of bounds: unreachable edge cases, hardening already-falsified checks, equivalent rewrites of conformant code, the design restated as a defect, label mismatches over a verifiably correct artifact, narrower variants of an already-fixed finding.
-	6. Five verified findings beat forty candidates. A candidate that costs a verification round and dies is a net loss.
-	"""
-
-// -------------------------------------------------------- ROLE CONTRACTS ----
-
-reviewer_finding_bar: {
-	when: hook.#SubagentStart & {agent_type: "reviewer"}
-	then: inject: {
-		rule_id: "reviewer-finding-bar"
-		channel: "agent"
-		text:    _findingBar
-	}
-}
-
-tester_sufficiency_contract: {
-	when: hook.#SubagentStart & {agent_type: "tester"}
-	then: inject: {
-		rule_id: "tester-sufficiency"
-		channel: "agent"
-		text: """
-			COVERAGE SUFFICIENCY: cover each documented guarantee with a small set of representative falsifiers — the cases that fail if the behavior is wrong. One discriminating test beats three overlapping ones.
-			Do NOT sweep a permutation space (every syscall interleaving, every crash point, every input combination) unless the requirement names those cases; report a reachable uncovered permutation as a gap for the orchestrator instead of encoding the space.
-			Every test must be able to fail. A test that only observes state — no oracle, no discrimination — is coverage theater; delete it.
-			"""
-	}
-}
-
-implementer_proportionality_contract: {
-	when: hook.#SubagentStart & {agent_type: "implementer"}
-	then: inject: {
-		rule_id: "implementer-proportionality"
-		channel: "agent"
-		text: """
-			FIX PROPORTIONALITY: the smallest change that removes the failure mode, at the shared root — one guard in the shared function, never one per caller.
-			A fix needing a wrapper type, trait, public signature, or new API surface is a DESIGN DECISION: report it with the constraint that forces it and stop. Do not build it to close a finding.
-			Satisfy the stated requirement. Extra observability, telemetry precision, or defensive layers the requirement does not name are out of scope even when they would make the code stronger.
-			"""
-	}
-}
-
-// ------------------------------------------------------ PROMPT AUTHORING ----
-
 peer_prompt_missing_finding_bar: {
 	when: hook.#PreToolUse & tool.#Write & {
 		tool_input: file_path: =~"prompt\\.md$"
@@ -79,7 +30,6 @@ peer_reviewer_fanout: {
 	}
 }
 
-// ---------------------------------------------------------- FIX DISPATCH ----
 
 fix_round_convergence: {
 	when: hook.#PreToolUse & {
@@ -100,7 +50,6 @@ fix_round_convergence: {
 	}
 }
 
-// ------------------------------------------------------- TEST SWEEP GUARD ----
 
 exhaustive_test_sweep: {
 	when: hook.#PreToolUse & (tool.#Edit | tool.#Write) & {
