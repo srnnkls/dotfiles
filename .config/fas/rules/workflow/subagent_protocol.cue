@@ -58,6 +58,7 @@ dispatch_use_reviewer: {
 		tool_name: "Task" | "Agent"
 		tool_input: {
 			description:    =~"(?i)\\breview(s|er|ers|ing)?\\b"
+			description:    !~"(?i)\\b(fix|address|resolve|remediate|apply)\\b"
 			subagent_type?: !="reviewer"
 		}
 	}
