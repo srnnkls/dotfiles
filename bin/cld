@@ -1,0 +1,635 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# ///
+
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import signal
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+import uuid
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Literal, assert_never, cast
+
+Provider = Literal["anthropic", "openai"]
+SUPERVISOR_COMMAND = "--_cc-proxy-supervisor"
+PROXY_SERVE_COMMAND = "--_cc-proxy-serve"
+
+
+class WrapperError(Exception):
+    pass
+
+
+@dataclass(frozen=True, kw_only=True)
+class AnthropicInvocation:
+    claude_args: tuple[str, ...]
+
+
+@dataclass(frozen=True, kw_only=True)
+class OpenAIInvocation:
+    claude_args: tuple[str, ...]
+
+
+@dataclass(frozen=True, kw_only=True)
+class DashboardInvocation:
+    pass
+
+
+Invocation = AnthropicInvocation | OpenAIInvocation | DashboardInvocation
+
+
+@dataclass(frozen=True, kw_only=True)
+class Client:
+    token: str
+    pid: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class LifecycleState:
+    generation: str
+    session_name: str
+    proxy_pid: int | None
+    supervisor_pid: int | None
+    clients: tuple[Client, ...]
+
+
+@dataclass(frozen=True, kw_only=True)
+class RuntimePaths:
+    directory: Path
+    lock: Path
+    state: Path
+    layout: Path
+    supervisor_log: Path
+    proxy_pid: Path
+
+
+@dataclass(frozen=True, kw_only=True)
+class ProxyLease:
+    paths: RuntimePaths
+    generation: str
+    token: str
+    port: int
+
+
+def parse_invocation(arguments: Sequence[str]) -> Invocation:
+    provider = "anthropic"
+    provider_was_set = False
+    dashboard = False
+    claude_args: list[str] = []
+    index = 0
+
+    while index < len(arguments):
+        argument = arguments[index]
+        match argument:
+            case "--":
+                claude_args.extend(arguments[index:])
+                break
+            case "--provider":
+                if index + 1 >= len(arguments):
+                    raise WrapperError("--provider requires anthropic or openai")
+                provider = arguments[index + 1]
+                provider_was_set = True
+                index += 2
+            case value if value.startswith("--provider="):
+                provider = value.partition("=")[2]
+                provider_was_set = True
+                index += 1
+            case "--proxy-dashboard":
+                dashboard = True
+                index += 1
+            case _:
+                claude_args.append(argument)
+                index += 1
+
+    if provider not in ("anthropic", "openai"):
+        raise WrapperError(
+            f"unknown provider {provider!r} (expected anthropic or openai)"
+        )
+    if dashboard:
+        if claude_args:
+            raise WrapperError("--proxy-dashboard does not accept Claude arguments")
+        if provider_was_set and provider != "openai":
+            raise WrapperError("--proxy-dashboard requires the openai provider")
+        return DashboardInvocation()
+    match cast(Provider, provider):
+        case "anthropic":
+            return AnthropicInvocation(claude_args=tuple(claude_args))
+        case "openai":
+            return OpenAIInvocation(claude_args=tuple(claude_args))
+
+
+def parse_port(environment: Mapping[str, str]) -> int:
+    raw_port = environment.get("PORT", "18765")
+    try:
+        port = int(raw_port)
+    except ValueError as error:
+        raise WrapperError(f"invalid PORT {raw_port!r}") from error
+    if not 1 <= port <= 65535:
+        raise WrapperError(f"PORT must be between 1 and 65535, got {port}")
+    return port
+
+
+def runtime_paths(port: int) -> RuntimePaths:
+    directory = (
+        Path(tempfile.gettempdir()) / f"cc-claude-code-proxy-{os.getuid()}-{port}"
+    )
+    return RuntimePaths(
+        directory=directory,
+        lock=directory / "lifecycle.lock",
+        state=directory / "state.json",
+        layout=directory / "dashboard.kdl",
+        supervisor_log=directory / "supervisor.log",
+        proxy_pid=directory / "proxy.pid",
+    )
+
+
+def session_name(port: int) -> str:
+    return f"cc-proxy-{os.getuid()}-{port}"
+
+
+@contextmanager
+def lifecycle_lock(paths: RuntimePaths) -> Iterator[None]:
+    paths.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with paths.lock.open("a+") as lock_file:
+        fcntl.flock(lock_file, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_file, fcntl.LOCK_UN)
+
+
+def process_is_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def proxy_is_healthy(port: int) -> bool:
+    try:
+        with urllib.request.urlopen(
+            f"http://127.0.0.1:{port}/healthz", timeout=0.25
+        ) as response:
+            return response.status == 200
+    except (OSError, urllib.error.URLError):
+        return False
+
+
+def zellij_session_exists(name: str) -> bool:
+    completed = subprocess.run(
+        ["zellij", "list-sessions", "--short", "--no-formatting"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return name in completed.stdout.splitlines()
+
+
+def read_state(paths: RuntimePaths) -> LifecycleState | None:
+    try:
+        raw_state = json.loads(paths.state.read_text())
+        clients = tuple(
+            Client(token=client["token"], pid=int(client["pid"]))
+            for client in raw_state["clients"]
+        )
+        supervisor_pid = raw_state.get("supervisor_pid")
+        proxy_pid = raw_state.get("proxy_pid")
+        return LifecycleState(
+            generation=str(raw_state["generation"]),
+            session_name=str(raw_state["session_name"]),
+            proxy_pid=int(proxy_pid) if proxy_pid else None,
+            supervisor_pid=int(supervisor_pid) if supervisor_pid else None,
+            clients=clients,
+        )
+    except (FileNotFoundError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+        return None
+
+
+def write_state(paths: RuntimePaths, state: LifecycleState | None) -> None:
+    if state is None:
+        paths.state.unlink(missing_ok=True)
+        return
+
+    payload = {
+        "generation": state.generation,
+        "session_name": state.session_name,
+        "proxy_pid": state.proxy_pid,
+        "supervisor_pid": state.supervisor_pid,
+        "clients": [
+            {"token": client.token, "pid": client.pid} for client in state.clients
+        ],
+    }
+    temporary_state = paths.state.with_suffix(f".{os.getpid()}.tmp")
+    temporary_state.write_text(json.dumps(payload))
+    os.replace(temporary_state, paths.state)
+
+
+def discard_dead_clients(state: LifecycleState) -> LifecycleState:
+    live_clients = tuple(
+        client for client in state.clients if process_is_alive(client.pid)
+    )
+    return replace(state, clients=live_clients)
+
+
+def wait_for(predicate: Callable[[], bool], *, timeout: float) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.05)
+    return predicate()
+
+
+def stop_proxy(state: LifecycleState, port: int) -> bool:
+    if zellij_session_exists(state.session_name):
+        subprocess.run(
+            ["zellij", "delete-session", "--force", state.session_name],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    if state.proxy_pid is not None and process_is_alive(state.proxy_pid):
+        try:
+            os.kill(state.proxy_pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    return wait_for(
+        lambda: (
+            not zellij_session_exists(state.session_name)
+            and (state.proxy_pid is None or not process_is_alive(state.proxy_pid))
+            and not proxy_is_healthy(port)
+        ),
+        timeout=3,
+    )
+
+
+def dashboard_layout(paths: RuntimePaths, proxy_executable: str, port: int) -> str:
+    python = json.dumps(sys.executable)
+    wrapper = json.dumps(str(Path(__file__).resolve()))
+    directory = json.dumps(str(paths.directory))
+    executable = json.dumps(proxy_executable)
+    return (
+        "layout {\n"
+        f'    pane name="claude-code-proxy" command={python} '
+        "close_on_exit=true borderless=true {\n"
+        f'        args {wrapper} "{PROXY_SERVE_COMMAND}" {directory} '
+        f'"{port}" {executable}\n'
+        "    }\n"
+        "}\n"
+    )
+
+
+def start_proxy(paths: RuntimePaths, port: int, name: str) -> int:
+    proxy_executable = shutil.which("claude-code-proxy")
+    if not proxy_executable:
+        raise WrapperError("claude-code-proxy is not available on PATH")
+    if not shutil.which("zellij"):
+        raise WrapperError("zellij is required for the attachable proxy dashboard")
+
+    if zellij_session_exists(name):
+        subprocess.run(
+            ["zellij", "delete-session", "--force", name],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        if not wait_for(lambda: not zellij_session_exists(name), timeout=3):
+            raise WrapperError(f"stale Zellij session {name!r} did not stop")
+
+    paths.proxy_pid.unlink(missing_ok=True)
+    paths.layout.write_text(dashboard_layout(paths, proxy_executable, port))
+    completed = subprocess.run(
+        [
+            "zellij",
+            "attach",
+            "--create-background",
+            name,
+            "options",
+            "--default-layout",
+            str(paths.layout),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if completed.returncode != 0:
+        detail = completed.stderr.strip() or completed.stdout.strip()
+        raise WrapperError(f"could not start proxy dashboard: {detail}")
+    if not wait_for(
+        lambda: proxy_is_healthy(port) and read_proxy_pid(paths) is not None,
+        timeout=5,
+    ):
+        proxy_pid = read_proxy_pid(paths)
+        subprocess.run(
+            ["zellij", "delete-session", "--force", name],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        if proxy_pid:
+            try:
+                os.kill(proxy_pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            wait_for(lambda: not process_is_alive(proxy_pid), timeout=3)
+        raise WrapperError(
+            "claude-code-proxy failed to become ready; "
+            f"inspect with `zellij attach {name}`"
+        )
+    proxy_pid = read_proxy_pid(paths)
+    if proxy_pid is None:
+        raise WrapperError("proxy PID was lost during startup")
+    return proxy_pid
+
+
+def read_proxy_pid(paths: RuntimePaths) -> int | None:
+    try:
+        proxy_pid = int(paths.proxy_pid.read_text())
+    except (FileNotFoundError, ValueError):
+        return None
+    return proxy_pid if process_is_alive(proxy_pid) else None
+
+
+def serve_proxy(paths: RuntimePaths, port: int, proxy_executable: str) -> int:
+    temporary_pid = paths.proxy_pid.with_suffix(f".{os.getpid()}.tmp")
+    temporary_pid.write_text(str(os.getpid()))
+    os.replace(temporary_pid, paths.proxy_pid)
+    environment = os.environ.copy()
+    environment["PORT"] = str(port)
+    os.execve(
+        proxy_executable,
+        [proxy_executable, "serve"],
+        environment,
+    )
+    raise AssertionError("os.execve returned unexpectedly")
+
+
+def start_supervisor(paths: RuntimePaths, port: int, generation: str) -> int:
+    with paths.supervisor_log.open("a") as supervisor_log:
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                str(Path(__file__).resolve()),
+                SUPERVISOR_COMMAND,
+                str(paths.directory),
+                str(port),
+                generation,
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=supervisor_log,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+    return process.pid
+
+
+def ensure_supervisor(
+    paths: RuntimePaths, port: int, state: LifecycleState
+) -> LifecycleState:
+    if state.supervisor_pid and process_is_alive(state.supervisor_pid):
+        return state
+    supervisor_pid = start_supervisor(paths, port, state.generation)
+    return replace(state, supervisor_pid=supervisor_pid)
+
+
+def acquire_proxy(port: int) -> ProxyLease | None:
+    paths = runtime_paths(port)
+    name = session_name(port)
+    with lifecycle_lock(paths):
+        state = read_state(paths)
+        if state:
+            state = discard_dead_clients(state)
+            if state.proxy_pid is None:
+                state = replace(state, proxy_pid=read_proxy_pid(paths))
+
+        managed = bool(
+            state
+            and zellij_session_exists(state.session_name)
+            and (state.proxy_pid is None or process_is_alive(state.proxy_pid))
+        )
+        if proxy_is_healthy(port) and not managed:
+            write_state(paths, None)
+            return None
+
+        if state and (
+            (state.proxy_pid is not None and not process_is_alive(state.proxy_pid))
+            or not proxy_is_healthy(port)
+            or not zellij_session_exists(state.session_name)
+        ):
+            if not stop_proxy(state, port):
+                raise WrapperError(
+                    f"stale proxy session {state.session_name!r} did not stop"
+                )
+            write_state(paths, None)
+            state = None
+            if proxy_is_healthy(port):
+                return None
+
+        if state is None:
+            token = uuid.uuid4().hex
+            state = LifecycleState(
+                generation=uuid.uuid4().hex,
+                session_name=name,
+                proxy_pid=None,
+                supervisor_pid=None,
+                clients=(Client(token=token, pid=os.getpid()),),
+            )
+            state = ensure_supervisor(paths, port, state)
+            write_state(paths, state)
+            try:
+                state = replace(state, proxy_pid=start_proxy(paths, port, name))
+            except BaseException:
+                state = replace(state, proxy_pid=read_proxy_pid(paths))
+                stop_proxy(state, port)
+                write_state(paths, None)
+                raise
+            write_state(paths, state)
+            return ProxyLease(
+                paths=paths,
+                generation=state.generation,
+                token=token,
+                port=port,
+            )
+
+        token = uuid.uuid4().hex
+        client = Client(token=token, pid=os.getpid())
+        state = replace(state, clients=(*state.clients, client))
+        state = ensure_supervisor(paths, port, state)
+        write_state(paths, state)
+        return ProxyLease(
+            paths=paths,
+            generation=state.generation,
+            token=token,
+            port=port,
+        )
+
+
+def release_proxy(lease: ProxyLease) -> None:
+    with lifecycle_lock(lease.paths):
+        state = read_state(lease.paths)
+        if not state or state.generation != lease.generation:
+            return
+
+        state = discard_dead_clients(state)
+        remaining_clients = tuple(
+            client for client in state.clients if client.token != lease.token
+        )
+        state = replace(state, clients=remaining_clients)
+        if remaining_clients:
+            write_state(lease.paths, state)
+            return
+
+        if stop_proxy(state, lease.port):
+            write_state(lease.paths, None)
+            return
+
+        write_state(lease.paths, ensure_supervisor(lease.paths, lease.port, state))
+        print(
+            f"cld: proxy session {state.session_name!r} is still shutting down",
+            file=sys.stderr,
+        )
+
+
+def supervise_proxy(paths: RuntimePaths, port: int, generation: str) -> int:
+    while True:
+        with lifecycle_lock(paths):
+            state = read_state(paths)
+            if not state or state.generation != generation:
+                return 0
+
+            state = discard_dead_clients(state)
+            if not zellij_session_exists(state.session_name) or (
+                state.proxy_pid is not None and not process_is_alive(state.proxy_pid)
+            ):
+                if stop_proxy(state, port):
+                    write_state(paths, None)
+                    return 0
+                write_state(paths, state)
+            elif not state.clients:
+                if stop_proxy(state, port):
+                    write_state(paths, None)
+                    return 0
+                write_state(paths, state)
+            else:
+                write_state(paths, state)
+        time.sleep(0.25)
+
+
+def attach_dashboard(port: int) -> int:
+    paths = runtime_paths(port)
+    with lifecycle_lock(paths):
+        state = read_state(paths)
+        if (
+            not state
+            or not zellij_session_exists(state.session_name)
+            or not proxy_is_healthy(port)
+        ):
+            raise WrapperError("no wrapper-managed OpenAI proxy is running")
+        name = state.session_name
+    if os.environ.get("ZELLIJ"):
+        os.execvp("zellij", ["zellij", "action", "switch-session", name])
+    os.execvp("zellij", ["zellij", "attach", name])
+    raise AssertionError("os.execvp returned unexpectedly")
+
+
+def openai_environment(port: int) -> dict[str, str]:
+    environment = os.environ.copy()
+    environment.update(
+        {
+            "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{port}",
+            "ANTHROPIC_AUTH_TOKEN": "unused",
+            "ANTHROPIC_MODEL": "gpt-5.6-sol[1m]",
+            "ANTHROPIC_SMALL_FAST_MODEL": "gpt-5.6-luna[1m]",
+            "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "272000",
+            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+            "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK": "1",
+        }
+    )
+    return environment
+
+
+def run_openai(invocation: OpenAIInvocation, port: int) -> int:
+    lease = acquire_proxy(port)
+    try:
+        process = subprocess.Popen(
+            ["claude", *invocation.claude_args],
+            env=openai_environment(port),
+        )
+        try:
+            return process.wait()
+        except KeyboardInterrupt:
+            try:
+                return process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                process.terminate()
+                return 130
+    finally:
+        if lease:
+            release_proxy(lease)
+
+
+def main(arguments: Sequence[str]) -> int:
+    if arguments and arguments[0] == SUPERVISOR_COMMAND:
+        if len(arguments) != 4:
+            return 2
+        directory, raw_port, generation = arguments[1:]
+        paths = RuntimePaths(
+            directory=Path(directory),
+            lock=Path(directory) / "lifecycle.lock",
+            state=Path(directory) / "state.json",
+            layout=Path(directory) / "dashboard.kdl",
+            supervisor_log=Path(directory) / "supervisor.log",
+            proxy_pid=Path(directory) / "proxy.pid",
+        )
+        return supervise_proxy(paths, int(raw_port), generation)
+
+    if arguments and arguments[0] == PROXY_SERVE_COMMAND:
+        if len(arguments) != 4:
+            return 2
+        directory, raw_port, proxy_executable = arguments[1:]
+        paths = RuntimePaths(
+            directory=Path(directory),
+            lock=Path(directory) / "lifecycle.lock",
+            state=Path(directory) / "state.json",
+            layout=Path(directory) / "dashboard.kdl",
+            supervisor_log=Path(directory) / "supervisor.log",
+            proxy_pid=Path(directory) / "proxy.pid",
+        )
+        return serve_proxy(paths, int(raw_port), proxy_executable)
+
+    invocation = parse_invocation(arguments)
+    port = parse_port(os.environ)
+    match invocation:
+        case DashboardInvocation():
+            return attach_dashboard(port)
+        case AnthropicInvocation(claude_args=claude_args):
+            os.execvpe("claude", ["claude", *claude_args], os.environ)
+            raise AssertionError("os.execvpe returned unexpectedly")
+        case OpenAIInvocation():
+            return run_openai(invocation, port)
+        case _:
+            assert_never(invocation)
+
+
+if __name__ == "__main__":
+    try:
+        exit_code = main(sys.argv[1:])
+    except (WrapperError, OSError) as error:
+        print(f"cld: {error}", file=sys.stderr)
+        exit_code = 1
+    raise SystemExit(exit_code if exit_code >= 0 else 128 - exit_code)

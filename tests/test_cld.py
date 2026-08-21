@@ -1,0 +1,249 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# ///
+
+from __future__ import annotations
+
+import json
+import os
+import signal
+import socket
+import subprocess
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable
+from pathlib import Path
+
+
+def available_port() -> int:
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        return int(listener.getsockname()[1])
+
+
+def proxy_is_healthy(port: int) -> bool:
+    try:
+        with urllib.request.urlopen(
+            f"http://127.0.0.1:{port}/healthz", timeout=0.1
+        ) as response:
+            return response.status == 200
+    except (OSError, urllib.error.URLError):
+        return False
+
+
+def wait_for(predicate: Callable[[], bool], timeout: float = 10) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.05)
+    return predicate()
+
+
+def write_executable(path: Path, source: str) -> None:
+    path.write_text(source)
+    path.chmod(0o755)
+
+
+def fake_commands(directory: Path) -> None:
+    write_executable(
+        directory / "claude",
+        """#!/usr/bin/env python3
+import json
+import os
+import sys
+import time
+
+time.sleep(float(os.environ.get("FAKE_CLAUDE_SLEEP", "0")))
+print(json.dumps({
+    "args": sys.argv[1:],
+    "base_url": os.environ.get("ANTHROPIC_BASE_URL"),
+    "model": os.environ.get("ANTHROPIC_MODEL"),
+}))
+""",
+    )
+    write_executable(
+        directory / "claude-code-proxy",
+        """#!/usr/bin/env python3
+import os
+import signal
+import socket
+from pathlib import Path
+
+counter = Path(os.environ["FAKE_PROXY_STARTS"])
+with counter.open("a") as starts:
+    starts.write("start\\n")
+
+listener = socket.socket()
+listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+listener.bind(("127.0.0.1", int(os.environ["PORT"])))
+listener.listen()
+
+def stop(_signum, _frame):
+    raise SystemExit(0)
+
+signal.signal(signal.SIGTERM, stop)
+while True:
+    connection, _address = listener.accept()
+    with connection:
+        connection.recv(4096)
+        connection.sendall(
+            b"HTTP/1.1 200 OK\\r\\nContent-Type: application/json\\r\\n"
+            b"Content-Length: 11\\r\\nConnection: close\\r\\n\\r\\n{\\\"ok\\\":true}"
+        )
+""",
+    )
+
+
+def test_argument_forwarding(wrapper: Path, environment: dict[str, str]) -> None:
+    completed = subprocess.run(
+        [str(wrapper), "--provider", "anthropic", "--model", "opus", "two words"],
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    output = json.loads(completed.stdout)
+    assert output["args"] == ["--model", "opus", "two words"]
+    assert output["base_url"] is None
+
+
+def test_concurrent_proxy_lifecycle(
+    wrapper: Path, environment: dict[str, str], start_counter: Path, port: int
+) -> None:
+    first_environment = environment | {"FAKE_CLAUDE_SLEEP": "3"}
+    second_environment = environment | {"FAKE_CLAUDE_SLEEP": "5"}
+    first = subprocess.Popen(
+        [str(wrapper), "--provider", "openai", "first"],
+        env=first_environment,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    second = subprocess.Popen(
+        [str(wrapper), "--provider=openai", "--", "second"],
+        env=second_environment,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+    if not wait_for(lambda: proxy_is_healthy(port)):
+        first.terminate()
+        second.terminate()
+        _first_stdout, first_stderr = first.communicate(timeout=5)
+        _second_stdout, second_stderr = second.communicate(timeout=5)
+        raise AssertionError(
+            f"proxy did not become healthy:\n{first_stderr}\n{second_stderr}"
+        )
+    sessions = subprocess.run(
+        ["zellij", "list-sessions", "--short", "--no-formatting"],
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert f"cc-proxy-{os.getuid()}-{port}" in sessions.stdout.splitlines()
+    first_stdout, first_stderr = first.communicate(timeout=5)
+    assert first.returncode == 0, first_stderr
+    assert proxy_is_healthy(port)
+    assert second.poll() is None
+
+    second_stdout, second_stderr = second.communicate(timeout=15)
+    assert second.returncode == 0, second_stderr
+    assert wait_for(lambda: not proxy_is_healthy(port))
+    assert start_counter.read_text().splitlines() == ["start"]
+
+    first_output = json.loads(first_stdout)
+    second_output = json.loads(second_stdout)
+    assert first_output["args"] == ["first"]
+    assert second_output["args"] == ["--", "second"]
+    assert first_output["base_url"] == f"http://127.0.0.1:{port}"
+    assert second_output["model"] == "gpt-5.6-sol[1m]"
+
+
+def test_crashed_last_wrapper_is_reaped(
+    wrapper: Path, environment: dict[str, str], start_counter: Path, port: int
+) -> None:
+    crashed_environment = environment | {"FAKE_CLAUDE_SLEEP": "30"}
+    crashed = subprocess.Popen(
+        [str(wrapper), "--provider", "openai", "crash"],
+        env=crashed_environment,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+    assert wait_for(lambda: proxy_is_healthy(port))
+    os.killpg(crashed.pid, signal.SIGKILL)
+    crashed.wait(timeout=5)
+
+    if not wait_for(lambda: not proxy_is_healthy(port)):
+        runtime_directory = (
+            Path(environment["TMPDIR"]) / f"cc-claude-code-proxy-{os.getuid()}-{port}"
+        )
+        state_path = runtime_directory / "state.json"
+        state = state_path.read_text() if state_path.exists() else "<missing>"
+        supervisor_log_path = runtime_directory / "supervisor.log"
+        supervisor_log = (
+            supervisor_log_path.read_text() if supervisor_log_path.exists() else ""
+        )
+        proxy_pid_path = runtime_directory / "proxy.pid"
+        proxy_pid = (
+            proxy_pid_path.read_text() if proxy_pid_path.exists() else "<missing>"
+        )
+        sessions = subprocess.run(
+            ["zellij", "list-sessions", "--short", "--no-formatting"],
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout
+        processes = subprocess.run(
+            ["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"],
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout
+        raise AssertionError(
+            "supervisor did not stop proxy:\n"
+            f"state={state}\nproxy_pid={proxy_pid}\n"
+            f"starts={start_counter.read_text()}\n"
+            f"sessions={sessions}\nprocesses={processes}\n{supervisor_log}"
+        )
+    assert start_counter.read_text().splitlines() == ["start", "start"]
+
+
+def main() -> None:
+    repository = Path(__file__).resolve().parents[1]
+    wrapper = repository / "bin" / "cld"
+    with tempfile.TemporaryDirectory(prefix="cc-test-") as raw_directory:
+        directory = Path(raw_directory)
+        commands = directory / "bin"
+        commands.mkdir()
+        fake_commands(commands)
+        port = available_port()
+        start_counter = directory / "proxy-starts"
+        environment = os.environ.copy()
+        environment.update(
+            {
+                "PATH": f"{commands}:{environment['PATH']}",
+                "PORT": str(port),
+                "TMPDIR": str(directory),
+                "FAKE_PROXY_STARTS": str(start_counter),
+                "ZELLIJ_SOCKET_DIR": f"/tmp/cc-zellij-test-{os.getpid()}",
+            }
+        )
+
+        test_argument_forwarding(wrapper, environment)
+        test_concurrent_proxy_lifecycle(wrapper, environment, start_counter, port)
+        test_crashed_last_wrapper_is_reaped(wrapper, environment, start_counter, port)
+
+    print("cld wrapper checks passed")
+
+
+if __name__ == "__main__":
+    main()

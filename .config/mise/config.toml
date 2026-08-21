@@ -69,6 +69,7 @@ git-filter-repo = "latest"
 herdr = "latest"
 "github:jdx/fnox" = "latest"
 bat = "latest"
+"github:raine/claude-code-proxy" = "latest"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"
