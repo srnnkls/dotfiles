@@ -2,7 +2,16 @@
 # Open args (or pwd) in the Emacs server, then pull the GUI frame to the front.
 # On macOS 14+ the daemon can't self-activate, so focus via LaunchServices.
 # TODO(emacs-mac#138): drop the open(1) line once native focus ships — https://github.com/jdtsmith/emacs-mac/pull/138
-/usr/bin/env emacsclient -n -a '' "${@:-.}"
+# A daemon that has only terminal frames would swallow the file into one of
+# those, where it is invisible, so ask for a GUI frame when none is up yet.
+gui=$(/usr/bin/env emacsclient -a '' -e \
+      '(and (memq t (mapcar (lambda (f) (display-graphic-p f)) (frame-list))) t)' \
+      2>/dev/null)
+if [ "$gui" = "t" ]; then
+    /usr/bin/env emacsclient -n "${@:-.}"
+else
+    /usr/bin/env emacsclient -c -n "${@:-.}"
+fi
 status=$?
 open -a /Applications/Emacs.app >/dev/null 2>&1
 exit "$status"

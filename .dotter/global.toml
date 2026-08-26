@@ -26,6 +26,9 @@
 ".zshenv" = "~/.zshenv"
 ".zfunc" = { target = "~/.zfunc", type = "symbolic" }
 
+[launchd.files]
+".config/launchd/io.code17.colorterm.plist" = { target = "~/Library/LaunchAgents/io.code17.colorterm.plist", type = "symbolic" }
+
 [bin.files]
 "bin/cld" = { target = "~/.local/bin/cld", type = "symbolic" }
 "bin/emacsclient-server-edit" = { target = "~/.local/bin/emacsclient-server-edit", type = "symbolic" }

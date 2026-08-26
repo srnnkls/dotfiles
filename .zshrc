@@ -143,7 +143,7 @@ alias arrange='displayplacer "id:3B84CDBA-74BC-E804-5314-7C013F497060 res:3840x1
 ## from bash
 ## TODO refactor
 # editor
-export ALTERNATE_EDITOR='/usr/bin env nvim'
+export ALTERNATE_EDITOR='/usr/bin/env nvim'
 export EDITOR="$HOME/.local/bin/emacsclient-server-edit"
 # TODO(emacs-mac#138): revert to 'emacsclient -n' once native focus ships — https://github.com/jdtsmith/emacs-mac/pull/138
 alias e='emacsclient-focus'
