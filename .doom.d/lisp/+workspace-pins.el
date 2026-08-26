@@ -363,33 +363,23 @@ A project with no workspace yet gets one only after you agree to it."
 (defun +ws-pin-herdr-workspace-label (directory)
   "Return the Emacs workspace DIRECTORY belongs to, for herdr's own UI.
 Workspaces line up on both sides this way: the herdr workspace carries
-the name of the Emacs one, and the agents inside it become its tabs."
-  (or (and (bound-and-true-p persp-mode)
-           (or (+workspace-for-project
-                (let ((default-directory (file-name-as-directory
-                                          (expand-file-name directory))))
-                  (doom-project-root)))
-               (+workspace-current-name)))
+the name of the Emacs one, and the agents inside it become its tabs.  A
+worktree answers with its repository, whose checkouts share a workspace."
+  (or (when-let* ((root (+workspace-project-of directory)))
+        (or (and (bound-and-true-p persp-mode) (+workspace-for-project root))
+            (+workspace--project-name root)))
       (herdr-default-workspace-label directory)))
 
-(defun +ws-pin-open-herdr-workspace (workspace directory)
-  "Open the Emacs workspace mirroring herdr's WORKSPACE, working in DIRECTORY.
-The project's own workspace is reused when it has one; otherwise the
-herdr workspace's name is taken, and the result counts as the project's
-workspace so nothing opens a second one behind it."
-  (let* ((label (alist-get 'label workspace))
-         (root (when directory
-                 (let ((default-directory (file-name-as-directory
-                                           (expand-file-name directory))))
-                   (doom-project-root))))
-         (name (or (and root (+workspace-for-project root))
-                   (and (+workspace-exists-p label) label)
-                   (+workspace--free-name (or label "herdr")))))
-    (unless (+workspace-exists-p name)
-      (+workspace-new name))
-    (when root
-      (set-persp-parameter '+workspace-project (file-truename root) (+workspace-get name))
-      (set-persp-parameter '+workspace-project-owned t (+workspace-get name)))
+(defun +ws-pin-open-herdr-workspace (_workspace directory)
+  "Open the Emacs workspace mirroring a herdr workspace working in DIRECTORY.
+The workspace belongs to DIRECTORY's repository, so every worktree of it
+lands in the one workspace named after the repository, whichever herdr
+workspace its agents sit in."
+  (let ((name (if-let* (((and directory (file-directory-p directory)))
+                        (root (+workspace-project-of directory)))
+                  (or (+workspace-for-project root)
+                      (+workspace-create-for-project root))
+                (+workspace-main-or-create))))
     (+workspace-switch name)
     name))
 

@@ -1,0 +1,126 @@
+;;; test_workspace_pins.el --- Tests for +workspace-pins.el -*- lexical-binding: t; -*-
+
+;;; Commentary:
+
+;; Run with:
+;;   emacs -Q --batch -l tests/test_workspace_pins.el -f ert-run-tests-batch-and-exit
+
+;;; Code:
+
+(require 'cl-lib)
+(require 'ert)
+
+(defvar persp-mode t)
+(defvar +workspaces-main "main")
+(defvar +workspace-new-functions nil)
+(defvar pins-test--workspaces nil)
+(defvar pins-test--current "main")
+(defvar pins-test--prompts 0)
+
+(cl-defstruct pins-persp name params)
+
+(defun +workspace-get (name &optional _noerror)
+  (cdr (assoc name pins-test--workspaces)))
+(defun +workspace-exists-p (name)
+  (and (stringp name) (assoc name pins-test--workspaces) t))
+(defun +workspace-list-names () (mapcar #'car pins-test--workspaces))
+(defun +workspace-current-name () pins-test--current)
+(defun +workspace-new (name)
+  (unless (+workspace-exists-p name)
+    (setq pins-test--workspaces
+          (append pins-test--workspaces
+                  (list (cons name (make-pins-persp :name name :params nil))))))
+  (run-hook-with-args '+workspace-new-functions name)
+  name)
+(defun +workspace-switch (name &optional _auto) (setq pins-test--current name))
+(defun +workspace-message (&rest _))
+(defun get-current-persp () (+workspace-get pins-test--current))
+(defun safe-persp-name (persp) (pins-persp-name persp))
+(defun persp-parameter (key persp)
+  (and persp (plist-get (pins-persp-params persp) key)))
+(defun set-persp-parameter (key value persp)
+  (setf (pins-persp-params persp) (plist-put (pins-persp-params persp) key value)))
+(defun persp-add-buffer (buffer persp &rest _) (list buffer persp))
+(defun doom-fallback-buffer () (get-buffer-create "*scratch*"))
+(defun doom-project-root (&optional dir)
+  (let ((dir (file-name-as-directory (expand-file-name (or dir default-directory)))))
+    (cl-loop for d = dir then (file-name-directory (directory-file-name d))
+             while (and d (not (equal d "/")))
+             when (file-exists-p (expand-file-name ".git" d)) return d)))
+(defun doom-project-name (root)
+  (file-name-nondirectory (directory-file-name root)))
+(defun herdr-default-workspace-label (directory)
+  (file-name-nondirectory (directory-file-name (expand-file-name directory))))
+(defun herdr--entry-buffer (_entry) nil)
+
+(provide 'herdr)
+(load (expand-file-name "../.doom.d/lisp/+workspace-pins.el"
+                        (file-name-directory (or load-file-name buffer-file-name)))
+      nil t)
+
+(add-hook '+workspace-new-functions #'+workspace-pins--pin-new-workspace-a)
+
+(defvar pins-test--repo nil)
+(defvar pins-test--worktree nil)
+
+(defun pins-test--setup ()
+  "Build a repository with a linked worktree for the tests to attach in."
+  (let* ((tmp (make-temp-file "pins-test" t))
+         (repo (expand-file-name "phora" tmp)))
+    (make-directory repo t)
+    (let ((default-directory (file-name-as-directory repo)))
+      (dolist (command '("git init -q -b main"
+                         "git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init"
+                         "git worktree add -q -b fix .worktrees/fix"))
+        (unless (zerop (call-process-shell-command command nil nil))
+          (error "Setup failed: %s" command))))
+    (setq pins-test--repo (file-name-as-directory repo)
+          pins-test--worktree (file-name-as-directory
+                               (expand-file-name ".worktrees/fix" repo)))))
+
+(defun pins-test--reset ()
+  (setq pins-test--workspaces nil
+        pins-test--current "main"
+        pins-test--prompts 0)
+  (+workspace-new "main"))
+
+(defun pins-test--attach-session (layout)
+  "Run over LAYOUT what `herdr-attach-session' does, counting prompts."
+  (cl-letf (((symbol-function 'y-or-n-p)
+             (lambda (&rest _) (cl-incf pins-test--prompts) t)))
+    (dolist (group layout)
+      (let ((entries (cdr group)))
+        (funcall herdr-workspace-open-function (car group) (alist-get 'cwd (car entries)))
+        (dolist (entry entries)
+          (+ws-pin--attach-a
+           (lambda (e) (get-buffer-create (format "*herdr: %s*" (alist-get 'id e))))
+           entry))))))
+
+(ert-deftest pins-worktrees-share-their-repository-workspace ()
+  (pins-test--reset)
+  (pins-test--attach-session
+   `((((label . "fix")) ((id . "a") (cwd . ,pins-test--worktree))
+      ((id . "b") (cwd . ,pins-test--worktree)))
+     (((label . "phora")) ((id . "c") (cwd . ,pins-test--repo)))))
+  (should (equal (+workspace-list-names) '("main" "phora")))
+  (should (= pins-test--prompts 0))
+  (should (equal (mapcar (lambda (name) (buffer-local-value '+ws-pin (get-buffer name)))
+                         '("*herdr: a*" "*herdr: b*" "*herdr: c*"))
+                 '("phora" "phora" "phora"))))
+
+(ert-deftest pins-herdr-workspace-label-is-the-repository ()
+  (pins-test--reset)
+  (should (equal (+ws-pin-herdr-workspace-label pins-test--worktree) "phora"))
+  (should (equal (+ws-pin-herdr-workspace-label pins-test--repo) "phora")))
+
+(ert-deftest pins-directories-outside-a-project-stay-in-the-main-workspace ()
+  (pins-test--reset)
+  (should (equal (+ws-pin-open-herdr-workspace '((label . "elsewhere"))
+                                               (make-temp-file "pins-outside" t))
+                 "main"))
+  (should (equal (+ws-pin-open-herdr-workspace '((label . "elsewhere")) nil) "main"))
+  (should (equal (+workspace-list-names) '("main"))))
+
+(pins-test--setup)
+
+;;; test_workspace_pins.el ends here
