@@ -60,13 +60,15 @@ import time
 time.sleep(float(os.environ.get("FAKE_CLAUDE_SLEEP", "0")))
 print(json.dumps({
     "args": sys.argv[1:],
+    "api_key": os.environ.get("ANTHROPIC_API_KEY"),
+    "auth_token": os.environ.get("ANTHROPIC_AUTH_TOKEN"),
     "base_url": os.environ.get("ANTHROPIC_BASE_URL"),
     "model": os.environ.get("ANTHROPIC_MODEL"),
 }))
 """,
     )
     write_executable(
-        directory / "claude-code-proxy",
+        directory / "claude-codex",
         """#!/usr/bin/env python3
 import os
 import signal
@@ -98,33 +100,24 @@ while True:
     )
 
 
-def test_argument_forwarding(wrapper: Path, environment: dict[str, str]) -> None:
-    completed = subprocess.run(
-        [str(wrapper), "--provider", "anthropic", "--model", "opus", "two words"],
-        env=environment,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    output = json.loads(completed.stdout)
-    assert output["args"] == ["--model", "opus", "two words"]
-    assert output["base_url"] is None
-
-
 def test_concurrent_proxy_lifecycle(
     wrapper: Path, environment: dict[str, str], start_counter: Path, port: int
 ) -> None:
-    first_environment = environment | {"FAKE_CLAUDE_SLEEP": "3"}
+    first_environment = environment | {
+        "ANTHROPIC_API_KEY": "stale-api-key",
+        "ANTHROPIC_AUTH_TOKEN": "stale-auth-token",
+        "FAKE_CLAUDE_SLEEP": "3",
+    }
     second_environment = environment | {"FAKE_CLAUDE_SLEEP": "5"}
     first = subprocess.Popen(
-        [str(wrapper), "--provider", "openai", "first"],
+        [str(wrapper), "first"],
         env=first_environment,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
     )
     second = subprocess.Popen(
-        [str(wrapper), "--provider=openai", "--", "second"],
+        [str(wrapper), "--", "second"],
         env=second_environment,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -147,6 +140,11 @@ def test_concurrent_proxy_lifecycle(
         check=True,
     )
     assert f"cc-proxy-{os.getuid()}-{port}" in sessions.stdout.splitlines()
+    runtime_directory = (
+        Path(environment["TMPDIR"])
+        / f"cc-claude-code-proxy-{os.getuid()}-{port}"
+    )
+    assert (runtime_directory / "state.json").exists()
     first_stdout, first_stderr = first.communicate(timeout=5)
     assert first.returncode == 0, first_stderr
     assert proxy_is_healthy(port)
@@ -162,7 +160,9 @@ def test_concurrent_proxy_lifecycle(
     assert first_output["args"] == ["first"]
     assert second_output["args"] == ["--", "second"]
     assert first_output["base_url"] == f"http://127.0.0.1:{port}"
-    assert second_output["model"] == "gpt-5.6-sol[1m]"
+    assert first_output["api_key"] is None
+    assert first_output["auth_token"] is None
+    assert second_output["model"] is None
 
 
 def test_crashed_last_wrapper_is_reaped(
@@ -170,7 +170,7 @@ def test_crashed_last_wrapper_is_reaped(
 ) -> None:
     crashed_environment = environment | {"FAKE_CLAUDE_SLEEP": "30"}
     crashed = subprocess.Popen(
-        [str(wrapper), "--provider", "openai", "crash"],
+        [str(wrapper), "crash"],
         env=crashed_environment,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -228,6 +228,13 @@ def main() -> None:
         port = available_port()
         start_counter = directory / "proxy-starts"
         environment = os.environ.copy()
+        for variable in (
+            "ANTHROPIC_API_KEY",
+            "ANTHROPIC_AUTH_TOKEN",
+            "ANTHROPIC_BASE_URL",
+            "ANTHROPIC_MODEL",
+        ):
+            environment.pop(variable, None)
         environment.update(
             {
                 "PATH": f"{commands}:{environment['PATH']}",
@@ -238,7 +245,6 @@ def main() -> None:
             }
         )
 
-        test_argument_forwarding(wrapper, environment)
         test_concurrent_proxy_lifecycle(wrapper, environment, start_counter, port)
         test_crashed_last_wrapper_is_reaped(wrapper, environment, start_counter, port)
 

@@ -21,9 +21,8 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Literal, assert_never, cast
+from typing import assert_never
 
-Provider = Literal["anthropic", "openai"]
 SUPERVISOR_COMMAND = "--_cc-proxy-supervisor"
 PROXY_SERVE_COMMAND = "--_cc-proxy-serve"
 
@@ -33,12 +32,7 @@ class WrapperError(Exception):
 
 
 @dataclass(frozen=True, kw_only=True)
-class AnthropicInvocation:
-    claude_args: tuple[str, ...]
-
-
-@dataclass(frozen=True, kw_only=True)
-class OpenAIInvocation:
+class ClaudeInvocation:
     claude_args: tuple[str, ...]
 
 
@@ -47,7 +41,7 @@ class DashboardInvocation:
     pass
 
 
-Invocation = AnthropicInvocation | OpenAIInvocation | DashboardInvocation
+Invocation = ClaudeInvocation | DashboardInvocation
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -84,8 +78,6 @@ class ProxyLease:
 
 
 def parse_invocation(arguments: Sequence[str]) -> Invocation:
-    provider = "anthropic"
-    provider_was_set = False
     dashboard = False
     claude_args: list[str] = []
     index = 0
@@ -96,16 +88,6 @@ def parse_invocation(arguments: Sequence[str]) -> Invocation:
             case "--":
                 claude_args.extend(arguments[index:])
                 break
-            case "--provider":
-                if index + 1 >= len(arguments):
-                    raise WrapperError("--provider requires anthropic or openai")
-                provider = arguments[index + 1]
-                provider_was_set = True
-                index += 2
-            case value if value.startswith("--provider="):
-                provider = value.partition("=")[2]
-                provider_was_set = True
-                index += 1
             case "--proxy-dashboard":
                 dashboard = True
                 index += 1
@@ -113,21 +95,11 @@ def parse_invocation(arguments: Sequence[str]) -> Invocation:
                 claude_args.append(argument)
                 index += 1
 
-    if provider not in ("anthropic", "openai"):
-        raise WrapperError(
-            f"unknown provider {provider!r} (expected anthropic or openai)"
-        )
     if dashboard:
         if claude_args:
             raise WrapperError("--proxy-dashboard does not accept Claude arguments")
-        if provider_was_set and provider != "openai":
-            raise WrapperError("--proxy-dashboard requires the openai provider")
         return DashboardInvocation()
-    match cast(Provider, provider):
-        case "anthropic":
-            return AnthropicInvocation(claude_args=tuple(claude_args))
-        case "openai":
-            return OpenAIInvocation(claude_args=tuple(claude_args))
+    return ClaudeInvocation(claude_args=tuple(claude_args))
 
 
 def parse_port(environment: Mapping[str, str]) -> int:
@@ -285,7 +257,7 @@ def dashboard_layout(paths: RuntimePaths, proxy_executable: str, port: int) -> s
     executable = json.dumps(proxy_executable)
     return (
         "layout {\n"
-        f'    pane name="claude-code-proxy" command={python} '
+        f'    pane name="claude-codex" command={python} '
         "close_on_exit=true borderless=true {\n"
         f'        args {wrapper} "{PROXY_SERVE_COMMAND}" {directory} '
         f'"{port}" {executable}\n'
@@ -295,9 +267,9 @@ def dashboard_layout(paths: RuntimePaths, proxy_executable: str, port: int) -> s
 
 
 def start_proxy(paths: RuntimePaths, port: int, name: str) -> int:
-    proxy_executable = shutil.which("claude-code-proxy")
+    proxy_executable = shutil.which("claude-codex")
     if not proxy_executable:
-        raise WrapperError("claude-code-proxy is not available on PATH")
+        raise WrapperError("claude-codex is not available on PATH")
     if not shutil.which("zellij"):
         raise WrapperError("zellij is required for the attachable proxy dashboard")
 
@@ -348,7 +320,7 @@ def start_proxy(paths: RuntimePaths, port: int, name: str) -> int:
                 pass
             wait_for(lambda: not process_is_alive(proxy_pid), timeout=3)
         raise WrapperError(
-            "claude-code-proxy failed to become ready; "
+            "claude-codex failed to become ready; "
             f"inspect with `zellij attach {name}`"
         )
     proxy_pid = read_proxy_pid(paths)
@@ -539,7 +511,7 @@ def attach_dashboard(port: int) -> int:
             or not zellij_session_exists(state.session_name)
             or not proxy_is_healthy(port)
         ):
-            raise WrapperError("no wrapper-managed OpenAI proxy is running")
+            raise WrapperError("no wrapper-managed proxy is running")
         name = state.session_name
     if os.environ.get("ZELLIJ"):
         os.execvp("zellij", ["zellij", "action", "switch-session", name])
@@ -547,14 +519,13 @@ def attach_dashboard(port: int) -> int:
     raise AssertionError("os.execvp returned unexpectedly")
 
 
-def openai_environment(port: int) -> dict[str, str]:
+def proxy_environment(port: int) -> dict[str, str]:
     environment = os.environ.copy()
+    environment.pop("ANTHROPIC_API_KEY", None)
+    environment.pop("ANTHROPIC_AUTH_TOKEN", None)
     environment.update(
         {
             "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{port}",
-            "ANTHROPIC_AUTH_TOKEN": "unused",
-            "ANTHROPIC_MODEL": "gpt-5.6-sol[1m]",
-            "ANTHROPIC_SMALL_FAST_MODEL": "gpt-5.6-luna[1m]",
             "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "272000",
             "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
             "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK": "1",
@@ -563,12 +534,12 @@ def openai_environment(port: int) -> dict[str, str]:
     return environment
 
 
-def run_openai(invocation: OpenAIInvocation, port: int) -> int:
+def run_claude(invocation: ClaudeInvocation, port: int) -> int:
     lease = acquire_proxy(port)
     try:
         process = subprocess.Popen(
             ["claude", *invocation.claude_args],
-            env=openai_environment(port),
+            env=proxy_environment(port),
         )
         try:
             return process.wait()
@@ -617,11 +588,8 @@ def main(arguments: Sequence[str]) -> int:
     match invocation:
         case DashboardInvocation():
             return attach_dashboard(port)
-        case AnthropicInvocation(claude_args=claude_args):
-            os.execvpe("claude", ["claude", *claude_args], os.environ)
-            raise AssertionError("os.execvpe returned unexpectedly")
-        case OpenAIInvocation():
-            return run_openai(invocation, port)
+        case ClaudeInvocation():
+            return run_claude(invocation, port)
         case _:
             assert_never(invocation)
 
