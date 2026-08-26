@@ -20,6 +20,7 @@
 ".doom.d/custom.el" = "~/.doom.d/custom.el"
 ".doom.d/themes" = "~/.doom.d/themes"
 ".doom.d/snippets" = "~/.doom.d/snippets"
+".doom.d/lisp" = { target = "~/.doom.d/lisp", type = "symbolic" }
 
 [zsh.files]
 ".zshrc" = "~/.zshrc"

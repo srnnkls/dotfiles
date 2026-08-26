@@ -1580,6 +1580,102 @@ project if `+claude-code-filter-by-project' is non-nil."
   :config
   (herdr-claude-code-ide-mode 1))
 
+(defun +server-start-h ()
+  "Own the socket from startup, not from the first keystroke.
+Doom defers `server-start' behind `doom-first-input-hook', so a freshly launched
+GUI that nobody has typed in yet leaves the socket free for `et' to claim."
+  (require 'server)
+  (unless (server-running-p)
+    (server-start)))
+
+(add-hook 'doom-after-init-hook #'+server-start-h)
+
+(defvar +term-workspace-name "term"
+  "Workspace that terminal (tty) frames live in.")
+
+(defun +term-frame-p (frame)
+  "Non-nil when FRAME is an emacsclient tty frame.
+The daemon's own initial frame is a tty frame too, but carries no client."
+  (and (frame-live-p frame)
+       (frame-parameter frame 'client)
+       (not (display-graphic-p frame))))
+
+(defun +term-workspace-enter-h (frame)
+  "Put FRAME in the term workspace.
+`server-after-make-frame-hook' runs without selecting the new frame, so the
+frame has to come in as an argument."
+  (when (and (+term-frame-p frame)
+             (bound-and-true-p persp-mode))
+    (with-selected-frame frame
+      (+workspace-switch +term-workspace-name t))))
+
+(defun +term-workspace-exit-h (_frame)
+  "Drop the term workspace once its last tty frame is gone."
+  (when (and (bound-and-true-p persp-mode)
+             (+workspace-exists-p +term-workspace-name)
+             (not (cl-find-if #'+term-frame-p (frame-list))))
+    (+workspace-kill +term-workspace-name t)))
+
+(defun +term-workspace-associate-a (fn frame &optional new-frame-p)
+  "Send tty frames straight to the term workspace.
+`+workspaces-associate-frame-fn' mints a fresh #N workspace per client frame,
+which the enter hook then switches away from, leaving it orphaned."
+  (if (+term-frame-p frame)
+      (when (bound-and-true-p persp-mode)
+        (with-selected-frame frame
+          (+workspace-switch +term-workspace-name t)
+          (persp-set-frame-buffer-predicate frame)))
+    (funcall fn frame new-frame-p)))
+
+(advice-add '+workspaces-associate-frame-fn :around #'+term-workspace-associate-a)
+
+(defun +term-workspace-show-file-h (&rest _)
+  "Show the term workspace's own buffer instead of the fallback.
+A GUI frame switching into it restores the window configuration the workspace
+was born with, which is the dashboard the tty frame never displayed."
+  (when (and (equal (+workspace-current-name) +term-workspace-name)
+             (not (doom-real-buffer-p (current-buffer))))
+    (when-let* ((buf (cl-find-if #'doom-real-buffer-p (+workspace-buffer-list))))
+      (switch-to-buffer buf))))
+
+(add-hook 'persp-activated-functions #'+term-workspace-show-file-h)
+
+(add-hook 'after-make-frame-functions #'+term-workspace-enter-h 90)
+(add-hook 'after-delete-frame-functions #'+term-workspace-exit-h)
+
+(defun +server-execute-in-frame-a (fn proc files nowait commands evalexprs dontkill frame tty-name)
+  "Visit the client's files in the client's own FRAME.
+`server-execute' hands `server-switch-buffer' whatever frame happens to be
+selected, so with a GUI frame around, `et' opens a tty frame and then shows the
+file in the GUI window instead."
+  (if (frame-live-p frame)
+      (with-selected-frame frame
+        (funcall fn proc files nowait commands evalexprs dontkill frame tty-name))
+    (funcall fn proc files nowait commands evalexprs dontkill frame tty-name)))
+
+(advice-add 'server-execute :around #'+server-execute-in-frame-a)
+
+;; workspace pins
+(setq +workspaces-on-switch-project-behavior t)
+(load! "lisp/+workspace-pins")
+(map! :leader
+      (:prefix ("TAB" . "workspace")
+       :desc "Workspace for project" "n" #'+workspace/switch-to-project
+       :desc "Pin workspace to project" "P" #'+workspace/pin-project
+       :desc "Terminal in project" "t" #'+ghostel/start-in-project)
+      (:prefix ("r" . "ranch (herdr)")
+       :desc "Jump to agent session"      "r" #'herdr-jump
+       :desc "Attach agent"               "a" #'herdr-attach-agent
+       :desc "Attach whole herdr session" "A" #'herdr-attach-session
+       :desc "Claude session in project"  "c" #'+claude-code/start-in-project
+       :desc "Claude code menu"           "C" #'claude-code-ide-menu
+       :desc "Route project to session"   "s" #'herdr-assign-project-session
+       (:prefix ("m" . "memex")
+        :desc "Search"        "s" #'memex-search
+        :desc "Usage"         "u" #'memex-usage
+        :desc "Resume record" "r" #'memex-herdr-resume
+        :desc "Capture to org" "c" #'memex-org-capture)))
+
 ;; agent-shell
 (defun +agent-shell--buffer ()
   "Return the first agent-shell buffer, if any."
