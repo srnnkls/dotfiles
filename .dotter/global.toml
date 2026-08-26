@@ -48,7 +48,6 @@
 ".claude/CLAUDE.md" = { target = "~/.claude/CLAUDE.md", type = "template" }
 ".claude/settings.json" = { target = "~/.claude/settings.json", type = "symbolic" }
 ".claude/file-suggestion.sh" = { target = "~/.claude/file-suggestion.sh", type = "symbolic" }
-".claude/ripgreprc" = { target = "~/.claude/ripgreprc", type = "symbolic" }
 ".claude/keybindings.json" = "~/.claude/keybindings.json"
 ".claude/commands" = "~/.claude/commands"
 ".claude/output-styles" = "~/.claude/output-styles"

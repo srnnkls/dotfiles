@@ -30,7 +30,6 @@ _dotterTargets: [
 	".claude/CLAUDE.md",
 	".claude/settings.json",
 	".claude/file-suggestion.sh",
-	".claude/ripgreprc",
 	".claude/keybindings.json",
 	".claude/commands",
 	".claude/agents",
