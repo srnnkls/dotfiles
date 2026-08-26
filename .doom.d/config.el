@@ -1564,6 +1564,22 @@ project if `+claude-code-filter-by-project' is non-nil."
         "C-g" #'claude-code-ide-send-escape)
   (claude-code-ide-emacs-tools-setup))
 
+;; herdr
+(use-package! herdr
+  :load-path "~/projects/herdr.el"
+  :commands (herdr-attach-agent herdr-attach-pane herdr-jump)
+  :init
+  (set-popup-rule! "^\\*herdr: " :quit nil :ttl nil :side 'right :width 120
+                   :slot +agent-window-slot)
+  (setq herdr-use-side-window nil
+        herdr-state-file (file-name-concat doom-state-dir "herdr/project-sessions.eld")))
+
+(use-package! herdr-claude-code-ide
+  :load-path "~/projects/herdr.el"
+  :after claude-code-ide
+  :config
+  (herdr-claude-code-ide-mode 1))
+
 ;; agent-shell
 (defun +agent-shell--buffer ()
   "Return the first agent-shell buffer, if any."
@@ -1591,27 +1607,6 @@ project if `+claude-code-filter-by-project' is non-nil."
   :config
   (setq agent-shell-anthropic-authentication
         (agent-shell-anthropic-make-authentication :login t)))
-
-;; eca
-(defun +eca/toggle ()
-  "Toggle ECA window, creating session if needed."
-  (interactive)
-  (if-let ((buffer (get-buffer "*eca-chat*")))
-      (if-let ((window (get-buffer-window buffer)))
-          (delete-window window)
-        (pop-to-buffer buffer))
-    (eca)))
-
-(use-package! eca
-  :commands (eca)
-  :init
-  (setq eca-chat-use-side-window t
-        eca-chat-window-side 'right
-        eca-chat-focus-on-open t)
-  (map! :leader
-        (:prefix ("o" . "open")
-         :desc "ECA" "e" #'eca))
-  (map! :g "s-e" #'+eca/toggle))
 
 ;;; Eat Rendering Optimization (anti-flicker)
 
