@@ -1,8 +1,9 @@
 model = "gpt-5.6-sol"
 personality = "pragmatic"
-model_reasoning_effort = "xhigh"
+model_reasoning_effort = "high"
 plan_mode_reasoning_effort = "xhigh"
 service_tier = "default"
+approvals_reviewer = "auto_review"
 
 [shell_environment_policy]
 set = { GESTALT_MAP_PATHS = "true" }
@@ -17,3 +18,18 @@ enabled = true
 [tui.model_availability_nux]
 "gpt-5.5" = 4
 "gpt-5.6-sol" = 4
+
+[hooks.state]
+
+[hooks.state."/Users/srnnkls/.codex/hooks.json:pre_tool_use:0:0"]
+trusted_hash = "sha256:9bcb514e0bcf61c6cdd48357f3ff4924e09eb41119675ff91c7309bc1c35b703"
+enabled = true
+
+[hooks.state."/Users/srnnkls/.codex/hooks.json:post_tool_use:0:0"]
+trusted_hash = "sha256:2138123e11a90152270cdcf49cb0afa14f90b6df2d7c98f42f105ac125594c76"
+
+[hooks.state."/Users/srnnkls/.codex/hooks.json:user_prompt_submit:0:0"]
+trusted_hash = "sha256:2890c85f47d128da0208bf55d19803e1844f86ee5350f852954512d39fdbd1b7"
+
+[hooks.state."/Users/srnnkls/.codex/hooks.json:subagent_start:0:0"]
+trusted_hash = "sha256:f6f5b5e1b8504c0efe5acf8c3456fe424ee44505b1e71606bd7e976013f4e950"
