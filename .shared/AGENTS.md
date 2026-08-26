@@ -137,6 +137,24 @@ Rules:
 
 Not lazy about: understanding the problem (a small diff you don't understand is laziness dressed up as efficiency), input validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs (the platform is never the spec ideal — a clock drifts, a sensor reads off), anything explicitly requested. Non-trivial logic leaves ONE runnable check behind — the smallest thing that fails if the logic breaks (an assert-based self-check or one small test file; no frameworks, no fixtures). Trivial one-liners need no test.
 
+## Test Economy
+
+The ladder above applies to test code, and applies hardest there — test code feels virtuous, so nobody prunes it. YAGNI does not stop at the `test/` boundary.
+
+A test is sized by the risk it retires, not by the thoroughness it signals. Before writing one, ask what breaks in production if it does not exist. If the answer is "nothing, another system already catches that", don't write it.
+
+- Never build machinery inside a test — a parser, a DSL, a mini-framework, an interpreter for someone else's file format. If asserting the thing takes more code than the thing, the test is wrong, not too small.
+- When the platform validates the artifact, the platform is the test. A CI config, a manifest, a schema-checked file: the next push tells you it's wrong, faster and more honestly than a hand-rolled reader in a test file.
+- Test your own logic, not a config file's contents. Fixtures and helpers that later suites genuinely depend on are logic and deserve tests; static declarations are not.
+- Adding a dependency to make a test elaborate is worse than deleting the test.
+- Delete tests as readily as code. A suite that only grows is a suite nobody reads.
+
+Size the suite by distinct failure modes, not by requirement bullets. One test per behaviour that can actually break; assertions sharing a fixture share a test. Four bullets describing one mechanism get one test, and a ladder of fallbacks gets one fixture walking the whole ladder rather than one test per rung. Drop any test whose only failure mode is a typo the compiler or linter already catches.
+
+When delegating test-writing, state the ceiling in the prompt. A requirements list handed to a tester becomes one test per line unless capped — give a rough target count and say explicitly to merge related assertions. The cap belongs in the first dispatch, not in a correction after the suite exists.
+
+Review is what makes an oracle trustworthy, not the oracle's own complexity. When a review gate already checks tests against failure modes — would this pass if the code were wrong? — that is the check on oracle quality. Answering "your oracle is weak" by building infrastructure is the wrong repair; the right one is a sharper assertion. Passing falsification is not the same as being the right size, and a verified test can still be far too much test.
+
 ## Code Quality
 
 - `/loqui` skill - Language-specific coding guidelines, patterns, and best practices. **Always consult `/loqui` first** when implementing code.
