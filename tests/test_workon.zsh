@@ -24,18 +24,21 @@ cld() {
 }
 
 cd "$repository"
-workon --provider openai .tropos/skills/code
+workon .tropos/skills/code
 
-[[ ${cld_arguments[1]} == --provider ]]
-[[ ${cld_arguments[2]} == openai ]]
+[[ ${cld_arguments[1]} == '/implement @.tropos/skills/code' ]]
+
+workon --harness gpt .tropos/skills/code
+
+[[ ${cld_arguments[1]} == --model ]]
+[[ ${cld_arguments[2]} == 'gpt-5.6-sol[1m]' ]]
 [[ ${cld_arguments[3]} == '/implement @.tropos/skills/code' ]]
 
-if workon --harness pi --provider openai --dry .tropos/skills/code \
-  >"$temporary_directory/stdout" 2>"$temporary_directory/stderr"; then
-  print -u2 'workon accepted --provider for the pi harness'
-  exit 1
-fi
-grep -F -- '--provider requires --harness claude' \
-  "$temporary_directory/stderr" >/dev/null
+workon --harness gpt -m gpt-5.6-luna --effort high .tropos/skills/code
+
+[[ ${cld_arguments[1]} == --model ]]
+[[ ${cld_arguments[2]} == gpt-5.6-luna ]]
+[[ ${cld_arguments[3]} == --effort ]]
+[[ ${cld_arguments[4]} == high ]]
 
 print 'workon checks passed'

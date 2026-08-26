@@ -1,0 +1,5 @@
+#!/usr/bin/env zsh
+# claude - launch Claude Code through the cld proxy wrapper, so a proxy model
+# left as the saved default still resolves. `command claude` bypasses it.
+
+cld "$@"

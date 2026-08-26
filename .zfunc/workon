@@ -1,7 +1,8 @@
 #!/usr/bin/env zsh
 # workon - issue/scope-driven harness launcher: link a branch, create a worktree, launch a harness.
-#   workon [--harness <name>] [--provider <name>] [--dry] [<gh issue develop opts>] <issue#|scope-path> [<extra prompt>]
-# Harnesses: claude via cld (default), pi, codex. Codex uses $skill prefix; others use /skill.
+#   workon [--harness <name>] [--dry] [<gh issue develop opts>] <issue#|scope-path> [<extra prompt>]
+# Harnesses: claude via cld (default), gpt via cld on gpt-5.6-sol[1m], pi, codex.
+# Codex uses $skill prefix; others use /skill.
 # --dry prints the assembled prompt and exits without launching the harness.
 # A numeric first positional (optionally #-prefixed) is a GitHub issue; a path
 # (existing directory, or anything containing /) is a local scope: gh is
@@ -31,7 +32,7 @@
 
 setopt localoptions extendedglob
 
-local harness=claude provider="" target="" extra="" checkout=0 force_create=0 force_name=0 dry=0 base_arg="" effort=""
+local harness=claude target="" extra="" checkout=0 force_create=0 force_name=0 dry=0 base_arg="" effort="" model=""
 local -a gh_args repo_args harness_args
 while (( $# )); do
   case $1 in
@@ -39,14 +40,10 @@ while (( $# )); do
       [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
       harness=$2; shift 2 ;;
     --harness=*) harness=${1#--harness=}; shift ;;
-    --provider)
-      [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
-      provider=$2; shift 2 ;;
-    --provider=*) provider=${1#--provider=}; shift ;;
     -m|--model)
       [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
-      harness_args+=(--model "$2"); shift 2 ;;
-    -m=*|--model=*) harness_args+=(--model "${1#*=}"); shift ;;
+      model=$2; shift 2 ;;
+    -m=*|--model=*) model=${1#*=}; shift ;;
     -e|--effort)
       [[ -n $2 ]] || { print -u2 "$0: $1 requires a value"; return 1; }
       effort=$2; shift 2 ;;
@@ -75,7 +72,7 @@ done
 (( $# )) && { extra=$1; shift; }
 
 if [[ -z $target ]]; then
-  print -u2 "usage: $0 [--harness claude|pi|codex] [--provider anthropic|openai] [--dry] [gh options] <issue#|scope-path> [<extra prompt>]"
+  print -u2 "usage: $0 [--harness claude|gpt|pi|codex] [--dry] [gh options] <issue#|scope-path> [<extra prompt>]"
   return 1
 fi
 
@@ -103,18 +100,16 @@ if [[ -n $issue ]] && ! command -v gh >/dev/null 2>&1; then
   return 1
 fi
 
-if [[ -n $provider && $harness != claude ]]; then
-  print -u2 "$0: --provider requires --harness claude"
-  return 1
-fi
-
 local skill_prefix cmd
 case $harness in
-  claude) cmd=cld;   skill_prefix='/'; [[ -n $provider ]] && harness_args+=(--provider "$provider"); [[ -n $effort ]] && harness_args+=(--effort "$effort") ;;
+  claude) cmd=cld;   skill_prefix='/'; [[ -n $effort ]] && harness_args+=(--effort "$effort") ;;
+  gpt)    cmd=cld;   skill_prefix='/'; : "${model:=gpt-5.6-sol[1m]}"
+          [[ -n $effort ]] && harness_args+=(--effort "$effort") ;;
   pi)     cmd=pi;    skill_prefix='/'; [[ -n $effort ]] && harness_args+=(--thinking "$effort") ;;
   codex)  cmd=codex; skill_prefix='$'; [[ -n $effort ]] && harness_args+=(-c "model_reasoning_effort=$effort") ;;
-  *) print -u2 "$0: unknown harness '$harness' (want: claude, pi, codex)"; return 1 ;;
+  *) print -u2 "$0: unknown harness '$harness' (want: claude, gpt, pi, codex)"; return 1 ;;
 esac
+[[ -n $model ]] && harness_args=(--model "$model" "${harness_args[@]}")
 
 if (( ! dry )) && ! command -v "$cmd" >/dev/null 2>&1; then
   print -u2 "$0: $cmd not found"

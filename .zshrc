@@ -89,6 +89,7 @@ autoload -Uz W
 autoload -Uz Wd
 autoload -Uz workon
 autoload -Uz ccw
+autoload -Uz claude
 autoload -Uz Z
 
 # pyenv
