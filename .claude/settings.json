@@ -35,6 +35,15 @@
             "command": "fas eval --harness claude"
           }
         ]
+      },
+      {
+        "matcher": "Task|Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "peer route hook -C \"$CLAUDE_PROJECT_DIR\""
+          }
+        ]
       }
     ],
     "PostToolUse": [
