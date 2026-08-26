@@ -1504,12 +1504,17 @@ Returns nil or an empty string if no details found or input is invalid."
 (defun +claude-code/undo ()
   "Send C-_ to terminal for readline undo."
   (interactive)
-  (execute-kbd-macro (kbd "C-_")))
+  (claude-code-ide--terminal-send-string "\C-_"))
 
 (defun +claude-code/redo ()
   "Send M-_ to terminal for readline redo."
   (interactive)
-  (execute-kbd-macro (kbd "M-_")))
+  (claude-code-ide--terminal-send-string "\e_"))
+
+(defun +claude-code/send-backspace ()
+  "Send backspace to terminal."
+  (interactive)
+  (claude-code-ide--terminal-send-string "\C-?"))
 
 (defun +claude-code/toggle ()
   "Toggle Claude Code window, creating session if needed."
@@ -1614,30 +1619,36 @@ project if `+claude-code-filter-by-project' is non-nil."
   (add-hook! 'minuet-active-mode-hook #'evil-normalize-keymaps))
 
 ;; claude-code-ide
+(define-minor-mode +claude-code-terminal-mode
+  "Keybindings for Claude Code terminal buffers."
+  :keymap (make-sparse-keymap))
+
+(defun +claude-code--maybe-enable-terminal-mode ()
+  (when (string-match-p "^\\*claude-code" (buffer-name))
+    (+claude-code-terminal-mode +1)))
+
 (use-package! claude-code-ide
   :commands (claude-code-ide-menu)
   :init
-  (set-popup-rule! "^\\*claude-code" :quit nil :ttl nil :side 'right :width 120 :slot 1)
-  (setq claude-code-ide-terminal-backend 'vterm
-        claude-code-ide-window-side 'right
-        claude-code-ide-window-width 120
-        claude-code-ide-focus-on-open t
-        claude-code-ide-vterm-anti-flicker t
-        claude-code-ide-vterm-render-delay 0.005)
+  (set-popup-rule! "^\\*claude-code" :quit nil :ttl nil :side 'right :width 120
+                   :slot +agent-window-slot)
+  (setq claude-code-ide-terminal-backend 'ghostel
+        claude-code-ide-use-side-window nil
+        claude-code-ide-focus-on-open t)
   (map! :leader
         (:prefix ("o" . "open")
          :desc "Claude code menu" "c" #'claude-code-ide-menu))
   (map! :g "s-c" #'+claude-code/toggle
         :g "s-M-c" #'+claude-code/send-with-history)
   :config
-  (map! :map vterm-mode-map
-        :n "p" #'vterm-yank
+  (add-hook 'ghostel-mode-hook #'+claude-code--maybe-enable-terminal-mode)
+  (map! :map +claude-code-terminal-mode-map
         :n "u" #'+claude-code/undo
         :n "U" #'+claude-code/redo
         :n "<escape>" #'claude-code-ide-send-escape
         :i "S-<return>" #'claude-code-ide-insert-newline
-        :i "C-h" #'vterm-send-backspace
-        "C-g" #'claude-code-ide-send-escape)
+        :i "C-h" #'+claude-code/send-backspace
+        "C-<escape>" #'claude-code-ide-send-escape)
   (claude-code-ide-emacs-tools-setup))
 
 ;; herdr
