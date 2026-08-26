@@ -31,7 +31,7 @@ todo_all_completed: {
 		tool_name: "TodoWrite"
 		tool_input: todos: list.MatchN(>0, {status: "completed", ...}) & list.MatchN(0, {status: !="completed", ...})
 	}
-	then: inject: {rule_id: "todo-all-completed", channel: "agent", text: "All tasks completed. Consider using `scope done` to archive the scope."}
+	then: inject: {rule_id: "todo-all-completed", channel: "agent", text: "All tasks completed — write it back before archiving: set every finished task to `status: done` in ./scopes/<state>/<name>/tasks.yaml and refresh `meta.last_updated` / `meta.progress`, then run `scope done`. Skip if this todo list isn't scope work."}
 }
 
 todo_some_completed: {
@@ -39,5 +39,5 @@ todo_some_completed: {
 		tool_name: "TodoWrite"
 		tool_input: todos: list.MatchN(>0, {status: "completed", ...}) & list.MatchN(>0, {status: !="completed", ...})
 	}
-	then: inject: {rule_id: "todo-some-completed", channel: "agent", text: "Task completed. Consider using `scope update` to sync task status."}
+	then: inject: {rule_id: "todo-some-completed", channel: "agent", text: "Task marked completed — mirror it into ./scopes/<state>/<name>/tasks.yaml now: set that task's `status: done`, refresh `meta.last_updated` / `meta.progress` (`scope update` does this from git evidence). Skip if this todo list isn't scope work."}
 }
