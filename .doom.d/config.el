@@ -1654,7 +1654,8 @@ project if `+claude-code-filter-by-project' is non-nil."
 ;; herdr
 (use-package! herdr
   :load-path "~/projects/herdr.el"
-  :commands (herdr-attach-agent herdr-attach-pane herdr-jump)
+  :commands (herdr-attach-agent herdr-attach-pane herdr-attach-session
+             herdr-assign-project-session herdr-jump)
   :init
   (set-popup-rule! "^\\*herdr: " :quit nil :ttl nil :side 'right :width 120
                    :slot +agent-window-slot)
@@ -1666,6 +1667,29 @@ project if `+claude-code-filter-by-project' is non-nil."
   :after claude-code-ide
   :config
   (herdr-claude-code-ide-mode 1))
+
+;; memex
+(use-package! memex
+  :load-path "~/projects/memex.el"
+  :commands (memex-search memex-view-session memex-usage))
+
+(use-package! memex-herdr
+  :load-path "~/projects/memex.el"
+  :commands (memex-herdr-resume memex-herdr-open-session))
+
+(use-package! memex-org
+  :load-path "~/projects/memex.el"
+  :commands (memex-org-capture)
+  :init
+  (with-eval-after-load 'org (require 'memex-org)))
+
+(use-package! memex-embark
+  :load-path "~/projects/memex.el"
+  :after embark)
+
+(use-package! memex-evil
+  :load-path "~/projects/memex.el"
+  :after evil)
 
 (load! "lisp/+server")
 
@@ -1750,9 +1774,10 @@ file in the GUI window instead."
        :desc "Claude code menu"           "C" #'claude-code-ide-menu
        :desc "Route project to session"   "s" #'herdr-assign-project-session
        (:prefix ("m" . "memex")
-        :desc "Search"        "s" #'memex-search
-        :desc "Usage"         "u" #'memex-usage
-        :desc "Resume record" "r" #'memex-herdr-resume
+        :desc "Search"         "s" #'memex-search
+        :desc "View session"   "v" #'memex-view-session
+        :desc "Usage"          "u" #'memex-usage
+        :desc "Resume record"  "r" #'memex-herdr-resume
         :desc "Capture to org" "c" #'memex-org-capture)))
 
 ;; agent-shell
