@@ -105,6 +105,15 @@
 (package! claude-code-ide
   :recipe (:host github :repo "manzaltu/claude-code-ide.el"))
 
+(package! ghostel
+  :recipe (:host github :repo "dakra/ghostel"
+           :files (:defaults "etc" "src" "vendor"
+                   "build.zig" "build.zig.zon" "symbols.map")))
+
+(package! evil-ghostel
+  :recipe (:host github :repo "dakra/ghostel"
+           :files ("extensions/evil-ghostel/evil-ghostel.el")))
+
 (package! gptel-magit
   :recipe (:host github :repo "srnnkls/gptel-magit"))
 
@@ -116,7 +125,6 @@
 (package! acp)
 (package! agent-shell)
 
-(package! eca :recipe (:host github :repo "editor-code-assistant/eca-emacs" :files ("*.el")))
 
 (package! annotate :recipe (:host github :repo "bastibe/annotate.el"))
 
