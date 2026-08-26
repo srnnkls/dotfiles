@@ -36,10 +36,14 @@
 (defvar +dark-theme 'doom-one)
 
 (defun +macos-dark-appearance-p ()
-  "Non-nil when macOS is in dark mode (emacs-mac port)."
-  (when (fboundp 'mac-application-state)
-    (equal (plist-get (mac-application-state) :appearance)
-           "NSAppearanceNameDarkAqua")))
+  "Non-nil when macOS is in dark mode (emacs-mac port).
+`mac-application-state' returns nil until this instance opens a GUI frame, so a
+daemon serving only terminal clients has to ask the defaults database instead."
+  (if-let* ((state (and (fboundp 'mac-application-state)
+                        (mac-application-state))))
+      (equal (plist-get state :appearance) "NSAppearanceNameDarkAqua")
+    (string-prefix-p "Dark" (shell-command-to-string
+                             "defaults read -g AppleInterfaceStyle 2>/dev/null"))))
 
 (defun +sync-appearance (&rest _)
   "Load the theme matching the current macOS appearance."
@@ -48,11 +52,11 @@
       (mapc #'disable-theme custom-enabled-themes)
       (load-theme theme t))))
 
-(if (boundp 'mac-effective-appearance-change-hook)
-    (progn
-      (add-hook 'mac-effective-appearance-change-hook #'+sync-appearance)
-      (add-hook 'doom-after-init-hook #'+sync-appearance))
-  (setq doom-theme +dark-theme))
+(when (boundp 'mac-effective-appearance-change-hook)
+  (add-hook 'mac-effective-appearance-change-hook #'+sync-appearance))
+(add-hook 'doom-after-init-hook #'+sync-appearance)
+(add-hook 'server-after-make-frame-hook #'+sync-appearance)
+(add-hook 'server-after-make-frame-hook #'set-unicode-meslo)
 
 (advice-add 'doom/increase-font-size :after #'set-unicode-meslo)
 (advice-add 'doom/decrease-font-size :after #'set-unicode-meslo)
