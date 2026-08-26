@@ -136,7 +136,7 @@ daemon serving only terminal clients has to ask the defaults database instead."
       :nv "C-;" #'avy-resume)
 
 (map!
- :nivg "s-<return>" #'+dwim-at-point
+ :nivg "s-<return>" #'embark-dwim
  :nivg "s-S-<return>" #'embark-act
  :nivg "s-<mouse-1>" #'+dwim-at-point
  :nivg "s-S-<mouse-1>" #'browse-url-at-mouse
@@ -254,7 +254,8 @@ The upstream padding doesn't account for `comment-start'/`comment-end' width."
 (after! embark
 
   (setq embark-indicators-bak embark-indicators)
-  (setq embark-indicators '(embark-highlight-indicator embark-isearch-highlight-indicator embark-mixed-indicator))
+  (setq embark-prompter #'embark-completing-read-prompter)
+  (setq embark-indicators '(embark-highlight-indicator embark-isearch-highlight-indicator embark-minimal-indicator))
 
   (defun +embark/restart-after-buffer-kill (&rest _)
     (let* ((session (vertico-repeat--current))
