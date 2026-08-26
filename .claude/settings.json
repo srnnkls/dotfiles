@@ -122,12 +122,16 @@
     "type": "command",
     "command": "mise x -C $HOME/.claude -- dignity status"
   },
+  "outputStyle": "Terse (ADHD)",
   "alwaysThinkingEnabled": true,
   "effortLevel": "high",
+  "tui": "default",
   "autoMemoryEnabled": false,
   "theme": "auto",
   "editorMode": "vim",
   "verbose": false,
-  "autoCompactEnabled": false,
+  "autoCompactEnabled": true,
+  "switchModelsOnFlag": false,
+  "autoContinueAtUsageLimit": false,
   "skipAutoPermissionPrompt": true
 }
