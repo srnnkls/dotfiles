@@ -1667,15 +1667,7 @@ project if `+claude-code-filter-by-project' is non-nil."
   :config
   (herdr-claude-code-ide-mode 1))
 
-(defun +server-start-h ()
-  "Own the socket from startup, not from the first keystroke.
-Doom defers `server-start' behind `doom-first-input-hook', so a freshly launched
-GUI that nobody has typed in yet leaves the socket free for `et' to claim."
-  (require 'server)
-  (unless (server-running-p)
-    (server-start)))
-
-(add-hook 'doom-after-init-hook #'+server-start-h)
+(load! "lisp/+server")
 
 (defvar +term-workspace-name "term"
   "Workspace that terminal (tty) frames live in.")
