@@ -144,17 +144,42 @@ opens on a project switch are recognised by their name."
     (set-persp-parameter '+workspace-project-owned t (+workspace-get name))
     name))
 
+(defun +workspace-main-or-create ()
+  "Return the main workspace, creating it when it is gone."
+  (unless (+workspace-exists-p +workspaces-main)
+    (+workspace-new +workspaces-main))
+  +workspaces-main)
+
+(defun +workspace--read-destination (root)
+  "Ask where something from project ROOT belongs, and return that workspace.
+Returns nil for the current workspace, which is what both callers take as
+leave it alone.  The current workspace and the main one are the same
+answer when you are already in main."
+  (let* ((current (+workspace-current-name))
+         (choices
+          (delq nil
+                (list (list ?n "new" (format "Open a workspace for %s"
+                                             (+workspace--project-name root)))
+                      (list ?h "here" (format "Keep it in %s" current))
+                      (unless (equal current +workspaces-main)
+                        (list ?m "main" (format "Send it to %s" +workspaces-main)))))))
+    (pcase (car (read-multiple-choice
+                 (format "No workspace for %s" (abbreviate-file-name root))
+                 choices))
+      (?n (+workspace-create-for-project root))
+      (?m (+workspace-main-or-create))
+      (_ nil))))
+
 (defun +workspace-for-directory-or-create (directory &optional ask)
   "Return the workspace owning DIRECTORY's project, creating it when needed.
-ASK confirms the creation first and returns nil when declined, so a
-session can open where you already are.  Returns nil for directories
-outside a project."
+ASK offers the destination instead of creating one, and returns nil when
+you keep the current workspace.  Returns nil for directories outside a
+project."
   (when-let* ((directory (and directory (file-directory-p directory) directory))
               (root (+workspace-project-of directory)))
     (or (+workspace-for-project root)
-        (when (or (not ask)
-                  (y-or-n-p (format "No workspace for %s.  Create one? "
-                                    (abbreviate-file-name root))))
+        (if ask
+            (+workspace--read-destination root)
           (+workspace-create-for-project root)))))
 
 (defun +workspace-pins--pin-new-workspace-a (name &rest _)
@@ -209,23 +234,6 @@ project is not being that project's workspace."
 
 (defvar +workspace-route-files t
   "Whether visiting a file may move it to the workspace owning its project.")
-
-(defun +workspace-main-or-create ()
-  "Return the main workspace, creating it when it is gone."
-  (unless (+workspace-exists-p +workspaces-main)
-    (+workspace-new +workspaces-main))
-  +workspaces-main)
-
-(defun +workspace--read-destination (root)
-  "Ask which workspace a file from project ROOT belongs in, and return it."
-  (let* ((new (format "New workspace for %s" (+workspace--project-name root)))
-         (main (format "Open in %s" +workspaces-main))
-         (answer (completing-read
-                  (format "No workspace for %s: " (abbreviate-file-name root))
-                  (list new main) nil t)))
-    (if (equal answer new)
-        (+workspace-create-for-project root)
-      (+workspace-main-or-create))))
 
 (defun +workspace-for-file (file)
   "Return the workspace FILE belongs in, or nil to leave it where it is."

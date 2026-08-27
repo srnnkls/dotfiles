@@ -93,8 +93,10 @@
 
 (defun pins-test--attach-session (layout)
   "Run over LAYOUT what `herdr-attach-session' does, counting prompts."
-  (cl-letf (((symbol-function 'y-or-n-p)
-             (lambda (&rest _) (cl-incf pins-test--prompts) t)))
+  (cl-letf (((symbol-function 'read-multiple-choice)
+             (lambda (_prompt choices &rest _)
+               (cl-incf pins-test--prompts)
+               (car choices))))
     (dolist (group layout)
       (let ((entries (cdr group)))
         (funcall herdr-workspace-open-function (car group) (alist-get 'cwd (car entries)))
@@ -127,6 +129,29 @@
                  "main"))
   (should (equal (+ws-pin-open-herdr-workspace '((label . "elsewhere")) nil) "main"))
   (should (equal (+workspace-list-names) '("main"))))
+
+(defvar pins-test--offered nil)
+
+(defun pins-test--answer (key root)
+  "Answer the destination prompt for ROOT with KEY."
+  (cl-letf (((symbol-function 'read-multiple-choice)
+             (lambda (_prompt choices &rest _)
+               (setq pins-test--offered (mapcar #'car choices))
+               (or (assq key choices)
+                   (error "No %c among %S" key pins-test--offered)))))
+    (+workspace--read-destination root)))
+
+(ert-deftest pins-one-prompt-offers-new-here-and-main ()
+  (pins-test--reset)
+  (+workspace-new "notes")
+  (+workspace-switch "notes")
+  (should (equal (pins-test--answer ?n pins-test--repo) "phora"))
+  (should (equal pins-test--offered '(?n ?h ?m)))
+  (should (null (pins-test--answer ?h pins-test--repo)))
+  (should (equal (pins-test--answer ?m pins-test--repo) "main"))
+  (+workspace-switch "main")
+  (should (null (pins-test--answer ?h pins-test--repo)))
+  (should (equal pins-test--offered '(?n ?h))))
 
 (ert-deftest pins-tabline-brackets-only-the-project-workspaces ()
   (pins-test--reset)
