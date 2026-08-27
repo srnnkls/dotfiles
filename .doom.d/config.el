@@ -1677,6 +1677,10 @@ project if `+claude-code-filter-by-project' is non-nil."
   :load-path "~/projects/memex.el"
   :commands (memex-herdr-resume memex-herdr-open-session))
 
+(use-package! memex-anchor
+  :load-path "~/projects/memex.el"
+  :commands (memex-anchor-show))
+
 (use-package! memex-org
   :load-path "~/projects/memex.el"
   :commands (memex-org-capture)
@@ -1778,6 +1782,7 @@ file in the GUI window instead."
         :desc "View session"   "v" #'memex-view-session
         :desc "Usage"          "u" #'memex-usage
         :desc "Resume record"  "r" #'memex-herdr-resume
+        :desc "Show in agent"  "a" #'memex-anchor-show
         :desc "Capture to org" "c" #'memex-org-capture)))
 
 ;; agent-shell
