@@ -167,6 +167,44 @@ outside a project."
 
 (advice-add '+workspace-new :after #'+workspace-pins--pin-new-workspace-a)
 
+;;; Showing which workspaces are pinned
+
+(defvar +workspace-unpinnable-names
+  (delq nil (list +workspaces-main (bound-and-true-p +term-workspace-name)))
+  "Workspaces that never pin: they hold the session rather than a project.")
+
+(defun +workspace-pinnable-p (name)
+  "Return non-nil when workspace NAME may be pinned to a project."
+  (not (member name +workspace-unpinnable-names)))
+
+(defun +workspace-pinned-p (&optional workspace)
+  "Return non-nil when WORKSPACE is the workspace of the project it holds.
+Every workspace is pinned to wherever it was opened, so sitting in a
+project is not being that project's workspace."
+  (let ((name (or workspace (+workspace-current-name))))
+    (and (+workspace-pinnable-p name)
+         (when-let* ((root (+workspace-project-root name)))
+           (+workspace--owns-project-p name root))
+         t)))
+
+(defun +workspace-pins--tabline-a (&optional names)
+  "Render the workspace tabs, bracketing pinned ones and parenthesising the rest."
+  (let ((names (or names (+workspace-list-names)))
+        (current (+workspace-current-name)))
+    (mapconcat
+     #'identity
+     (cl-loop for name in names
+              for i from 1
+              collect (propertize
+                       (format (if (+workspace-pinned-p name) " [%d] %s " " (%d) %s ")
+                               i name)
+                       'face (if (equal current name)
+                                 '+workspace-tab-selected-face
+                               '+workspace-tab-face)))
+     " ")))
+
+(advice-add '+workspace--tabline :override #'+workspace-pins--tabline-a)
+
 ;;; Routing opened files to the workspace that owns them
 
 (defvar +workspace-route-files t
@@ -319,8 +357,12 @@ This is the only way a workspace changes the project it belongs to."
   (interactive (list (read-directory-name
                       "Pin workspace to project: "
                       (or (+workspace-project-root) default-directory))))
-  (let ((root (file-truename (expand-file-name root))))
+  (let ((root (file-truename (expand-file-name root)))
+        (name (+workspace-current-name)))
+    (unless (+workspace-pinnable-p name)
+      (user-error "Workspace '%s' holds the session and stays unpinned" name))
     (set-persp-parameter '+workspace-project root (get-current-persp))
+    (set-persp-parameter '+workspace-project-owned t (get-current-persp))
     (setq-default default-directory root)
     (with-current-buffer (doom-fallback-buffer)
       (setq-local default-directory root))

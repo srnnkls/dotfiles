@@ -12,6 +12,7 @@
 
 (defvar persp-mode t)
 (defvar +workspaces-main "main")
+(defvar +term-workspace-name "term")
 (defvar +workspace-new-functions nil)
 (defvar pins-test--workspaces nil)
 (defvar pins-test--current "main")
@@ -52,6 +53,12 @@
 (defun herdr-default-workspace-label (directory)
   (file-name-nondirectory (directory-file-name (expand-file-name directory))))
 (defun herdr--entry-buffer (_entry) nil)
+(defun +workspace--tabline (&optional names)
+  (mapconcat #'identity
+             (cl-loop for name in (or names (+workspace-list-names))
+                      for i from 1
+                      collect (format " [%d] %s " i name))
+             " "))
 
 (provide 'herdr)
 (load (expand-file-name "../.doom.d/lisp/+workspace-pins.el"
@@ -120,6 +127,14 @@
                  "main"))
   (should (equal (+ws-pin-open-herdr-workspace '((label . "elsewhere")) nil) "main"))
   (should (equal (+workspace-list-names) '("main"))))
+
+(ert-deftest pins-tabline-brackets-only-the-project-workspaces ()
+  (pins-test--reset)
+  (+workspace-create-for-project pins-test--repo)
+  (+workspace-new "notes")
+  (+workspace-new "term")
+  (should (equal (substring-no-properties (+workspace--tabline))
+                 " (1) main   [2] phora   (3) notes   (4) term ")))
 
 (pins-test--setup)
 
