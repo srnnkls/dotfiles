@@ -34,8 +34,8 @@ export HATCH_CONFIG="$XDG_CONFIG_HOME/hatch/config.toml"
 # The next line updates PATH for the Google Cloud SDK.
 if [ -f '/usr/local/google-cloud-sdk/path.zsh.inc' ]; then . '/usr/local/google-cloud-sdk/path.zsh.inc'; fi
 
-# The next line enables shell command completion for gcloud.
-if [ -f '/usr/local/google-cloud-sdk/completion.zsh.inc' ]; then . '/usr/local/google-cloud-sdk/completion.zsh.inc'; fi
+# gcloud's completion.zsh.inc runs compinit itself; it is sourced from the
+# completion section at the end of this file instead, once compinit has run.
 
 # Created by `userpath` on 2023-10-25 08:45:09
 export PATH="$PATH:/Users/srnnkls/Library/Application Support/hatch/pythons/3.11/python/bin"
@@ -46,8 +46,8 @@ export PATH="$PATH:/Users/srnnkls/.local/share/hatch/pythons/3.12/python/bin"
 # Created by `userpath` on 2024-03-11 10:55:21
 export PATH="$PATH:/Users/srnnkls/.local/share/hatch/pythons/3.11/python/bin"
 
-# bun completions
-[ -s "/Users/srnnkls/.bun/_bun" ] && source "/Users/srnnkls/.bun/_bun"
+# bun completions are sourced from the completion section at the end of this
+# file: ~/.bun/_bun calls compdef itself, so it has to run after compinit.
 
 # bun
 export BUN_INSTALL="$HOME/.bun"
@@ -291,3 +291,51 @@ export PATH="/Users/srnnkls/.local/bin:$PATH"
 
 test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell_integration.zsh"
 
+# ─── completions ─────────────────────────────────────────────────────────────
+# compinit builds its command table once, from fpath as it stands at that
+# moment. Anything contributing completions must therefore run above this line.
+
+# Tools that generate their own completion function, refreshed when the binary
+# they came from changes.
+_zcomp_stale=0
+() {
+  local dir=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/completions
+  [[ -d $dir ]] || mkdir -p $dir
+  if [[ ! -f $dir/_mise || $dir/_mise -ot ${commands[mise]} ]]; then
+    mise completion zsh >| $dir/_mise
+    _zcomp_stale=1
+  fi
+  fpath=($dir $fpath)
+}
+
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*'
+zstyle ':completion:*' group-name ''
+zstyle ':completion:*:descriptions' format '%F{yellow}%B%d%b%f'
+zstyle ':completion:*' use-cache on
+zstyle ':completion:*' cache-path ${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompcache
+zstyle ':completion:*:*:kill:*:processes' command 'ps -u $USER -o pid,%cpu,tty,cputime,cmd'
+
+autoload -Uz compinit
+() {
+  local dump=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump
+  # compaudit is the slow part of a cold compinit; run it once a day, or
+  # whenever a generated completion changed, and reuse the dump (-C) otherwise.
+  if (( _zcomp_stale )) || [[ -z $dump(#qN.mh-24) ]]; then
+    compinit -d $dump
+  else
+    compinit -C -d $dump
+  fi
+  [[ -f $dump.zwc && $dump.zwc -nt $dump ]] || zcompile -R -- $dump.zwc $dump
+}
+unset _zcomp_stale
+
+# Plugins loaded before compinit had their compdef calls captured by zinit.
+(( $+functions[zinit] )) && zinit cdreplay -q
+
+# Completions that register themselves with compdef instead of living on fpath.
+[[ -s "$HOME/.bun/_bun" ]] && source "$HOME/.bun/_bun"
+
+# gcloud/bq/gsutil ship bash-style completions; their compinit call no-ops now.
+[[ -f '/usr/local/google-cloud-sdk/completion.zsh.inc' ]] &&
+  source '/usr/local/google-cloud-sdk/completion.zsh.inc'

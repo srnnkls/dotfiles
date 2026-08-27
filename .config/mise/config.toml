@@ -78,6 +78,7 @@ bat = "latest"
 "github:raine/claude-history" = "latest"
 "github:nicosuave/memex" = "latest"
 "npm:@emacs-eask/cli" = "latest"
+usage = "latest"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"
