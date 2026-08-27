@@ -32,6 +32,9 @@
 [launchd.files]
 ".config/launchd/io.code17.colorterm.plist" = { target = "~/Library/LaunchAgents/io.code17.colorterm.plist", type = "symbolic" }
 
+[iterm.files]
+".config/iterm2/emacs_open_pwd.py" = "~/.config/iterm2/AppSupport/Scripts/AutoLaunch/emacs_open_pwd.py"
+
 [bin.files]
 "bin/cld" = { target = "~/.local/bin/cld", type = "symbolic" }
 "bin/emacsclient-server-edit" = { target = "~/.local/bin/emacsclient-server-edit", type = "symbolic" }
