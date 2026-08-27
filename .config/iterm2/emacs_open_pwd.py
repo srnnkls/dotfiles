@@ -14,6 +14,9 @@ def herdr_focused_cwd() -> str | None:
     herdr = shutil.which("herdr") or os.path.expanduser(
         "~/.local/share/mise/installs/herdr/latest/herdr"
     )
+    environment = os.environ.copy()
+    for name in ("HERDR_PANE_ID", "HERDR_TAB_ID", "HERDR_WORKSPACE_ID"):
+        environment.pop(name, None)
     try:
         out = subprocess.run(
             [herdr, "pane", "current"],
@@ -21,6 +24,7 @@ def herdr_focused_cwd() -> str | None:
             text=True,
             timeout=2,
             check=True,
+            env=environment,
         ).stdout
         pane = json.loads(out)["result"]["pane"]
     except (OSError, subprocess.SubprocessError, ValueError, KeyError):

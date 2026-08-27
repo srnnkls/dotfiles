@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import importlib.util
+import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 
 class Binding:
@@ -46,7 +49,7 @@ def load_script() -> tuple[ModuleType, SimpleNamespace]:
     return module, iterm2
 
 
-def test_new_tab_uses_active_herdr_pane_directory() -> None:
+def test_new_tab_uses_herdr_directory_fallback_ladder() -> None:
     module, iterm2 = load_script()
     session = SimpleNamespace(
         async_get_variable=AsyncMock(
@@ -60,19 +63,60 @@ def test_new_tab_uses_active_herdr_pane_directory() -> None:
         current_tab=SimpleNamespace(current_session=session),
         async_create_tab=AsyncMock(),
     )
-    profile = Mock()
-    iterm2.LocalWriteOnlyProfile = Mock(return_value=profile)
-    module.herdr_focused_cwd = Mock(return_value="/Users/srnnkls/projects/oxfeed")
+    app = SimpleNamespace(current_terminal_window=window)
+    profiles = [Mock(), Mock(), Mock()]
+    iterm2.LocalWriteOnlyProfile = Mock(side_effect=profiles)
+    inherited_context = {
+        "HERDR_PANE_ID": "stale-pane",
+        "HERDR_TAB_ID": "stale-tab",
+        "HERDR_WORKSPACE_ID": "stale-workspace",
+    }
 
-    asyncio.run(
-        module.open_tab_same_pwd(SimpleNamespace(current_terminal_window=window))
+    foreground = Mock(
+        return_value=SimpleNamespace(
+            stdout=json.dumps(
+                {
+                    "result": {
+                        "pane": {
+                            "foreground_cwd": "/Users/srnnkls/projects/oxfeed",
+                            "cwd": "/Users/srnnkls/projects",
+                        }
+                    }
+                }
+            )
+        )
     )
+    with (
+        patch.dict(os.environ, inherited_context),
+        patch.object(module.subprocess, "run", foreground),
+    ):
+        asyncio.run(module.open_tab_same_pwd(app))
+    child_environment = foreground.call_args.kwargs["env"]
+    assert inherited_context.keys().isdisjoint(child_environment)
 
-    profile.set_initial_directory_mode.assert_called_once_with("custom")
-    profile.set_custom_directory.assert_called_once_with(
-        "/Users/srnnkls/projects/oxfeed"
+    pane = Mock(
+        return_value=SimpleNamespace(
+            stdout=json.dumps(
+                {"result": {"pane": {"cwd": "/Users/srnnkls/projects/herdr.el"}}}
+            )
+        )
     )
-    window.async_create_tab.assert_awaited_once_with(profile_customizations=profile)
+    with patch.object(module.subprocess, "run", pane):
+        asyncio.run(module.open_tab_same_pwd(app))
+
+    unavailable = Mock(side_effect=subprocess.CalledProcessError(1, "herdr"))
+    with patch.object(module.subprocess, "run", unavailable):
+        asyncio.run(module.open_tab_same_pwd(app))
+
+    expected_directories = [
+        "/Users/srnnkls/projects/oxfeed",
+        "/Users/srnnkls/projects/herdr.el",
+        "/Users/srnnkls",
+    ]
+    for profile, directory in zip(profiles, expected_directories, strict=True):
+        profile.set_initial_directory_mode.assert_called_once_with("custom")
+        profile.set_custom_directory.assert_called_once_with(directory)
+    assert window.async_create_tab.await_count == 3
 
 
 def test_command_t_invokes_new_tab_function() -> None:
@@ -94,7 +138,7 @@ def test_command_t_invokes_new_tab_function() -> None:
 
 
 def main() -> None:
-    test_new_tab_uses_active_herdr_pane_directory()
+    test_new_tab_uses_herdr_directory_fallback_ladder()
     test_command_t_invokes_new_tab_function()
     print("iTerm2 working-directory checks passed")
 
