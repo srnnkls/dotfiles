@@ -69,19 +69,26 @@
 
 (defvar pins-test--repo nil)
 (defvar pins-test--worktree nil)
+(defvar pins-test--other nil)
 
 (defun pins-test--setup ()
-  "Build a repository with a linked worktree for the tests to attach in."
+  "Build a repository with a linked worktree, and a second one beside it."
   (let* ((tmp (make-temp-file "pins-test" t))
-         (repo (expand-file-name "phora" tmp)))
-    (make-directory repo t)
+         (repo (expand-file-name "phora" tmp))
+         (other (expand-file-name "kestrel" tmp)))
+    (dolist (dir (list repo other))
+      (make-directory dir t)
+      (let ((default-directory (file-name-as-directory dir)))
+        (dolist (command '("git init -q -b main"
+                           "git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init"))
+          (unless (zerop (call-process-shell-command command nil nil))
+            (error "Setup failed in %s: %s" dir command)))))
     (let ((default-directory (file-name-as-directory repo)))
-      (dolist (command '("git init -q -b main"
-                         "git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init"
-                         "git worktree add -q -b fix .worktrees/fix"))
-        (unless (zerop (call-process-shell-command command nil nil))
-          (error "Setup failed: %s" command))))
+      (unless (zerop (call-process-shell-command
+                      "git worktree add -q -b fix .worktrees/fix" nil nil))
+        (error "Setup failed: git worktree add")))
     (setq pins-test--repo (file-name-as-directory repo)
+          pins-test--other (file-name-as-directory other)
           pins-test--worktree (file-name-as-directory
                                (expand-file-name ".worktrees/fix" repo)))))
 
@@ -152,6 +159,28 @@
   (+workspace-switch "main")
   (should (null (pins-test--answer ?h pins-test--repo)))
   (should (equal pins-test--offered '(?n ?h))))
+
+(defun pins-test--destination (directory)
+  "Return where a file in DIRECTORY routes, counting any prompt as a failure."
+  (cl-letf (((symbol-function 'read-multiple-choice)
+             (lambda (&rest _) (error "Asked from '%s'" (+workspace-current-name)))))
+    (+workspace--destination-for (+workspace-project-of directory))))
+
+(ert-deftest pins-only-a-pinned-workspace-asks-where-a-project-goes ()
+  (pins-test--reset)
+  (+workspace-new "term")
+  (+workspace-new "notes")
+  (dolist (name '("main" "term" "notes"))
+    (+workspace-switch name)
+    (should (null (pins-test--destination pins-test--repo))))
+  (+workspace-switch "notes")
+  (+workspace/pin-project pins-test--repo)
+  (should (equal (pins-test--destination pins-test--worktree) "notes"))
+  (should-error (pins-test--destination pins-test--other))
+  (dolist (name '("main" "term"))
+    (+workspace-switch name)
+    (should (null (pins-test--destination pins-test--other)))
+    (should (equal (pins-test--destination pins-test--repo) "notes"))))
 
 (ert-deftest pins-tabline-brackets-only-the-project-workspaces ()
   (pins-test--reset)

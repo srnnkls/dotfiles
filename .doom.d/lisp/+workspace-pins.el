@@ -126,6 +126,24 @@ opens on a project switch are recognised by their name."
     (cl-find-if (lambda (name) (+workspace--owns-project-p name root))
                 (+workspace-list-names))))
 
+(defvar +workspace-unpinnable-names
+  (delq nil (list +workspaces-main (bound-and-true-p +term-workspace-name)))
+  "Workspaces that never pin: they hold the session rather than a project.")
+
+(defun +workspace-pinnable-p (name)
+  "Return non-nil when workspace NAME may be pinned to a project."
+  (not (member name +workspace-unpinnable-names)))
+
+(defun +workspace-pinned-p (&optional workspace)
+  "Return non-nil when WORKSPACE is the workspace of the project it holds.
+Every workspace is pinned to wherever it was opened, so sitting in a
+project is not being that project's workspace."
+  (let ((name (or workspace (+workspace-current-name))))
+    (and (+workspace-pinnable-p name)
+         (when-let* ((root (+workspace-project-root name)))
+           (+workspace--owns-project-p name root))
+         t)))
+
 (defun +workspace--free-name (base)
   "Return BASE, or BASE with a counter when workspaces already use it."
   (if (+workspace-exists-p base)
@@ -170,17 +188,22 @@ answer when you are already in main."
       (?m (+workspace-main-or-create))
       (_ nil))))
 
-(defun +workspace-for-directory-or-create (directory &optional ask)
-  "Return the workspace owning DIRECTORY's project, creating it when needed.
-ASK offers the destination instead of creating one, and returns nil when
-you keep the current workspace.  Returns nil for directories outside a
-project."
-  (when-let* ((directory (and directory (file-directory-p directory) directory))
+(defun +workspace--destination-for (root)
+  "Return the workspace something from project ROOT belongs in, or nil to stay.
+A project that already has a workspace is sent to it from anywhere.  The
+question of where else it might go only arises in a workspace that owns
+a project, since that is the only kind a stray project escapes; an
+unpinned one holds the session rather than a project and simply keeps
+what it opens.  `+workspace/switch-to-project' is how you ask for more."
+  (or (+workspace-for-project root)
+      (and (+workspace-pinned-p) (+workspace--read-destination root))))
+
+(defun +workspace-for-directory (directory)
+  "Return the workspace DIRECTORY's project belongs in, or nil to stay put.
+Directories outside a project stay put too."
+  (when-let* (((and (stringp directory) (file-directory-p directory)))
               (root (+workspace-project-of directory)))
-    (or (+workspace-for-project root)
-        (if ask
-            (+workspace--read-destination root)
-          (+workspace-create-for-project root)))))
+    (+workspace--destination-for root)))
 
 (defun +workspace-pins--pin-new-workspace-a (name &rest _)
   "Pin the workspace NAME to a project when nothing pinned it yet."
@@ -193,24 +216,6 @@ project."
 (advice-add '+workspace-new :after #'+workspace-pins--pin-new-workspace-a)
 
 ;;; Showing which workspaces are pinned
-
-(defvar +workspace-unpinnable-names
-  (delq nil (list +workspaces-main (bound-and-true-p +term-workspace-name)))
-  "Workspaces that never pin: they hold the session rather than a project.")
-
-(defun +workspace-pinnable-p (name)
-  "Return non-nil when workspace NAME may be pinned to a project."
-  (not (member name +workspace-unpinnable-names)))
-
-(defun +workspace-pinned-p (&optional workspace)
-  "Return non-nil when WORKSPACE is the workspace of the project it holds.
-Every workspace is pinned to wherever it was opened, so sitting in a
-project is not being that project's workspace."
-  (let ((name (or workspace (+workspace-current-name))))
-    (and (+workspace-pinnable-p name)
-         (when-let* ((root (+workspace-project-root name)))
-           (+workspace--owns-project-p name root))
-         t)))
 
 (defun +workspace-pins--tabline-a (&optional names)
   "Render the workspace tabs, bracketing pinned ones and parenthesising the rest."
@@ -237,14 +242,8 @@ project is not being that project's workspace."
 
 (defun +workspace-for-file (file)
   "Return the workspace FILE belongs in, or nil to leave it where it is."
-  (when-let* ((file (and (stringp file) (expand-file-name file)))
-              (dir (file-name-directory file))
-              ((file-directory-p dir))
-              (root (+workspace-project-of dir)))
-    (let ((pinned (+workspace-project-root)))
-      (unless (and pinned (ignore-errors (file-equal-p pinned root)))
-        (or (+workspace-for-project root)
-            (+workspace--read-destination root))))))
+  (when (stringp file)
+    (+workspace-for-directory (file-name-directory (expand-file-name file)))))
 
 (defvar +workspace-route--pending nil
   "Buffer waiting to be routed once the current command has displayed it.")
@@ -389,10 +388,9 @@ This is the only way a workspace changes the project it belongs to."
 ;;; Sessions
 
 (defun +ws-pin--session-workspace (entry)
-  "Return the workspace herdr ENTRY belongs to.
-A project with no workspace yet gets one only after you agree to it."
+  "Return the workspace herdr ENTRY belongs to, or nil to attach where you are."
   (or (+ws-pin-of (herdr--entry-buffer entry))
-      (+workspace-for-directory-or-create (alist-get 'cwd entry) t)))
+      (+workspace-for-directory (alist-get 'cwd entry))))
 
 (defun +ws-pin--attach-a (fn entry)
   "Attach ENTRY in the workspace its project owns."
