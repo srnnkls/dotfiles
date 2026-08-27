@@ -12,6 +12,7 @@
 
 [mise.files]
 ".config/mise/config.toml" = { target = "~/.config/mise/config.toml", type = "symbolic" }
+".config/mise/tasks" = { target = "~/.config/mise/tasks", type = "symbolic" }
 
 [doom.files]
 ".doom.d/init.el" = "~/.doom.d/init.el"

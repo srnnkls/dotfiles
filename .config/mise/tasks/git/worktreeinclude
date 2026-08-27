@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+#MISE description="Scaffold .worktreeinclude + the hk post-checkout hook that applies it"
+
+set -euo pipefail
+
+cd "$MISE_ORIGINAL_CWD"
+
+root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+    echo "Not inside a git repository." >&2
+    exit 1
+}
+cd "$root"
+
+ignores=(
+    ".worktrees/"
+    ".worktreeinclude"
+    ".peer/"
+    "scopes/"
+    "resources/"
+    "gestalt.local.toml"
+)
+
+shared=(
+    "resources/          symlink"
+    "scopes/             symlink"
+    ".peer/              symlink"
+    "gestalt.local.toml  symlink"
+)
+
+append_missing() {
+    local file="$1" line pattern
+    local -a missing=()
+    shift
+    [[ -e "$file" ]] || : >"$file"
+    for line in "$@"; do
+        pattern="${line%% *}"
+        awk -v p="$pattern" '$1 == p { hit = 1 } END { exit !hit }' "$file" ||
+            missing+=("$line")
+    done
+    ((${#missing[@]})) || return 0
+    # A file whose last byte isn't a newline would otherwise get its final
+    # pattern glued to the first appended one.
+    if [[ -s "$file" && -n "$(tail -c1 "$file")" ]]; then
+        printf '\n' >>"$file"
+    fi
+    printf '%s\n' "${missing[@]}" >>"$file"
+}
+
+append_missing .gitignore "${ignores[@]}"
+append_missing .worktreeinclude "${shared[@]}"
+
+config="mise.toml"
+[[ -e .mise.toml ]] && config=".mise.toml"
+if ! grep -qE '^[[:space:]]*(hk|"hk")[[:space:]]*=' "$config" 2>/dev/null; then
+    mise use --path "$config" hk@latest
+fi
+
+if [[ ! -e hk.pkl ]]; then
+    version="$(hk --version | awk '{ print $2 }')"
+    cat >hk.pkl <<EOF
+amends "package://github.com/jdx/hk/releases/download/v${version}/hk@${version}#/Config.pkl"
+
+hooks {
+  ["post-checkout"] {
+    env {
+      ["MISE_CONFIG_DIR"] = "{{ root }}"
+    }
+    steps {
+      ["worktreeinclude"] {
+        check = "git worktreeinclude apply --quiet"
+      }
+    }
+  }
+}
+EOF
+elif ! grep -q worktreeinclude hk.pkl; then
+    echo "hk.pkl exists without a worktreeinclude step; add one under hooks[\"post-checkout\"]." >&2
+fi
+
+hk install --mise
+
+echo "worktreeinclude wired in $root"
