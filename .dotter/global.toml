@@ -7,6 +7,9 @@
 [fnox.files]
 ".config/fnox/config.toml" = { target = "~/.config/fnox/config.toml", type = "symbolic" }
 
+[herdr.files]
+".config/herdr/config.toml" = { target = "~/.config/herdr/config.toml", type = "symbolic" }
+
 [fas.files]
 ".config/fas/rules" = { target = "~/.config/fas/rules", type = "symbolic" }
 
@@ -14,15 +17,25 @@
 ".config/mise/config.toml" = { target = "~/.config/mise/config.toml", type = "symbolic" }
 ".config/mise/tasks" = { target = "~/.config/mise/tasks", type = "symbolic" }
 
+[doom-legacy.files]
+".config/doom-legacy/init.el" = "~/.config/doom-legacy/init.el"
+".config/doom-legacy/cli.el" = "~/.config/doom-legacy/cli.el"
+".config/doom-legacy/config.el" = "~/.config/doom-legacy/config.el"
+".config/doom-legacy/packages.el" = "~/.config/doom-legacy/packages.el"
+".config/doom-legacy/custom.el" = "~/.config/doom-legacy/custom.el"
+".config/doom-legacy/themes" = "~/.config/doom-legacy/themes"
+".config/doom-legacy/snippets" = "~/.config/doom-legacy/snippets"
+".config/doom-legacy/lisp" = { target = "~/.config/doom-legacy/lisp", type = "symbolic" }
+
 [doom.files]
-".doom.d/init.el" = "~/.doom.d/init.el"
-".doom.d/cli.el" = "~/.doom.d/cli.el"
-".doom.d/config.el" = "~/.doom.d/config.el"
-".doom.d/packages.el" = "~/.doom.d/packages.el"
-".doom.d/custom.el" = "~/.doom.d/custom.el"
-".doom.d/themes" = "~/.doom.d/themes"
-".doom.d/snippets" = "~/.doom.d/snippets"
-".doom.d/lisp" = { target = "~/.doom.d/lisp", type = "symbolic" }
+".config/doom/init.el" = "~/.config/doom/init.el"
+".config/doom/cli.el" = "~/.config/doom/cli.el"
+".config/doom/config.el" = "~/.config/doom/config.el"
+".config/doom/packages.el" = "~/.config/doom/packages.el"
+".config/doom/custom.el" = "~/.config/doom/custom.el"
+".config/doom/themes" = "~/.config/doom/themes"
+".config/doom/snippets" = "~/.config/doom/snippets"
+".config/doom/lisp" = { target = "~/.config/doom/lisp", type = "symbolic" }
 
 [zsh.files]
 ".zshrc" = "~/.zshrc"
@@ -39,6 +52,8 @@
 "bin/cld" = { target = "~/.local/bin/cld", type = "symbolic" }
 "bin/emacsclient-server-edit" = { target = "~/.local/bin/emacsclient-server-edit", type = "symbolic" }
 "bin/emacsclient-focus" = { target = "~/.local/bin/emacsclient-focus", type = "symbolic" }
+"bin/doom-legacy" = { target = "~/.local/bin/doom-legacy", type = "symbolic" }
+"bin/emacs-legacy" = { target = "~/.local/bin/emacs-legacy", type = "symbolic" }
 
 [zellij.files]
 ".config/zellij/config.kdl" = { target = "~/.config/zellij/config.kdl", type = "symbolic" }
@@ -50,7 +65,6 @@
 
 [claude.files]
 ".claude/mise.toml" = { target = "~/.claude/mise.toml", type = "symbolic" }
-".claude/CLAUDE.md" = { target = "~/.claude/CLAUDE.md", type = "template" }
 ".claude/settings.json" = { target = "~/.claude/settings.json", type = "symbolic" }
 ".claude/file-suggestion.sh" = { target = "~/.claude/file-suggestion.sh", type = "symbolic" }
 ".claude/keybindings.json" = "~/.claude/keybindings.json"
@@ -62,7 +76,6 @@
 
 [opencode.files]
 ".opencode/opencode.json" = "~/.config/opencode/opencode.json"
-".opencode/AGENTS.md" = { target = "~/.config/opencode/AGENTS.md", type = "template" }
 ".opencode/plugin" = "~/.config/opencode/plugin"
 
 [pi.files]
@@ -76,4 +89,6 @@
 ".cache/tropos/skills" = { target = "~/.claude/skills", type = "symbolic", recurse = false }
 ".cache/tropos-pi/agents" = { target = "~/.pi/agent/agents", type = "symbolic", recurse = false }
 ".cache/tropos-pi/skills" = { target = "~/.pi/agent/skills", type = "symbolic", recurse = false }
-".shared/AGENTS.md" = { target = "~/.pi/agent/AGENTS.md", type = "symbolic" }
+".cache/tropos-claude/AGENTS.md" = { target = "~/.claude/CLAUDE.md", type = "symbolic" }
+".cache/tropos-opencode/AGENTS.md" = { target = "~/.config/opencode/AGENTS.md", type = "symbolic" }
+".cache/tropos-pi/AGENTS.md" = { target = "~/.pi/agent/AGENTS.md", type = "symbolic" }

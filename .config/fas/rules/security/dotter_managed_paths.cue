@@ -8,10 +8,6 @@ import (
 	"github.com/srnnkls/fas/cue/tool"
 )
 
-// Deploy targets owned by dotter (source of truth: ~/dotfiles, see .dotter/global.toml).
-// Edit the repo source and run `dotter deploy`, never the deployed copy: template targets
-// are overwritten on the next deploy, and symlinked targets should be touched at source for
-// clean git history. Keep this list in sync with .dotter/global.toml when packages change.
 _dotterTargets: [
 	".config/amethyst/amethyst.yml",
 	".config/anax/config.toml",
@@ -21,7 +17,8 @@ _dotterTargets: [
 	".config/zellij/config.kdl",
 	".config/ripgrep/config",
 	".config/opencode",
-	".doom.d",
+	".config/doom",
+	".config/doom-legacy",
 	".zshrc",
 	".zshenv",
 	".zfunc",
@@ -49,7 +46,7 @@ _dotterPathRe: "(~|\\$HOME|/Users/[^/]+|/home/[^/]+)/(" +
 
 _dotterRe: "^" + _dotterPathRe
 
-_dotterReason: "This path is managed by dotter — edit the source in ~/dotfiles and run `dotter deploy`, not the deployed copy."
+_dotterReason: "This path is managed by dotter — follow .dotter/global.toml to its owning source, then run `dotter deploy`; do not edit the deployed target."
 
 dotter_managed_edit: {
 	when: hook.#PreToolUse & {

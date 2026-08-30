@@ -29,6 +29,23 @@ alias_harness() {
 alias_harness pi
 alias_harness codex
 
+alias_instruction() {
+    local dir="$DOTFILES/.cache/tropos-$1"
+    local source="../tropos/instructions/AGENTS.md"
+    local link="$dir/AGENTS.md"
+    mkdir -p "$dir"
+    [[ -L "$link" && "$(readlink "$link")" == "$source" ]] && return
+    if [[ -e "$link" || -L "$link" ]]; then
+        printf 'error: %s does not resolve to %s\n' "$link" "$source" >&2
+        exit 1
+    fi
+    ln -s "$source" "$link"
+}
+
+alias_instruction claude
+alias_instruction opencode
+alias_instruction pi
+
 # Codex enumerates direct children of ~/.codex/skills/ (alongside bundled
 # .system/), and its loader doesn't traverse per-file symlinks. Materialize
 # each tropos skill as a directory-level symlink so codex sees real dirs.
