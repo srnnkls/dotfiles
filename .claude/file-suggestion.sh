@@ -1,64 +1,82 @@
 #!/usr/bin/env bash
-# CC's @-picker drops symlinks (--follow restores them) and lists our stdout verbatim (no fuzzy pass), so we filter here.
+# Claude Code prints this command's stdout verbatim, so filtering happens here.
 
-raw="$(cat)"
-cwd="$(printf '%s' "$raw" | jq -r '.cwd // ""')"
-query="$(printf '%s' "$raw" | jq -r '.query // ""')"
-rawquery="$query"
-# rg --files paths are repo-relative; fold ~/ , cwd, and ./ off the query so @~/repo/path still matches.
-query="${query/#\~\//$HOME/}"
-[ -n "$cwd" ] && query="${query#"$cwd"/}"
-query="${query#./}"
-typed_prefix="${rawquery%"$query"}"
-case "$query" in */*) base="${query%/*}/" ;; *) base="" ;; esac
+set -u
 
-prune=(.git node_modules target .venv __pycache__ .mypy_cache .pytest_cache .cache dist build .next .turbo)
+command -v rg >/dev/null 2>&1 || exit 0
+command -v fzf >/dev/null 2>&1 || exit 0
+
+root="$PWD"
+physical_root="$(pwd -P 2>/dev/null)" || exit 0
+query="${1-}"
+
+case "$query" in
+  "~") query="$HOME" ;;
+  "~/"*) query="$HOME/${query#\~/}" ;;
+esac
+
+case "$query" in
+  "$root" | "$physical_root") query="" ;;
+  "$root"/*) query="${query#"$root"/}" ;;
+  "$physical_root"/*) query="${query#"$physical_root"/}" ;;
+  /*) exit 0 ;;
+esac
+
+while [[ "$query" == ./* ]]; do query="${query#./}"; done
+case "/$query/" in */../*) exit 0 ;; esac
+
+prune=(
+  .git .worktrees .cache .direnv .gradle .mypy_cache .next
+  .pytest_cache .ruff_cache .terraform .tox .turbo .venv
+  venv __pycache__ node_modules target build coverage dist
+)
 globs=()
-for d in "${prune[@]}"; do globs+=(--glob "!**/$d/**"); done
-
-softprune=(.worktrees)
-min_unprune_prefix=2
-IFS='/' read -ra segs <<<"$query"
-for d in "${softprune[@]}"; do
-  hit=0
-  for seg in "${segs[@]}"; do
-    [ "${#seg}" -ge "$min_unprune_prefix" ] && case "$d" in "$seg"*) hit=1; break ;; esac
-  done
-  [ "$hit" -eq 0 ] && globs+=(--glob "!**/$d/**")
+for directory in "${prune[@]}"; do
+  globs+=(--glob "!**/$directory/**")
 done
 
-# sig folds the prune set in, else un-pruned (.worktrees) keystrokes would reuse the pruned cache.
-sig="$(printf '%s\0' "$PWD" "${globs[@]}" | cksum | cut -d' ' -f1)"
+policy=(--files --hidden --follow --no-ignore-vcs --no-config --no-messages "${globs[@]}")
+sig="$(printf '%s\0' "$physical_root" "${policy[@]}" | cksum | cut -d' ' -f1)"
 cache="${TMPDIR:-/tmp}/cc-fsugg-$sig"
+cache_ttl=10
 now="$(date +%s)"
-mtime="$(stat -f %m "$cache" 2>/dev/null || echo 0)"
-if [ "$((now - mtime))" -lt 3 ]; then
-  files="$(cat "$cache")"
-else
-  # --no-ignore-vcs mirrors settings.json respectGitignore:false (vendored resources/, scopes/ stay searchable); sort -u makes rg's parallel order deterministic.
-  files="$(rg --files --hidden --follow --no-ignore-vcs "${globs[@]}" 2>/dev/null | LC_ALL=C sort -u)"
-  printf '%s\n' "$files" > "$cache.$$" && mv -f "$cache.$$" "$cache"  # atomic: overlapping invocations never read a partial cache
+mtime=0
+if [ -s "$cache" ]; then
+  mtime="$(stat -f %m "$cache" 2>/dev/null || stat -c %Y "$cache" 2>/dev/null || printf '0')"
+  case "$mtime" in '' | *[!0-9]*) mtime=0 ;; esac
 fi
 
-next_segment_dirs_first() {
-  awk -v base="$base" -v q="$query" -v p="$typed_prefix" '
-    index($0,q)!=1 { next }
-    { line[++m]=$0
-      rest=substr($0,length(base)+1)
-      s=index(rest,"/")
-      if (s && !(seen[base substr(rest,1,s)]++)) dir[++n]=base substr(rest,1,s)
-    }
-    END {
-      for(i=1;i<=n;i++) print p dir[i]
-      for(i=1;i<=m;i++) print p line[i]
-    }'
+enumerate() {
+  rg "${policy[@]}" 2>/dev/null | LC_ALL=C sort -u
 }
 
-# No pipefail: a SIGPIPE from head must not fail the script, or CC drops every result.
-if [ -z "$query" ]; then
-  printf '%s\n' "$files" | head -n 200 | awk -v p="$typed_prefix" '{print p $0}'
-elif [ -n "$base" ]; then
-  printf '%s\n' "$files" | next_segment_dirs_first | head -n 200
+filter_candidates() {
+  if [ -z "$query" ]; then
+    awk 'NR <= 200 { print } NR == 200 { exit }'
+  else
+    fzf --filter="$query" --scheme=path --ignore-case |
+      awk 'NR <= 200 { print } NR == 200 { exit }'
+  fi
+}
+
+if [ -s "$cache" ] && [ "$mtime" -le "$now" ] && [ "$((now - mtime))" -lt "$cache_ttl" ]; then
+  filter_candidates <"$cache"
+  exit 0
+fi
+
+umask 077
+temporary="$(mktemp "$cache.XXXXXX" 2>/dev/null)" || {
+  enumerate | filter_candidates
+  exit 0
+}
+cleanup() { [ -z "$temporary" ] || rm -f -- "$temporary"; }
+trap cleanup EXIT
+
+enumerate >"$temporary"
+[ -s "$temporary" ] || exit 0
+if mv -f "$temporary" "$cache" 2>/dev/null; then
+  temporary=""
+  filter_candidates <"$cache"
 else
-  printf '%s\n' "$files" | fzf --filter="$query" | head -n 200 | awk -v p="$typed_prefix" '{print p $0}'
+  filter_candidates <"$temporary"
 fi
