@@ -186,71 +186,42 @@ daemon serving only terminal clients has to ask the defaults database instead."
   :config
   (advice-add 'jupyter-session-with-random-ports :around #'mise-propagate-env))
 
-;; annotate.el
+;; scholia
 
-(use-package! annotate
-  :commands annotate-mode
+(use-package! scholia
+  :load-path "~/projects/scholia/.worktrees/feat-scholia"
+  :demand t
+  :init
+  (setq scholia-session-directory
+        (file-name-concat doom-data-dir "scholia/sessions/")
+        scholia-session-state-file
+        (file-name-concat doom-state-dir "scholia/project-sessions.eld"))
+  (map! :leader
+        :prefix ("a" . "scholia")
+        :desc "Toggle mode" "m" #'scholia-mode
+        :desc "Status" "a" #'scholia-status
+        :desc "Annotate" "i" #'scholia-annotate
+        :desc "Delete annotation" "d" #'scholia-delete-annotation
+        :desc "Reply" "r" #'scholia-reply-to
+        :desc "Next annotation" "n" #'scholia-goto-next-annotation
+        :desc "Previous annotation" "p" #'scholia-goto-previous-annotation
+        :desc "Create session" "s c" #'scholia-session-create
+        :desc "Switch session" "s s" #'scholia-session-switch
+        :desc "Import session" "s i" #'scholia-session-import
+        :desc "Search annotations" "f" #'scholia-search
+        :desc "Search sends" "F" #'scholia-search-sends
+        :desc "Export buffer" "e b" #'scholia-export
+        :desc "Export sessions" "e s" #'scholia-export-session
+        :desc "Send annotation" "h a" #'scholia-herdr-send
+        :desc "Send region" "h r" #'scholia-herdr-send-region
+        :desc "Send file" "h f" #'scholia-herdr-send-file
+        :desc "Send session" "h s" #'scholia-herdr-send-session)
   :config
-  (setq annotate-diff-export-options "-u")
-
-  (defun +annotate--fix-integrate-padding (buf)
-    "Advice to fix annotation padding in BUF for multi-char comment markers.
-The upstream padding doesn't account for `comment-start'/`comment-end' width."
-    (let ((offset (annotate-comments-length)))
-      (when (> offset 1)
-        (with-current-buffer buf
-          (goto-char (point-min))
-          (let ((comment-re (regexp-quote (string-trim-right
-                                           (annotate-actual-comment-start)))))
-            (while (re-search-forward
-                    (concat "^\\( +\\)" comment-re) nil t)
-              (let* ((pad (match-string 1))
-                     (new-len (max 0 (- (length pad) (1- offset)))))
-                (replace-match (concat (make-string new-len ?\s) comment-re)
-                               t t)))))))
-    buf)
-
-  (advice-add #'annotate--integrate-annotations
-              :filter-return #'+annotate--fix-integrate-padding)
-
-  (defun +annotate-export-rustc ()
-    "Export annotations as rustc-style compiler messages to kill ring."
-    (interactive)
-    (let* ((filename (or (buffer-file-name) (buffer-name)))
-           (overlays (sort (cl-remove-if-not
-                            (lambda (ov) (and (annotationp ov)
-                                              (annotate-chain-last-p ov)))
-                            (overlays-in (point-min) (point-max)))
-                           (lambda (a b) (< (overlay-start a) (overlay-start b)))))
-           (parts nil))
-      (save-excursion
-        (dolist (ov overlays)
-          (let* ((beg       (overlay-start ov))
-                 (end       (overlay-end ov))
-                 (text      (annotate-annotation-get-annotation-text ov))
-                 (line-num  (line-number-at-pos beg))
-                 (line-beg  (progn (goto-char beg) (line-beginning-position)))
-                 (line-end  (line-end-position))
-                 (line-text (buffer-substring-no-properties line-beg line-end))
-                 (col-start (- beg line-beg))
-                 (col-end   (min (- end line-beg) (length line-text)))
-                 (gutter-w  (length (number-to-string line-num)))
-                 (gutter    (make-string gutter-w ?\s))
-                 (carets    (make-string (max 1 (- col-end col-start)) ?^)))
-            (push (format "%s--> %s:%d:%d\n%s |\n%d | %s\n%s | %s%s %s\n%s |"
-                          gutter filename line-num (1+ col-start)
-                          gutter
-                          line-num line-text
-                          gutter (make-string col-start ?\s) carets text
-                          gutter)
-                  parts))))
-      (let ((result (string-join (nreverse parts) "\n\n")))
-        (kill-new result)
-        (message "Exported %d annotation(s) to kill ring" (length parts)))))
-
-  (defun +annotate-export-to-clipboard ()
-    (interactive)
-    (+annotate-export-rustc)))
+  (require 'scholia-status)
+  (require 'scholia-magit)
+  (require 'scholia-ediff)
+  (require 'scholia-timemachine)
+  (require 'scholia-herdr))
 
 
 

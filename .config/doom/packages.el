@@ -128,7 +128,6 @@
 (package! agent-shell)
 
 
-(package! annotate :recipe (:host github :repo "bastibe/annotate.el"))
 
 ;;; Examples:
 ;; (package! another-package :recipe (:fetcher github :repo "username/repo"))
