@@ -51,7 +51,7 @@
 [bin.files]
 "bin/cld" = { target = "~/.local/bin/cld", type = "symbolic" }
 "bin/emacsclient-server-edit" = { target = "~/.local/bin/emacsclient-server-edit", type = "symbolic" }
-"bin/emacsclient-focus" = { target = "~/.local/bin/emacsclient-focus", type = "symbolic" }
+"bin/e" = { target = "~/.local/bin/e", type = "symbolic" }
 "bin/doom-legacy" = { target = "~/.local/bin/doom-legacy", type = "symbolic" }
 "bin/emacs-legacy" = { target = "~/.local/bin/emacs-legacy", type = "symbolic" }
 
