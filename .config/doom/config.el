@@ -1069,7 +1069,10 @@ One workspace shows one of them at a time, next to the window you work in.")
 
 (use-package! evil-ghostel
   :after (ghostel evil)
-  :hook (ghostel-mode . evil-ghostel-mode))
+  :hook (ghostel-mode . evil-ghostel-mode)
+  :config
+  (map! :map evil-ghostel-mode-map
+        "C-c <escape>" (cmd! (ghostel-send-key "escape"))))
 
 ;; tramp
 (after! tramp
