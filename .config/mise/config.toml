@@ -65,7 +65,6 @@ hk = "latest"
 "npm:@earendil-works/pi-coding-agent" = "latest"
 "github:srnnkls/git-worktreeinclude" = "latest"
 git-filter-repo = "latest"
-herdr = "latest"
 "github:jdx/fnox" = "latest"
 bat = "latest"
 "github:srnnkls/fas" = { version = "latest", prerelease = "true", minimum_release_age = "0s" }
