@@ -1,0 +1,473 @@
+;;; lisp/+workspace-pins.el -*- lexical-binding: t; -*-
+
+(require 'cl-lib)
+
+;;; Buffers pinned to a workspace
+
+(defvar-local +ws-pin nil
+  "Name of the workspace this buffer belongs to.")
+(put '+ws-pin 'permanent-local t)
+
+(defun +ws-pin-buffer (buffer &optional workspace)
+  "Pin BUFFER to WORKSPACE, defaulting to the current one."
+  (when (and (buffer-live-p buffer) (bound-and-true-p persp-mode))
+    (let ((name (or workspace (+workspace-current-name))))
+      (with-current-buffer buffer (setq +ws-pin name))
+      (when-let* ((persp (+workspace-get name t)))
+        (persp-add-buffer buffer persp nil nil))
+      name)))
+
+(defun +ws-pin-buffer-h ()
+  "Pin the current buffer to the current workspace."
+  (+ws-pin-buffer (current-buffer)))
+
+(defun +ws-pin-of (buffer)
+  "Return the workspace BUFFER is pinned to, when it still exists."
+  (when-let* ((pin (and (buffer-live-p buffer)
+                        (buffer-local-value '+ws-pin buffer)))
+              ((+workspace-exists-p pin)))
+    pin))
+
+(defun +ws-pin-follow (buffer)
+  "Switch to BUFFER's workspace when it is pinned to another one."
+  (when-let* ((pin (+ws-pin-of buffer))
+              ((not (equal pin (+workspace-current-name)))))
+    (+workspace-switch pin)
+    pin))
+
+(defun +ws-pin--follow-a (fn buffer-or-name &rest args)
+  "Follow BUFFER-OR-NAME's pin, then call FN with it and ARGS."
+  (when (bound-and-true-p persp-mode)
+    (when-let* ((buffer (get-buffer buffer-or-name)))
+      (+ws-pin-follow buffer)))
+  (apply fn buffer-or-name args))
+
+(defun +ws-pin--allow-add-a (buffer-or-name &optional persp &rest _)
+  "Return nil when BUFFER-OR-NAME may not join PERSP."
+  (let* ((buffer (get-buffer buffer-or-name))
+         (pin (and buffer (+ws-pin-of buffer)))
+         (target (cond ((stringp persp) persp)
+                       (persp (safe-persp-name persp))
+                       (t (+workspace-current-name)))))
+    (or (null pin) (equal pin target))))
+
+(advice-add 'display-buffer :around #'+ws-pin--follow-a)
+(advice-add 'switch-to-buffer :around #'+ws-pin--follow-a)
+(advice-add 'persp-add-buffer :before-while #'+ws-pin--allow-add-a)
+
+;;; Workspaces pinned to a project
+
+(defun +workspace-project-root (&optional workspace)
+  "Return the project root WORKSPACE is pinned to."
+  (when-let* ((persp (if workspace (+workspace-get workspace t) (get-current-persp))))
+    (persp-parameter '+workspace-project persp)))
+
+(defun +workspace--git-repository-p (directory)
+  "Return non-nil when DIRECTORY is the top of a git repository."
+  (let ((dotgit (expand-file-name ".git" directory)))
+    (or (file-directory-p dotgit) (file-regular-p dotgit))))
+
+(defun +workspace--worktree-parent-by-gitdir (root)
+  "Return the repository ROOT is a linked worktree of, per its .git file."
+  (let ((dotgit (expand-file-name ".git" root)))
+    (when (file-regular-p dotgit)
+      (with-temp-buffer
+        (insert-file-contents dotgit)
+        (goto-char (point-min))
+        (when (looking-at "gitdir:[ \t]*\\(.*\\)")
+          (let ((worktree-gitdir (string-trim (match-string 1))))
+            (when (string-match "\\`\\(.+\\)/worktrees/[^/]+/?\\'" worktree-gitdir)
+              (let ((main (file-name-directory
+                           (directory-file-name (match-string 1 worktree-gitdir)))))
+                (and (+workspace--git-repository-p main) main)))))))))
+
+(defun +workspace--worktree-parent-by-path (root)
+  "Return the project ROOT sits inside, when it is under a .worktrees directory."
+  (let ((root (directory-file-name (expand-file-name root))))
+    (when (string-match "\\`\\(.+\\)/\\.worktrees/[^/]+\\'" root)
+      (let ((main (match-string 1 root)))
+        (and (file-directory-p main) (file-name-as-directory main))))))
+
+(defun +workspace--main-worktree (root)
+  "Return the project ROOT belongs to, or ROOT when it is not a worktree.
+A stale gitdir, left by moving the repository, falls back to the
+directory the worktree sits in."
+  (or (+workspace--worktree-parent-by-gitdir root)
+      (+workspace--worktree-parent-by-path root)
+      root))
+
+(defun +workspace-project-of (path)
+  "Return the project root PATH belongs to.
+A linked git worktree resolves to the project it was checked out from."
+  (when-let* ((root (doom-project-root path)))
+    (file-truename (+workspace--main-worktree root))))
+
+(defun +workspace--project-name (root)
+  "Return the workspace name project ROOT gets."
+  (doom-project-name root))
+
+(defun +workspace--owns-project-p (name root)
+  "Return non-nil when workspace NAME is the workspace of project ROOT.
+Being pinned to ROOT is not enough: every workspace is pinned to
+wherever it was opened, and a workspace that merely happens to sit in a
+project should not be taken over by it.  Workspaces opened for the
+project carry a flag, which survives renaming them, and the ones Doom
+opens on a project switch are recognised by their name."
+  (and (when-let* ((pinned (+workspace-project-root name)))
+         (ignore-errors (file-equal-p pinned root)))
+       (or (persp-parameter '+workspace-project-owned (+workspace-get name t))
+           (let ((expected (+workspace--project-name root)))
+             (or (equal name expected)
+                 (string-prefix-p (concat expected "<") name))))))
+
+(defun +workspace-for-project (root)
+  "Return the name of the workspace opened for project ROOT."
+  (when root
+    (cl-find-if (lambda (name) (+workspace--owns-project-p name root))
+                (+workspace-list-names))))
+
+(defvar +workspace-unpinnable-names
+  (delq nil (list +workspaces-main (bound-and-true-p +term-workspace-name)))
+  "Workspaces that never pin: they hold the session rather than a project.")
+
+(defun +workspace-pinnable-p (name)
+  "Return non-nil when workspace NAME may be pinned to a project."
+  (not (member name +workspace-unpinnable-names)))
+
+(defun +workspace-pinned-p (&optional workspace)
+  "Return non-nil when WORKSPACE is the workspace of the project it holds.
+Every workspace is pinned to wherever it was opened, so sitting in a
+project is not being that project's workspace."
+  (let ((name (or workspace (+workspace-current-name))))
+    (and (+workspace-pinnable-p name)
+         (when-let* ((root (+workspace-project-root name)))
+           (+workspace--owns-project-p name root))
+         t)))
+
+(defun +workspace--free-name (base)
+  "Return BASE, or BASE with a counter when workspaces already use it."
+  (if (+workspace-exists-p base)
+      (let ((n 2))
+        (while (+workspace-exists-p (format "%s<%d>" base n))
+          (cl-incf n))
+        (format "%s<%d>" base n))
+    base))
+
+(defun +workspace-create-for-project (root)
+  "Create a workspace pinned to project ROOT and return its name."
+  (let* ((root (file-truename (expand-file-name root)))
+         (name (+workspace--free-name (+workspace--project-name root))))
+    (+workspace-new name)
+    (set-persp-parameter '+workspace-project root (+workspace-get name))
+    (set-persp-parameter '+workspace-project-owned t (+workspace-get name))
+    name))
+
+(defun +workspace-main-or-create ()
+  "Return the main workspace, creating it when it is gone."
+  (unless (+workspace-exists-p +workspaces-main)
+    (+workspace-new +workspaces-main))
+  +workspaces-main)
+
+(defun +workspace--read-destination (root)
+  "Ask where something from project ROOT belongs, and return that workspace.
+Returns nil for the current workspace, which is what both callers take as
+leave it alone.  The current workspace and the main one are the same
+answer when you are already in main."
+  (let* ((current (+workspace-current-name))
+         (choices
+          (delq nil
+                (list (list ?n "new" (format "Open a workspace for %s"
+                                             (+workspace--project-name root)))
+                      (list ?h "here" (format "Keep it in %s" current))
+                      (unless (equal current +workspaces-main)
+                        (list ?m "main" (format "Send it to %s" +workspaces-main)))))))
+    (pcase (car (read-multiple-choice
+                 (format "No workspace for %s" (abbreviate-file-name root))
+                 choices))
+      (?n (+workspace-create-for-project root))
+      (?m (+workspace-main-or-create))
+      (_ nil))))
+
+(defun +workspace--destination-for (root)
+  "Return the workspace something from project ROOT belongs in, or nil to stay.
+A project that already has a workspace is sent to it from anywhere.  The
+question of where else it might go only arises in a workspace that owns
+a project, since that is the only kind a stray project escapes; an
+unpinned one holds the session rather than a project and simply keeps
+what it opens.  `+workspace/new-pinned-project' is how you ask for more."
+  (or (+workspace-for-project root)
+      (and (+workspace-pinned-p) (+workspace--read-destination root))))
+
+(defun +workspace-for-directory (directory)
+  "Return the workspace DIRECTORY's project belongs in, or nil to stay put.
+Directories outside a project stay put too."
+  (when-let* (((and (stringp directory) (file-directory-p directory)))
+              (root (+workspace-project-of directory)))
+    (+workspace--destination-for root)))
+
+(defun +workspace-pins--pin-new-workspace-a (name &rest _)
+  "Pin the workspace NAME to a project when nothing pinned it yet."
+  (when-let* ((persp (+workspace-get name t))
+              ((not (persp-parameter '+workspace-project persp))))
+    (set-persp-parameter '+workspace-project
+                         (file-truename (or (doom-project-root) default-directory))
+                         persp)))
+
+(advice-add '+workspace-new :after #'+workspace-pins--pin-new-workspace-a)
+
+;;; Showing which workspaces are pinned
+
+(defun +workspace-pins--tabline-a (&optional names)
+  "Render the workspace tabs, bracketing pinned ones and parenthesising the rest."
+  (let ((names (or names (+workspace-list-names)))
+        (current (+workspace-current-name)))
+    (mapconcat
+     #'identity
+     (cl-loop for name in names
+              for i from 1
+              collect (propertize
+                       (format (if (+workspace-pinned-p name) " [%d] %s " " (%d) %s ")
+                               i name)
+                       'face (if (equal current name)
+                                 '+workspace-tab-selected-face
+                               '+workspace-tab-face)))
+     " ")))
+
+(advice-add '+workspace--tabline :override #'+workspace-pins--tabline-a)
+
+;;; Routing opened files to the workspace that owns them
+
+(defvar +workspace-route-files t
+  "Whether visiting a file may move it to the workspace owning its project.")
+
+(defun +workspace-for-file (file)
+  "Return the workspace FILE belongs in, or nil to leave it where it is."
+  (when (stringp file)
+    (+workspace-for-directory (file-name-directory (expand-file-name file)))))
+
+(defvar +workspace-route--pending nil
+  "Buffer waiting to be routed once the current command has displayed it.")
+
+(defun +workspace-route-buffer (buffer)
+  "Move BUFFER to the workspace that owns its file's project."
+  (when-let* ((file (buffer-local-value 'buffer-file-name buffer))
+              (target (+workspace-for-file file))
+              ((not (equal target (+workspace-current-name)))))
+    (persp-add-buffer buffer (+workspace-get target))
+    (+workspace-switch target)
+    (switch-to-buffer buffer)))
+
+(defun +workspace-route--run-h ()
+  "Route the pending buffer if the finished command put it on screen."
+  (remove-hook 'post-command-hook #'+workspace-route--run-h)
+  (let ((buffer +workspace-route--pending))
+    (setq +workspace-route--pending nil)
+    (when (and (buffer-live-p buffer)
+               (get-buffer-window buffer t))
+      (+workspace-route-buffer buffer))))
+
+(defun +workspace-route-file-h ()
+  "Queue the file just visited for routing.
+A buffer nothing displays was opened for a program rather than for you,
+and is left where it is."
+  (when (and +workspace-route-files
+             (not noninteractive)
+             buffer-file-name
+             (bound-and-true-p persp-mode))
+    (setq +workspace-route--pending (current-buffer))
+    (add-hook 'post-command-hook #'+workspace-route--run-h)))
+
+(add-hook 'find-file-hook #'+workspace-route-file-h)
+
+;;; Opening workspaces by project
+
+(defun +workspace--known-projects ()
+  "Return the project roots worth offering, most recent first.
+Both project systems keep their list in a file they only read once
+loaded, so this loads them rather than offering an empty picker."
+  (require 'projectile nil t)
+  (when (and (fboundp 'projectile-load-known-projects)
+             (null (bound-and-true-p projectile-known-projects)))
+    (projectile-load-known-projects))
+  (delete-dups
+   (delq nil
+         (append (and (bound-and-true-p projectile-known-projects)
+                      (mapcar #'expand-file-name projectile-known-projects))
+                 (and (fboundp 'project-known-project-roots)
+                      (mapcar #'expand-file-name (project-known-project-roots)))
+                 (mapcar #'+workspace-project-root (+workspace-list-names))))))
+
+(defun +workspace--project-annotation (root)
+  "Return the annotation for project ROOT in the project picker."
+  (string-join
+   (delq nil (list (when-let* ((workspace (+workspace-for-project root)))
+                     (format "@%s" workspace))
+                   (when (fboundp 'herdr-session-for)
+                     (let ((session (herdr-session-for root)))
+                       (or (herdr-session-name session) "shared")))))
+   "  "))
+
+(defun +workspace--read-project (&optional prompt)
+  "Read a project root with PROMPT, grouped by whether it has a workspace."
+  (let* ((projects (+workspace--known-projects))
+         (candidates (mapcar (lambda (root)
+                               (cons (abbreviate-file-name root) root))
+                             projects))
+         (annotation (lambda (candidate)
+                       (when-let* ((root (cdr (assoc candidate candidates))))
+                         (concat "   " (+workspace--project-annotation root)))))
+         (group (lambda (candidate transform)
+                  (if transform
+                      candidate
+                    (when-let* ((root (cdr (assoc candidate candidates))))
+                      (if (+workspace-for-project root) "open" "not open"))))))
+    (let ((choice (completing-read
+                   (or prompt "Project workspace: ")
+                   (lambda (string predicate action)
+                     (if (eq action 'metadata)
+                         `(metadata (annotation-function . ,annotation)
+                                    (group-function . ,group)
+                                    (category . project-root))
+                       (complete-with-action action candidates string predicate)))
+                   nil nil)))
+      (or (cdr (assoc choice candidates))
+          (expand-file-name choice)))))
+
+;;;###autoload
+(defun +workspace/new-pinned-project (root &optional another)
+  "Switch to the workspace of project ROOT, creating it when there is none.
+The workspace is named after the project.  A project that already has
+one is reused; ANOTHER, which a prefix argument asks for, offers to add
+a second workspace for the same directory instead."
+  (interactive (list (+workspace--read-project) current-prefix-arg))
+  (let* ((root (file-truename (expand-file-name root)))
+         (existing (+workspace-for-project root))
+         (name (cond
+                ((not existing) (+workspace-create-for-project root))
+                ((and another
+                      (y-or-n-p (format "Workspace '%s' already covers %s.  Open another? "
+                                        existing (abbreviate-file-name root))))
+                 (+workspace-create-for-project root))
+                (t existing))))
+    (+workspace-switch name)
+    (setq-default default-directory root)
+    (with-current-buffer (doom-fallback-buffer)
+      (setq-local default-directory root))
+    (+workspace-message (format "Workspace '%s' on %s" name (abbreviate-file-name root))
+                        'success)
+    name))
+
+;;;###autoload
+(defun +workspace/pin-project (root)
+  "Pin the current workspace to project ROOT.
+This is the only way a workspace changes the project it belongs to."
+  (interactive (list (read-directory-name
+                      "Pin workspace to project: "
+                      (or (+workspace-project-root) default-directory))))
+  (let ((root (file-truename (expand-file-name root)))
+        (name (+workspace-current-name)))
+    (unless (+workspace-pinnable-p name)
+      (user-error "Workspace '%s' holds the session and stays unpinned" name))
+    (set-persp-parameter '+workspace-project root (get-current-persp))
+    (set-persp-parameter '+workspace-project-owned t (get-current-persp))
+    (setq-default default-directory root)
+    (with-current-buffer (doom-fallback-buffer)
+      (setq-local default-directory root))
+    (message "Workspace '%s' pinned to %s"
+             (+workspace-current-name) (abbreviate-file-name root))))
+
+(defun +workspace-pins--follow-project-h (&rest _)
+  "Point the working directory at the project the new workspace is pinned to."
+  (when-let* ((root (+workspace-project-root)))
+    (setq-default default-directory root)
+    (with-current-buffer (doom-fallback-buffer)
+      (setq-local default-directory root))))
+
+(add-hook 'persp-activated-functions #'+workspace-pins--follow-project-h)
+
+;;; Sessions
+
+(defun +ws-pin--session-workspace (entry)
+  "Return the workspace herdr ENTRY belongs to, or nil to attach where you are."
+  (or (+ws-pin-of (herdr--entry-buffer entry))
+      (+workspace-for-directory (alist-get 'cwd entry))))
+
+(defun +ws-pin--attach-a (fn entry)
+  "Attach ENTRY in the workspace its project owns."
+  (if-let* (((bound-and-true-p persp-mode))
+            (workspace (+ws-pin--session-workspace entry)))
+      (progn
+        (+workspace-switch workspace t)
+        (let ((buffer (funcall fn entry)))
+          (+ws-pin-buffer buffer workspace)
+          buffer))
+    (funcall fn entry)))
+
+(defun +ws-pin--session-annotation (entry)
+  "Return the workspace ENTRY lives in, for the session picker."
+  (when-let* ((pin (+ws-pin-of (herdr--entry-buffer entry))))
+    (format "@%s" pin)))
+
+(defun +ws-pin-herdr-workspace-label (directory)
+  "Return the Emacs workspace DIRECTORY belongs to, for herdr's own UI.
+Workspaces line up on both sides this way: the herdr workspace carries
+the name of the Emacs one, and the agents inside it become its tabs.  A
+worktree answers with its repository, whose checkouts share a workspace."
+  (or (when-let* ((root (+workspace-project-of directory)))
+        (or (and (bound-and-true-p persp-mode) (+workspace-for-project root))
+            (+workspace--project-name root)))
+      (herdr-default-workspace-label directory)))
+
+(defun +ws-pin-open-herdr-workspace (_workspace directory)
+  "Open the Emacs workspace mirroring a herdr workspace working in DIRECTORY.
+The workspace belongs to DIRECTORY's repository, so every worktree of it
+lands in the one workspace named after the repository, whichever herdr
+workspace its agents sit in."
+  (let ((name (if-let* (((and directory (file-directory-p directory)))
+                        (root (+workspace-project-of directory)))
+                  (or (+workspace-for-project root)
+                      (+workspace-create-for-project root))
+                (+workspace-main-or-create))))
+    (+workspace-switch name)
+    name))
+
+(with-eval-after-load 'herdr
+  (add-hook 'herdr-buffer-functions #'+ws-pin-buffer)
+  (add-hook 'herdr-entry-annotation-functions #'+ws-pin--session-annotation)
+  (advice-add 'herdr-attach-entry :around #'+ws-pin--attach-a)
+  (setq herdr-workspace-label-function #'+ws-pin-herdr-workspace-label
+        herdr-workspace-open-function #'+ws-pin-open-herdr-workspace))
+
+;;;###autoload
+(defun +ghostel/start-in-project (root &optional another)
+  "Open a ghostel terminal in the workspace of project ROOT.
+The workspace is created when the project has none, and the terminal is
+pinned to it.  ANOTHER, which a prefix argument asks for, offers a
+second workspace for a project that already has one."
+  (interactive (list (+workspace--read-project "Terminal in project: ")
+                     current-prefix-arg))
+  (require 'ghostel)
+  (+workspace/new-pinned-project root another)
+  (let* ((default-directory (file-name-as-directory (expand-file-name root)))
+         (current-prefix-arg '(4)))
+    (call-interactively #'ghostel)))
+
+;;;###autoload
+(defun +claude-code/start-in-project (root &optional another)
+  "Start a Claude Code session in the workspace of project ROOT.
+The workspace is created when the project has none, and the session
+runs in the herdr session that project routes to.  ANOTHER, which a
+prefix argument asks for, offers a second workspace for a project that
+already has one."
+  (interactive (list (+workspace--read-project "Claude session in project: ")
+                     current-prefix-arg))
+  (require 'claude-code-ide)
+  (+workspace/new-pinned-project root another)
+  (let ((default-directory (file-name-as-directory (expand-file-name root))))
+    (claude-code-ide)))
+
+(with-eval-after-load 'ghostel
+  (add-hook 'ghostel-mode-hook #'+ws-pin-buffer-h))
+
+(provide '+workspace-pins)
+;;; +workspace-pins.el ends here

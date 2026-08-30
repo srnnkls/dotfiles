@@ -1,0 +1,2591 @@
+;;; config.el -*- lexical-binding: t; -*-
+;;
+;; Doom Emacs private configuration
+;;
+;; TABLE OF CONTENTS:
+;; 1. UI & Appearance (fonts, themes, modeline)
+;; 2. Evil & Keybindings
+;; 3. Completion & Navigation (vertico, embark, ivy)
+;; 4. Development - General (LSP, tree-sitter, projectile)
+;; 5. Development - Languages (Go, Python, Web, SQL)
+;; 6. AI & Coding Assistance (gptel, copilot, claude-code)
+;; 7. Org Mode (roam, ref, modern, jupyter)
+;; 8. Terminal & Shell (eat, vterm, eshell)
+;; 9. Utilities & Misc
+
+;;; ============================================================================
+;;; 1. UI & APPEARANCE
+;;; ============================================================================
+
+(setq use-default-font-for-symbols nil)
+(setq doom-font (font-spec :family "Liga Monaco" :size 11))
+
+(after! shr
+  (set-face-attribute 'shr-text nil :inherit 'default))
+
+(defun set-unicode-meslo (&rest _)
+  "Add MesloLGS NF as fallback for unicode (Nerd Font symbols)."
+  (set-fontset-font t 'unicode "MesloLGS NF" nil 'prepend))
+
+(after! doom-themes
+  (setq doom-themes-enable-bold t
+        doom-themes-enable-italic t)
+  (set-unicode-meslo))
+
+(defvar +light-theme 'doom-one-light)
+(defvar +dark-theme 'doom-one)
+
+(defun +macos-dark-appearance-p ()
+  "Non-nil when macOS is in dark mode (emacs-mac port).
+`mac-application-state' returns nil until this instance opens a GUI frame, so a
+daemon serving only terminal clients has to ask the defaults database instead."
+  (if-let* ((state (and (fboundp 'mac-application-state)
+                        (mac-application-state))))
+      (equal (plist-get state :appearance) "NSAppearanceNameDarkAqua")
+    (string-prefix-p "Dark" (shell-command-to-string
+                             "defaults read -g AppleInterfaceStyle 2>/dev/null"))))
+
+(defun +sync-appearance (&rest _)
+  "Load the theme matching the current macOS appearance."
+  (let ((theme (if (+macos-dark-appearance-p) +dark-theme +light-theme)))
+    (unless (eq theme (car custom-enabled-themes))
+      (mapc #'disable-theme custom-enabled-themes)
+      (load-theme theme t))))
+
+(when (boundp 'mac-effective-appearance-change-hook)
+  (add-hook 'mac-effective-appearance-change-hook #'+sync-appearance))
+(add-hook 'doom-after-init-hook #'+sync-appearance)
+(add-hook 'server-after-make-frame-hook #'+sync-appearance)
+(add-hook 'server-after-make-frame-hook #'set-unicode-meslo)
+
+(advice-add 'doom/increase-font-size :after #'set-unicode-meslo)
+(advice-add 'doom/decrease-font-size :after #'set-unicode-meslo)
+
+;; (set-frame-font "Menlo" nil t)
+(setq frame-title-format "%b")
+(setq initial-frame-alist '((width . 120) (height . 40)))
+(setq default-frame-alist '((width . 120) (height . 40)))
+;; (setq icon-title-format nil)
+
+;; (doom-load-envvars-file "~/.doom.d/myenv")
+
+(after! recentf
+  (add-to-list 'recentf-exclude "/private/"))
+
+(defun +dwim-at-point ()
+  "Do-What-I-Mean at point."
+  (interactive)
+  (cond
+   ((thing-at-point-url-at-point t)
+    (browse-url-at-point))
+   (t
+    (embark-dwim))))
+
+
+(defun +fit-window-to-content ()
+  "Adjust the current window's width to fit the longest line in the buffer."
+  (interactive)
+  (let ((max-line-width
+         (save-excursion
+           (goto-char (point-min))
+           (let ((max-width 0))
+             (while (not (eobp))
+               (let ((line-width (progn
+                                   (end-of-line)
+                                   (current-column))))
+                 (when (> line-width max-width)
+                   (setq max-width line-width)))
+               (forward-line 1))
+             max-width))))
+    ;; Adjust the window width if the longest line is wider than the current window
+    (when (> max-line-width (window-body-width))
+      (let ((size (- (1+ max-line-width) (window-body-width))))
+        (condition-case nil
+            (enlarge-window-horizontally size)
+          (error (message "Unable to resize the window")))))))
+
+
+(map! (:leader
+       (:prefix "w"
+        :n "C" #'ace-delete-window
+        :n "U" #'winner-redo))
+      :i "C-h" #'evil-delete-backward-char-and-join
+      :i "C-k" #'kill-line
+      :i "C-S-k" #'evil-insert-digraph
+      :i "C-d" #'evil-delete-char
+      ;; I like to be able to do micro-movements
+      ;; within insert state
+      :i "C-f" #'forward-char
+      :i "C-b" #'backward-char
+      ;; Redefine help in insert state
+      :i "C-?" #'help-command
+      :niv "C-S-SPC" (λ! (push-mark))
+      :niv "M-J" #'drag-stuff-down
+      :niv "M-K" #'drag-stuff-up
+      :niv "M-h" #'backward-sexp
+      :niv "M-l" #'forward-sexp
+      :niv "M-j" #'down-list
+      :niv "M-k" #'backward-up-list
+      :nv "DEL" (λ! (evil-previous-line) (evil-end-of-line))
+      :n "U" #'undo-fu-only-redo
+      :nv "C-i" #'better-jumper-jump-forward
+      :nv "C-o" #'better-jumper-jump-backward
+      :nv "C-/" #'avy-goto-char-timer
+      :nv "C-s" #'avy-goto-char-2
+      :nv "C-'" #'ivy-resume
+      :nv "C-;" #'avy-resume)
+
+(map!
+ :nivg "s-<return>" #'embark-dwim
+ :nivg "s-S-<return>" #'embark-act
+ :nivg "s-<mouse-1>" #'+dwim-at-point
+ :nivg "s-S-<mouse-1>" #'browse-url-at-mouse
+ :g "s-=" #'doom/increase-font-size
+ :g "s--" #'doom/decrease-font-size
+ :gv "s-x"  #'execute-extended-command
+ :g "s-z"   #'eval-expression
+ :g "s-`"   #'other-frame
+ :g "M-;"   #'+emacs-lisp/open-repl
+ :g "s-/"   #'swiper-isearch
+ :g "s-f"   #'counsel-grep-or-swiper
+ :g "s-o"   #'+ivy/jump-list
+ :g "s-p"   #'counsel-yank-pop
+ :g "s-h"   #'evil-window-decrease-width
+ :g "s-l"   #'evil-window-increase-width
+ :g "s-;"   #'ace-window
+ :n "C-S-b" #'scroll-other-window
+ :n "C-S-f" #'scroll-other-window-down
+ :g "s-j"   #'+select-next-window
+ :g "s-k"   #'+select-previous-window
+ :g "s-<backspace>" #'+fit-window-to-content
+ :g "s-w"   #'ace-window
+ :g "s-."   #'embark-act
+ :g "s-,"   #'embark-dwim
+ (:when (featurep! :ui workspaces)
+   :g "s-1"   (λ! (+workspace/switch-to 0))
+   :g "s-2"   (λ! (+workspace/switch-to 1))
+   :g "s-3"   (λ! (+workspace/switch-to 2))
+   :g "s-4"   (λ! (+workspace/switch-to 3))
+   :g "s-5"   (λ! (+workspace/switch-to 4))
+   :g "s-6"   (λ! (+workspace/switch-to 5))
+   :g "s-7"   (λ! (+workspace/switch-to 6))
+   :g "s-8"   (λ! (+workspace/switch-to 7))
+   :g "s-9"   (λ! (+workspace/switch-to 8))
+   :g "s-0"   #'+workspace/switch-to-last
+   :g "s-t"   #'+workspace/new
+   :g "s-T"   #'+workspace/display
+   :g "s-["   #'+workspace/swap-left
+   :g "s-]"   #'+workspace/swap-right))
+
+(use-package! mise
+  :hook (after-init . global-mise-mode)
+  :config
+  (advice-add 'jupyter-session-with-random-ports :around #'mise-propagate-env))
+
+;; annotate.el
+
+(use-package! annotate
+  :config
+  (setq annotate-diff-export-options "-u")
+
+  (defun +annotate--fix-integrate-padding (buf)
+    "Advice to fix annotation padding in BUF for multi-char comment markers.
+The upstream padding doesn't account for `comment-start'/`comment-end' width."
+    (let ((offset (annotate-comments-length)))
+      (when (> offset 1)
+        (with-current-buffer buf
+          (goto-char (point-min))
+          (let ((comment-re (regexp-quote (string-trim-right
+                                           (annotate-actual-comment-start)))))
+            (while (re-search-forward
+                    (concat "^\\( +\\)" comment-re) nil t)
+              (let* ((pad (match-string 1))
+                     (new-len (max 0 (- (length pad) (1- offset)))))
+                (replace-match (concat (make-string new-len ?\s) comment-re)
+                               t t)))))))
+    buf)
+
+  (advice-add #'annotate--integrate-annotations
+              :filter-return #'+annotate--fix-integrate-padding)
+
+  (defun +annotate-export-rustc ()
+    "Export annotations as rustc-style compiler messages to kill ring."
+    (interactive)
+    (let* ((filename (or (buffer-file-name) (buffer-name)))
+           (overlays (sort (cl-remove-if-not
+                            (lambda (ov) (and (annotationp ov)
+                                              (annotate-chain-last-p ov)))
+                            (overlays-in (point-min) (point-max)))
+                           (lambda (a b) (< (overlay-start a) (overlay-start b)))))
+           (parts nil))
+      (save-excursion
+        (dolist (ov overlays)
+          (let* ((beg       (overlay-start ov))
+                 (end       (overlay-end ov))
+                 (text      (annotate-annotation-get-annotation-text ov))
+                 (line-num  (line-number-at-pos beg))
+                 (line-beg  (progn (goto-char beg) (line-beginning-position)))
+                 (line-end  (line-end-position))
+                 (line-text (buffer-substring-no-properties line-beg line-end))
+                 (col-start (- beg line-beg))
+                 (col-end   (min (- end line-beg) (length line-text)))
+                 (gutter-w  (length (number-to-string line-num)))
+                 (gutter    (make-string gutter-w ?\s))
+                 (carets    (make-string (max 1 (- col-end col-start)) ?^)))
+            (push (format "%s--> %s:%d:%d\n%s |\n%d | %s\n%s | %s%s %s\n%s |"
+                          gutter filename line-num (1+ col-start)
+                          gutter
+                          line-num line-text
+                          gutter (make-string col-start ?\s) carets text
+                          gutter)
+                  parts))))
+      (let ((result (string-join (nreverse parts) "\n\n")))
+        (kill-new result)
+        (message "Exported %d annotation(s) to kill ring" (length parts)))))
+
+  (defun +annotate-export-to-clipboard ()
+    (interactive)
+    (+annotate-export-rustc)))
+
+
+
+;; embark
+
+(after! embark
+
+  (setq embark-indicators-bak embark-indicators)
+  (setq embark-prompter #'embark-completing-read-prompter)
+  (setq embark-indicators '(embark-highlight-indicator embark-isearch-highlight-indicator embark-minimal-indicator))
+
+  (defun +embark/restart-after-buffer-kill (&rest _)
+    (let* ((session (vertico-repeat--current))
+           (session-with-index (+vertico-repeat/add-candidate-index session))
+           (vertico-repeat-history session-with-index)
+           (vertico-repeat-previous 1))
+      (message "His: %s" vertico-repeat-history)))
+
+  (cl-defun +embark/restart-vertico (&rest rest &key run target &allow-other-keys)
+    "Similar to `embark--restart', but aware of the currently selected candidate
+     in Vertico."
+    (message "Target: %s" target)
+    (message "Cands: %s" (minibuffer-contents))
+    (when run
+      (let* ((session (vertico-repeat--current))
+             (history (+vertico-repeat/add-candidate-index session))
+             (vertico-repeat-history history))
+        (apply run rest))))
+
+  (setf (alist-get 'kill-buffer embark-target-injection-hooks) '((lambda (&rest _) (message "Sess: %s" (vertico-repeat--current)))))
+  (setf (alist-get 'kill-buffer embark-pre-action-hooks) nil)
+  (setf (alist-get 'kill-buffer embark-post-action-hooks) nil)
+  (setf (alist-get 'kill-buffer embark-around-action-hooks) '(+embark/restart-vertico))
+
+  (defun +vertico-embark/kill-buffer (&optional arg)
+    (interactive "P")
+    (let ((embark-default-action-overrides '((buffer . kill-buffer))))
+      (embark-dwim arg))))
+
+(after! vertico-repeat
+  (defun +vertico-repeat/get-candidate-from-session (session)
+    (when-let ((cand (seq-find #'stringp (cddr session))))
+      cand))
+
+  (defun +vertico-repeat/get-candidate-index (cand)
+    (when-let ((idx (seq-position vertico--candidates cand)))
+      idx))
+
+  (defun +vertico-repeat/add-candidate-index (session)
+    (let* ((cand (+vertico-repeat/get-candidate-from-session session))
+           (idx (or (+vertico-repeat/get-candidate-index cand) 0)))
+      (append session (list idx))))
+
+  (setq vertico-repeat-transformers '(vertico-repeat--filter-commands +vertico-repeat/add-candidate-index)))
+
+(after! vertico
+  (defvar +vertico-buffer-map
+    (let ((map (make-sparse-keymap)))
+      (keymap-set map "C-k" #'+vertico-embark/kill-buffer)
+      map))
+
+  (defun +consult-buffer-keymap-a (orig-fun &rest args)
+    "Advice to use a custom keymap during a Vertico session."
+    (let ((original-map vertico-map))
+      (unwind-protect
+          (progn
+            (setq vertico-map (make-composed-keymap +vertico-buffer-map vertico-map))
+            (apply orig-fun args))
+        (setq vertico-map original-map))))
+
+  (advice-add '+vertico/switch-workspace-buffer :around #'+consult-buffer-keymap-a)
+
+  (defun +vertico/repeat--restore (session)
+    "Restore Vertico SESSION for `vertico-repeat'."
+    (delete-minibuffer-contents)
+    (insert (cadr session))
+    (setq vertico--lock-candidate
+          (when-let ((cand (+vertico-repeat/get-candidate-from-session session)))
+            (vertico--update)
+            (let ((idx (+vertico-repeat/get-candidate-index cand)))
+              (unless idx
+                (setq idx (nth 3 session)))
+              (setq vertico--index idx))
+            t))
+    ;; Restore display modes if not modifying the current session
+    (when-let (((not (and vertico-repeat--command
+                          (eq vertico-repeat--command (car session)))))
+               (mode (seq-find #'symbolp (cddr session)))
+               ((bound-and-true-p vertico-multiform-mode))
+               ((not (and (boundp mode) (symbol-value mode)))))
+      (vertico-multiform-vertical mode))
+    (vertico--exhibit))
+  (advice-add 'vertico-repeat--restore :override #'+vertico/repeat--restore))
+
+(map! :map (evil-ex-search-keymap evil-ex-completion-map)
+      "C-h" #'evil-delete-backward-char-and-join
+      "C-d" #'evil-delete-char
+      "C-k" #'kill-line)
+
+(map! :map +popup-mode-map
+      "C-`" #'+popup/toggle)
+
+(defun +ghub/ident (username package)
+  (format "pats/%s.%s" username package))
+
+(defun +forge-pr-code-review-or-visit-thing (&optional arg)
+  (interactive "P")
+  (let ((section (magit-current-section)))
+    (let* ((section-type (oref section type))
+           (rev (oref section value)))
+      (cond
+       ((string-prefix-p "topic-" (symbol-name section-type))
+        (+magit/start-code-review arg))
+       ((eq section-type 'commit)
+        (magit-show-commit rev))
+       (t (+dwim-at-point))))))
+
+(defcustom +code-review-gptel-feedback-system-instruction
+  "As a code reviewer, analyze this PR and provide feedback in the following structured format:
+
+### Overview
+Brief summary of the changes and their primary purpose.
+
+### Key changes
+List the most significant modifications, focusing on:
+- Architecture changes
+- API modifications
+- Dependencies affected
+- Data structure updates
+
+### Code quality assessment
+#### Positives
+Highlight successful implementations and good practices
+
+#### Potential improvements
+Note areas that might need attention or future improvements
+
+### Overall Rating: X/10
+Provide a concise justification for the rating
+
+# Suggestions
+Specific, actionable recommendations for improvement
+
+Please keep the review:
+- _Specific_ with code examples where relevant
+- _Constructive_ in tone
+- _Concise_ yet thorough
+- _Actionable_ with clear suggestions
+
+Stylistic guidelines:
+- Prefer italics over bold for emphasis"
+  "The system instruction for generating code review feedback."
+  :type 'string
+  :group 'code-review)
+
+(defun +code-review--post-process-feedback-buffer ()
+  "Post-process the GPT-3 response for code review feedback."
+  (let ((content (buffer-string)))
+    (erase-buffer)
+    (dolist (line (split-string content "\n"))
+      (insert "> " line "\n"))))
+
+(defun +code-review-set-gptel-feedback ()
+  "Generate and add an AI-driven review as feedback."
+  (interactive)
+  (let ((pr (code-review-db-get-pullreq))
+        (buffer (get-buffer-create code-review-comment-buffer-name))
+        (pr-context (buffer-substring-no-properties (point-min) (point-max)))
+        (system-instruction +code-review-gptel-feedback-system-instruction))
+    (setq code-review-comment-feedback? t)
+    (setq code-review-comment-cursor-pos (point))
+    (switch-to-buffer-other-window buffer)
+    (erase-buffer)
+    (setq-local gptel-default-mode 'markdown-mode)
+    (markdown-mode)
+    (gptel-mode)
+    (copilot-mode)
+    (code-review-comment-mode)
+    (insert (format "[!NOTE]\n _Generated by `%s`_\n\n" (gptel--model-name gptel-model)))
+    (gptel-request pr-context
+      :stream t
+      :callback (lambda (response _info)
+                  (with-current-buffer buffer
+                    (goto-char (point-max))
+                    (cond ((eq response 't)
+                           (+code-review--post-process-feedback-buffer))
+                          ((insert response)))))
+      :system system-instruction)))
+
+(defvar +code-review-batch-size 8000
+  "Maximum characters per batch for AI review requests.")
+
+(defvar +code-review--current-batch-state nil
+  "Current batch processing state.")
+
+(defun +code-review-set-gptel-feedback-batch ()
+  "Generate AI review using sequential batch processing."
+  (interactive)
+  (let* ((pr-context (buffer-substring-no-properties (point-min) (point-max)))
+         (buffer (get-buffer-create code-review-comment-buffer-name))
+         (batches (+code-review--split-content-into-batches pr-context)))
+
+    (setq code-review-comment-feedback? t)
+    (setq code-review-comment-cursor-pos (point))
+    (switch-to-buffer-other-window buffer)
+    (erase-buffer)
+    (setq-local gptel-default-mode 'markdown-mode)
+    (markdown-mode)
+    (gptel-mode)
+    (copilot-mode)
+    (code-review-comment-mode)
+
+    ;; Initialize batch state
+    (setq +code-review--current-batch-state
+          `(:batches ,batches
+            :current 0
+            :total ,(length batches)
+            :buffer ,buffer))
+
+    (insert (format "[!NOTE]\n _Generated by `%s` (Processing %d batches)_\n\n"
+                    (gptel--model-name gptel-model) (length batches)))
+
+    ;; Start processing first batch
+    (+code-review--process-next-batch)))
+
+(defun +code-review--process-next-batch ()
+  "Process the next batch in sequence."
+  (when-let* ((state +code-review--current-batch-state)
+              (batches (plist-get state :batches))
+              (current (plist-get state :current))
+              (total (plist-get state :total))
+              (buffer (plist-get state :buffer))
+              (batch (nth current batches)))
+
+    (with-current-buffer buffer
+      (goto-char (point-max))
+      (insert (format "\n## Part %d/%d\n\n" (1+ current) total)))
+
+    (let ((batch-prompt (format "This is part %d of %d of a code review. %s\n\n%s"
+                                (1+ current) total
+                                (if (= current 0)
+                                    "Please provide an overview and focus on major issues."
+                                  "Please continue the review with specific details.")
+                                batch)))
+
+      (gptel-request batch-prompt
+        :stream t
+        :callback #'+code-review--batch-callback
+        :system +code-review-gptel-feedback-system-instruction))))
+
+(defun +code-review--batch-callback (response _info)
+  "Handle response from current batch and continue to next."
+  (when-let ((state +code-review--current-batch-state)
+             (buffer (plist-get state :buffer)))
+
+    (with-current-buffer buffer
+      (goto-char (point-max))
+      (cond
+       ((eq response 't)
+        ;; Batch complete, move to next
+        (let* ((current (plist-get state :current))
+               (total (plist-get state :total)))
+          (if (< (1+ current) total)
+              ;; More batches to process
+              (progn
+                (plist-put +code-review--current-batch-state :current (1+ current))
+                (+code-review--process-next-batch))
+            ;; All batches complete
+            (progn
+              (setq +code-review--current-batch-state nil)
+              (+code-review--post-process-feedback-buffer)))))
+
+       (response
+        ;; Stream content
+        (insert response))))))
+
+(defun +code-review--split-content-into-batches (content)
+  "Split CONTENT into batches at logical boundaries."
+  (if (<= (length content) +code-review-batch-size)
+      (list content)  ; Single batch
+    (let ((batches '())
+          (current-pos 0)
+          (content-length (length content)))
+
+      (while (< current-pos content-length)
+        (let* ((end-pos (min (+ current-pos +code-review-batch-size) content-length))
+               ;; Find good break point
+               (break-pos (or
+                           ;; File boundaries
+                           (string-match-p "^diff --git\\|^\\+\\+\\+"
+                                           content (max (- end-pos 500) current-pos))
+                           ;; Line boundaries
+                           (string-match-p "\n" content (max (- end-pos 100) current-pos))
+                           end-pos)))
+
+          (push (substring content current-pos break-pos) batches)
+          (setq current-pos break-pos)))
+
+      (nreverse batches))))
+
+(use-package! gptel
+  :config
+  (map!
+   :g "s-g" #'+gptel/toggle
+   :map gptel-mode-map
+   :leader (:prefix "b" :nv "s" '+gptel-persist-workspace-buffer))
+  (map!
+   :map gptel-mode-map
+   :niv "C-c C-<return>" #'gptel-send)
+  (gptel-make-gemini "Gemini" :key (lambda () (+gemini/get-api-key)) :stream t)
+  (setq! gptel-backend
+         (gptel-make-openai "OpenAI"
+           :key (lambda () (+openai/get-api-key))
+           :stream t
+           :models '(gpt-5.2))
+         gptel-model 'gpt-5.2
+         gptel-default-mode 'org-mode
+         gptel-prompt-prefix-alist
+         '((markdown-mode . "# ")
+           (org-mode . "* ")
+           (text-mode . "# ")))
+  ;; (add-hook! 'gptel-post-response-functions #'+clean-up-gptel-refactored-code)
+  (set-popup-rule! '+gptel-workspace-buffer-p :quit nil :slot 1 :ttl nil :side 'left :width 120 :autosave t))
+
+(use-package! gptel-magit
+  :hook (magit-mode . gptel-magit-install))
+
+(after! magit
+  (defun +magit-read-worktree-directory-local (prompt branch)
+    "Read worktree path under <repo>/.worktrees/<branch>."
+    (read-directory-name prompt
+                         (file-name-as-directory
+                          (expand-file-name ".worktrees" (magit-toplevel)))
+                         nil nil
+                         (and branch (string-replace "/" "-" branch))))
+  (setq magit-read-worktree-directory-function
+        #'+magit-read-worktree-directory-local)
+
+  (defun +magit--strip-remote-prefix (ref)
+    "Return REF without a leading remote name (e.g. `origin/foo' → `foo').
+If REF is a local branch or doesn't match any known remote, return it as-is."
+    (or (seq-some (lambda (remote)
+                    (let ((prefix (concat remote "/")))
+                      (and (string-prefix-p prefix ref)
+                           (substring ref (length prefix)))))
+                  (magit-list-remotes))
+        ref))
+
+  (defun +magit-branch-read-args (prompt &optional default-start)
+    "Like `magit-branch-read-args' but always pre-fills the local
+branch name with the start-point's name (sans remote prefix)."
+    (if magit-branch-read-upstream-first
+        (let ((choice (magit-read-starting-point prompt nil default-start)))
+          (cond
+           ((magit-rev-verify choice)
+            (list (magit-read-string-ns
+                   (format "%s (starting at `%s')" prompt choice)
+                   (+magit--strip-remote-prefix choice))
+                  choice))
+           ((eq magit-branch-read-upstream-first 'fallback)
+            (list choice
+                  (magit-read-starting-point prompt choice default-start)))
+           ((user-error "Not a valid starting-point: %s" choice))))
+      (let ((branch (magit-read-string-ns (concat prompt " named"))))
+        (if (magit-branch-p branch)
+            (+magit-branch-read-args
+             (format "Branch `%s' already exists; pick another name" branch)
+             default-start)
+          (list branch (magit-read-starting-point prompt branch default-start))))))
+  (advice-add 'magit-branch-read-args :override #'+magit-branch-read-args)
+
+  (defun +magit-worktree-checkout-or-branch ()
+    "Hybrid worktree command: pick a local branch, remote branch, or new name.
+- Local branch  → check it out into a new worktree.
+- Remote branch → create a tracking local branch + worktree.
+- New name      → prompt for start-point, create new branch + worktree."
+    (interactive)
+    (let* ((locals  (magit-list-local-branch-names))
+           (remotes (magit-list-remote-branch-names))
+           (choices (delete-dups (append locals remotes)))
+           (input   (magit-completing-read
+                     "Worktree (branch / remote / new name)"
+                     choices nil nil nil 'magit-revision-history)))
+      (cond
+       ((member input locals)
+        (let ((dir (magit--read-worktree-directory input t)))
+          (when (zerop (magit-run-git "worktree" "add"
+                                      (magit--expand-worktree dir) input))
+            (magit-diff-visit-directory dir))))
+       ((member input remotes)
+        (let* ((local-name (+magit--strip-remote-prefix input))
+               (dir (magit--read-worktree-directory local-name t)))
+          (when (zerop (magit-run-git "worktree" "add" "-b" local-name
+                                      (magit--expand-worktree dir) input))
+            (magit-diff-visit-directory dir))))
+       (t
+        (let* ((start-point (magit-read-starting-point
+                             (format "Create `%s' starting at" input)))
+               (dir (magit--read-worktree-directory input t)))
+          (when (zerop (magit-run-git "worktree" "add" "-b" input
+                                      (magit--expand-worktree dir) start-point))
+            (magit-diff-visit-directory dir))))))))
+
+(after! (magit evil-collection-magit)
+  (dolist (change evil-collection-magit-popup-changes)
+    (ignore-errors
+      (apply #'evil-collection-magit-change-popup-key change))))
+
+(map! :leader
+      :prefix "g"
+      :n "w" #'magit-worktree-status
+      :n "W" #'+magit-worktree-checkout-or-branch)
+
+(setq +gptel-workspace-buffer-alist '())
+
+(use-package! tidal
+  :config
+  (setq tidal-boot-script-path "~/.cabal/share/x86_64-osx-ghc-8.8.4/tidal-1.7.4/BootTidal.hs"))
+
+(after! forge
+  (set-popup-rule! "^\\*forge*" :slot 1 :side 'right :quit t :size 0.5 :modeline t)
+  (map!
+   :map forge-pullreq-mode-map
+   :n "o" (lambda () (interactive) (forge-browse-pullreq (forge-current-pullreq)))
+   :n "<return>" #'+forge-pr-code-review-or-visit-thing)
+  (advice-add 'ghub--ident :override #'+ghub/ident))
+
+(after! code-review
+  (map! :map code-review-mode-map
+        :n "C-<return>" #'+code-review-set-gptel-feedback
+        :n "o" (lambda () (interactive) (forge-browse-pullreq (forge-get-pullreq (string-to-number (cdr (assoc 'num (code-review-db-get-pr-alist))))))))
+  (set-popup-rule! "^\\*Code Review\\*$" :slot 1 :side 'right :quit t :size 0.5 :modeline t)
+  (set-popup-rule! "^\\*Code Review Comment\\*$" :ignore t))
+
+(defun ace-window-prefix ()
+  "Use `ace-window' to display the buffer of the next command.
+   The next buffer is the buffer displayed by the next command invoked
+   immediately after this command (ignoring reading from the minibuffer).
+   Creates a new window before displaying the buffer.
+   When `switch-to-buffer-obey-display-actions' is non-nil,
+   `switch-to-buffer' commands are also supported."
+  (interactive)
+  (display-buffer-override-next-command
+   (lambda (buffer _)
+     (let (window type)
+       (setq
+        window (aw-select (propertize " ACE" 'face 'mode-line-highlight))
+        type 'reuse)
+       (cons window type)))
+   nil "[ace-window]")
+  (message "Use `ace-window' to display next command buffer..."))
+
+(defvar-keymap +window-prefix-map
+  :doc "Keymap for various window-prefix maps"
+  :suppress 'nodigits
+  "S-<return>" #'ace-window-prefix
+  "<return>" #'same-window-prefix
+  "C-<return>" #'other-window-prefix
+  "v" #'evil-window-vsplit
+  "s" #'+evil/window-split-and-follow)
+
+(after! embark
+  ;; Look up the key in `+window-prefix-map' and call that function first.
+  ;; Then run the default embark action.
+  (cl-defun +embark--call-prefix-action (&rest rest &key run type &allow-other-keys)
+    (when-let ((cmd (keymap-lookup
+                     +window-prefix-map
+                     (key-description (this-command-keys-vector)))))
+      (funcall cmd))
+    (funcall run :action (embark--default-action type) :type type rest))
+
+  ;; Dummy function, will be overridden by running `embark-around-action-hooks'
+  (defun +embark-set-window () (interactive))
+
+  ;; When running the dummy function, call the prefix action from above
+  (setf (alist-get '+embark-set-window embark-around-action-hooks)
+        '(+embark--call-prefix-action))
+
+  (setf (alist-get 'buffer embark-default-action-overrides) #'pop-to-buffer-same-window
+        (alist-get 'file embark-default-action-overrides) #'find-file
+        (alist-get 'bookmark embark-default-action-overrides) #'bookmark-jump
+        (alist-get 'library embark-default-action-overrides) #'find-library)
+
+  (map-keymap (lambda (key cmd)
+                (keymap-set embark-general-map (key-description (make-vector 1 key))
+                            #'+embark-set-window))
+              +window-prefix-map))
+
+(defun +select-next-window ()
+  (interactive)
+  (select-window (next-window)))
+
+(defun +select-previous-window ()
+  (interactive)
+  (select-window (previous-window)))
+
+;; REPLs
+(map! :map comint-mode-map
+      :g "s-'" #'jump-to-previous-window
+      :g "C-r" #'isearch-backward
+      :n "C-p" #'comint-previous-input
+      :n "C-n" #'comint-next-input
+      :i "C-k" #'kill-line)
+
+(define-key! :keymaps +default-minibuffer-maps
+  "C-h" #'delete-backward-char
+  "C-?" #'help-command
+  "C-k" #'kill-line
+  "C-j" #'exit-minibuffer
+  "C-p" #'previous-history-element
+  "C-n" #'next-history-element)
+
+(defun +comint/consult-history ()
+  "Search comint history with consult.
+For shell/eat modes, also includes shell history file."
+  (interactive)
+  (unless (derived-mode-p 'comint-mode)
+    (user-error "Not in a comint buffer"))
+  
+  (let* ((ring-history (ring-elements comint-input-ring))
+         (file-history (and (memq major-mode '(eat-mode shell-mode))
+                            (+comint--read-shell-history)))
+         (all-history (seq-uniq (append ring-history file-history)))
+         (selection (consult--read
+                     all-history
+                     :prompt "History: "
+                     :sort nil
+                     :require-match nil
+                     :category 'comint-history
+                     :history 'comint-input-ring)))
+    (when selection
+      (delete-region (comint-line-beginning-position) (point-max))
+      (insert selection))))
+
+(defun +comint--read-shell-history (&optional limit)
+  "Read last LIMIT entries from shell history file (default 1000)."
+  (setq limit (or limit 1000))
+  (let* ((shell (or (getenv "SHELL") ""))
+         (history-file
+          (cond
+           ((string-match-p "zsh" shell)
+            (or (getenv "HISTFILE") "~/.zsh_history"))
+           ((string-match-p "bash" shell)
+            (or (getenv "HISTFILE") "~/.bash_history"))
+           ((string-match-p "fish" shell)
+            "~/.local/share/fish/fish_history")
+           (t nil))))
+    (when (and history-file (file-exists-p (expand-file-name history-file)))
+      (with-temp-buffer
+        (insert-file-contents (expand-file-name history-file))
+        (let* ((contents (buffer-string))
+               (lines (cond
+                       ;; Zsh extended history format: : timestamp:duration;command
+                       ((string-match-p "zsh" shell)
+                        (mapcar (lambda (line)
+                                  (if (string-match "^: [0-9]+:[0-9]+;\\(.*\\)" line)
+                                      (match-string 1 line)
+                                    line))
+                                (split-string contents "\n" t)))
+                       ;; Bash/fish: simple newline-separated
+                       (t (split-string contents "\n" t)))))
+          ;; Return last LIMIT entries (most recent)
+          (last lines (min limit (length lines))))))))
+
+(map! :after comint
+      :map comint-mode-map
+      :i "C-r" #'+comint/consult-history)
+
+;; A Doom convention where C-r on popups and interactive searches will invoke
+;; ivy/helm for their superior filtering.
+(when-let (command (cond ((featurep! :completion ivy)
+                          #'counsel-minibuffer-history)
+                         ((featurep! :completion helm)
+                          #'helm-minibuffer-history)))
+  (define-key!
+    :keymaps (append +default-minibuffer-maps
+                     (when (featurep! :editor evil +everywhere)
+                       '(evil-ex-completion-map)))
+    "C-r" command))
+
+;; ;; fmt
+;; (map! :when (featurep! :editor fmt)
+;;       :nv "g =" #'+fmt:region
+;;       :map doom-leader-code-map
+;;       :desc "Format buffer/region" "f" #'+fmt/dwim)
+
+;; windows
+(defun +toggle-buffer (buffer-name &optional position max-pos)
+  "Toggle the visibility of a buffer by name. If POSITION is non-nil, the point moves to POSITION. If MAX-POS is non-nil, the point moves to `point-max`."
+  (interactive "P")
+  (let ((goto-pos (cond ((eq max-pos t) (point-max))
+                        ((numberp position) position)
+                        (t (point)))))
+    (if (get-buffer buffer-name)
+        (if (get-buffer-window buffer-name 'visible)
+            (delete-window (get-buffer-window buffer-name))
+          (progn
+            (pop-to-buffer buffer-name)
+            (goto-char goto-pos)))
+      (message "Buffer '%s' not found." buffer-name))))
+
+(defun +ediff-combine-buffers-to-C ()
+  (interactive)
+  (ediff-copy-diff ediff-current-difference nil 'C nil
+                   (concat
+                    (ediff-get-region-contents ediff-current-difference 'A ediff-control-buffer)
+                    (ediff-get-region-contents ediff-current-difference 'B ediff-control-buffer))))
+
+(defun +ediff-add-custom-keybingdings ()
+  (map!
+   :map ediff-mode-map
+   :n "u" #'ediff-restore-diff-in-merge-buffer
+   :n "c" #'+ediff-combine-buffers-to-C))
+
+(add-hook! 'ediff-keymap-setup-hook #'+ediff-add-custom-keybingdings)
+
+;; auth-source / 1password
+(use-package! auth-source-1password
+  :config (auth-source-1password-enable)
+  (setq! auth-source-1password-vault "Employee"))
+
+;; Project shells often export OP_SERVICE_ACCOUNT_TOKEN, which forces `op` into
+;; service-account mode and hides the personal Employee vault. Strip it for the
+;; duration of an auth-source lookup so account-based access is restored.
+(defmacro +1password/with-account-auth (&rest body)
+  (declare (indent 0))
+  `(let ((process-environment
+          (seq-remove (lambda (entry)
+                        (string-prefix-p "OP_SERVICE_ACCOUNT_TOKEN=" entry))
+                      process-environment)))
+     ,@body))
+
+;; dirvish
+(after! dirvish
+  (map! :leader
+        (:prefix "o"
+                 "p" #'dirvish-side)))
+
+(when (modulep! :os macos)
+  (map! :leader
+        (:prefix "o"
+         :desc "Open in iTerm"            "i" #'+macos/open-in-iterm
+         :desc "Open in new iTerm window" "I" #'+macos/open-in-iterm-new-window
+         "s" nil)))
+;; eshell
+(after! esh-mode
+  (map! :map eshell-mode-map
+        :niv "C-r" #'+eshell/search-history
+        :i "C-k" #'kill-line)
+  (map! :g "s-e" #'+eshell/toggle))
+
+;; eat
+(defvar-local +eat--id nil
+  "Identifier for eat popup terminals.")
+
+(defun +eat--configure-project-root-and-display (arg fn)
+  "Sets the current project root for eat before calling FN.
+If prefix ARG is non-nil, cd to the project root."
+  (let* ((project-root (or (doom-project-root) default-directory))
+         (default-directory project-root))
+    (funcall fn)))
+
+(defun +eat/toggle (arg)
+  "Toggles a terminal popup window at project root.
+If prefix ARG is non-nil, recreate eat buffer in the current project's root.
+Returns the eat buffer."
+  (interactive "P")
+  (+eat--configure-project-root-and-display
+   arg
+   (lambda ()
+     (let ((buffer-name
+            (format "*doom:eat-popup:%s*"
+                    (if (bound-and-true-p persp-mode)
+                        (safe-persp-name (get-current-persp))
+                      "main")))
+           confirm-kill-processes
+           current-prefix-arg)
+       (when arg
+         (let ((buffer (get-buffer buffer-name))
+               (window (get-buffer-window buffer-name)))
+           (when (buffer-live-p buffer)
+             (kill-buffer buffer))
+           (when (window-live-p window)
+             (delete-window window))))
+       (if-let* ((win (get-buffer-window buffer-name)))
+           (delete-window win)
+         (let ((buffer (get-buffer buffer-name)))
+           (if (and buffer (buffer-live-p buffer))
+               ;; Buffer exists, just display it
+               (pop-to-buffer buffer)
+             ;; Create new eat terminal
+             (let ((eat-buffer-name buffer-name))
+               (eat))
+             (setq buffer (get-buffer buffer-name))
+             (when buffer
+               (with-current-buffer buffer
+                 (setq-local +eat--id buffer-name))))))
+       (get-buffer buffer-name)))))
+
+(use-package! eat
+  :commands (eat eat-project)
+  :config
+  (set-popup-rule! "^\\*eat" :size 0.33 :vslot -4 :select t :quit nil :ttl 0)
+  (setq eat-term-name "xterm-256color"
+        eat-kill-buffer-on-exit t
+        eat-enable-yank-to-terminal t)
+  
+  ;; (map! :leader
+  ;;       :desc "Terminal" "o t" #'eat)
+
+  ;; (map! :g "s-t" #'+eat/toggle)
+
+  (map! :map eat-mode-map
+        :n "C-d" #'evil-scroll-down
+        :n "C-u" #'evil-scroll-up
+        :n "gg"  #'evil-goto-first-line
+        :n "G"   #'evil-goto-line))
+
+
+;; vterm
+(map! :g "s-t" #'+vterm/toggle)  ; Available before vterm loads
+
+;; Fix Claude Code symbols (●, ⏺, etc.) while keeping emojis working
+(defun +terminal/setup-fonts ()
+  "Override symbol ranges for Claude Code, keep emojis."
+  ;; Force MesloLGS NF for Claude Code UI symbols
+  (dolist (range '((#x2300 . #x23FF)   ; Misc Technical (⏺)
+                   (#x25A0 . #x25FF))) ; Geometric Shapes (●)
+    (set-fontset-font t range (font-spec :family "MesloLGS NF") nil))
+  ;; Ensure actual emojis use Apple Color Emoji
+  (dolist (range '((#x1F300 . #x1F5FF)   ; Misc Symbols and Pictographs
+                   (#x1F600 . #x1F64F)   ; Emoticons
+                   (#x1F680 . #x1F6FF)   ; Transport and Map
+                   (#x1F900 . #x1F9FF)   ; Supplemental Symbols
+                   (#x1FA00 . #x1FAFF))) ; Extended
+    (set-fontset-font t range (font-spec :family "Apple Color Emoji") nil 'prepend)))
+
+(after! vterm
+  ;; Use MesloLGS NF for Claude Code symbols
+  (setq vterm-font "MesloLGS NF-11")
+
+  (add-hook 'vterm-mode-hook #'+terminal/setup-fonts)
+
+  (map! :map vterm-mode-map
+        :i "C-SPC" #'vterm--self-insert
+        :i "C-h" #'vterm-send-backspace))
+
+;; ghostel
+;; ghostel
+(defun +ghostel--popup-name ()
+  "Return the name of this workspace's ghostel popup buffer."
+  (format "*ghostel-popup:%s*"
+          (if (bound-and-true-p persp-mode)
+              (safe-persp-name (get-current-persp))
+            "main")))
+
+;;;###autoload
+(defun +ghostel/toggle (arg)
+  "Toggle a ghostel terminal popup at project root.
+If prefix ARG is non-nil, recreate the buffer in the current project's
+root.  Returns the ghostel buffer."
+  (interactive "P")
+  (require 'ghostel)
+  (let* ((default-directory (or (doom-project-root) default-directory))
+         (name (+ghostel--popup-name))
+         (buffer (get-buffer name)))
+    (when (and arg buffer)
+      (let ((kill-buffer-query-functions nil))
+        (when-let* ((process (get-buffer-process buffer))) (delete-process process))
+        (kill-buffer buffer))
+      (setq buffer nil))
+    (if-let* ((window (get-buffer-window name)))
+        (delete-window window)
+      (if (buffer-live-p buffer)
+          (pop-to-buffer buffer)
+        (let ((ghostel-buffer-name name))
+          (ghostel))))
+    (get-buffer name)))
+
+;;;###autoload
+(defun +ghostel/here (arg)
+  "Open a ghostel terminal in the current window at project root.
+If prefix ARG is non-nil, cd into `default-directory' instead.  Returns
+the ghostel buffer."
+  (interactive "P")
+  (require 'ghostel)
+  (let* ((default-directory (if arg
+                                default-directory
+                              (or (doom-project-root) default-directory)))
+         display-buffer-alist
+         (buffer (save-window-excursion (ghostel))))
+    (switch-to-buffer buffer)
+    buffer))
+
+(defconst +agent-window-slot 1
+  "Side-window slot every agent terminal shares.
+One workspace shows one of them at a time, next to the window you work in.")
+
+(use-package! ghostel
+  :commands (ghostel ghostel-project)
+  :init
+  ;; Outside the straight tree, which `doom sync' rebuilds under a loaded module.
+  (setq ghostel-module-directory (file-name-concat doom-data-dir "ghostel/"))
+  (set-popup-rule! "^\\*ghostel" :quit nil :ttl nil :side 'right :width 120
+                   :slot +agent-window-slot)
+  (map! :leader
+        (:prefix ("o" . "open")
+         :desc "Ghostel popup"     "g" #'+ghostel/toggle
+         :desc "Ghostel here"      "G" #'+ghostel/here))
+  :config
+  (add-hook 'ghostel-mode-hook #'+terminal/setup-fonts)
+  ;; Unforwarded, C-g stays `keyboard-quit'; Claude Code binds ^G to its external editor.
+  (setopt ghostel-keymap-exceptions (cons "C-g" ghostel-keymap-exceptions)))
+
+(use-package! evil-ghostel
+  :after (ghostel evil)
+  :hook (ghostel-mode . evil-ghostel-mode))
+
+;; tramp
+(after! tramp
+  (add-to-list 'tramp-remote-path 'tramp-own-remote-path))
+
+;; ;; yadm
+;; (use-package! yadm
+;;   :config
+;;   (map! :leader
+;;         (:prefix "f"
+;;          "." #'yadm-find-file
+;;          ">" #'yadm-dired
+;;          :prefix "y"
+;;          "y" #'yadm-status)))
+
+;; chezmoi
+(use-package! chezmoi
+  :after (magit cape)
+  :config
+  (require 'chezmoi-magit)
+  (require 'chezmoi-cape)
+  (map! :leader
+        (:prefix "f"
+                 "." #'chezmoi-find
+                 ">" #'chezmoi-magit-status)))
+
+;; Projectile
+(after! projectile
+  (add-to-list 'projectile-globally-ignored-directories ".venv"))
+
+;; Snipe/Avy
+
+(after! evil-snipe
+  (setq evil-snipe-scope 'visible))
+;;   (define-key evil-snipe-parent-transient-map (kbd "C-;")
+;;     (evilem-create 'evil-snipe-repeat
+;;                    :bind ((evil-snipe-scope 'whole-buffer)
+;;                           (evil-snipe-enable-highlight)
+;;                           (evil-snipe-enable-incremental-highlight)))))
+
+;; Evil
+(after! evil
+  (evil-ex-define-cmd "t" "copy"))
+
+(defmacro define-and-bind-text-object (key start-regex end-regex)
+  (let ((inner-name (make-symbol "inner-name"))
+        (outer-name (make-symbol "outer-name")))
+    `(progn
+       (evil-define-text-object ,inner-name (count &optional beg end type)
+         (evil-select-paren ,start-regex ,end-regex beg end type count nil))
+       (evil-define-text-object ,outer-name (count &optional beg end type)
+         (evil-select-paren ,start-regex ,end-regex beg end type count t))
+       (define-key evil-inner-text-objects-map ,key (quote ,inner-name))
+       (define-key evil-outer-text-objects-map ,key (quote ,outer-name)))))
+
+(define-and-bind-text-object "$" "\\$" "\\$")
+
+;; Completion
+;; Vertico/Consult
+(defun +vertico/switch-to-consult-fd ()
+  "Switch from file-completion minibuffer to `consult-fd', preserving dir and input."
+  (interactive)
+  (let* ((input (minibuffer-contents-no-properties))
+         (path  (expand-file-name input))
+         (is-dir (file-directory-p path))
+         (dir     (if is-dir (file-name-as-directory path) (file-name-directory path)))
+         (initial (if is-dir "" (file-name-nondirectory path))))
+    (run-at-time 0 nil (lambda () (consult-fd dir initial)))
+    (abort-recursive-edit)))
+
+;; Counsel/Ivy (legacy; unused on vertico)
+(defun counsel-switch-to-fzf ()
+  "Switch to counsel-fzf, preserving current input."
+  (interactive)
+  (counsel-file-jump ivy-text (ivy-state-directory ivy-last)))
+
+(defadvice! +ivy--always-return-zero-exit-code-a (fn &rest args)
+  :around #'counsel-rg
+  (letf! (defun process-exit-status (_proc)
+           (let ((code (funcall process-exit-status _proc)))
+             (if (= code 2) 0 code)))
+    (apply fn args)))
+
+(after! counsel
+  (setq counsel-find-file-at-point t
+        ;; counsel-rg-base-command "rg -M 240 --with-filename --no-heading --line-number --color never %s || true"
+        ))
+
+(after! ivy
+  (defun +ivy--kill-current-candidate-buffer ()
+    (setf (ivy-state-preselect ivy-last) ivy--index)
+    (setq ivy--old-re nil
+          ivy--all-candidates (ivy--buffer-list "" ivy-use-virtual-buffers (ivy-state-predicate ivy-last)))
+    (let ((ivy--recompute-index-inhibit t))
+      (ivy--exhibit)))
+  (setq prescient-use-char-folding nil))
+
+(after! ivy-prescient
+  (setf (alist-get 'counsel-rg ivy-re-builders-alist) #'ivy--regex-ignore-order))
+
+;; (advice-add 'ivy--kill-current-candidate-buffer
+;;             :override #'+ivy--kill-current-candidate-buffer))
+
+(use-package! ivy-avy
+  :after ivy)
+
+(map! :after ivy
+      (:map ivy-minibuffer-map
+            "C-n" #'ivy-next-line
+            "C-p" #'ivy-previous-line
+            "C-S-p" #'ivy-scroll-down-command
+            "C-S-n" #'ivy-scroll-up-command
+            "C-l" #'ivy-partial-or-done
+            "C-SPC" #'ivy-partial-or-done
+            "C-h" #'ivy-backward-delete-char
+            "C-o" #'ivy-dispatching-done
+            "M-o" #'hydra-ivy/body
+            [C-return] #'ivy-mark
+            [C-S-return] #'ivy-unmark)
+      :map ivy-switch-buffer-map
+      "C-n" #'ivy-next-line
+      "C-p" #'ivy-previous-line
+      "C-k" #'ivy-switch-buffer-kill
+      :map counsel-find-file-map
+      "C-t" #'counsel-switch-to-fzf)
+
+(map! :map minibuffer-local-filename-completion-map
+      "C-t" #'+vertico/switch-to-consult-fd)
+
+;; Company
+(after! company
+  (setq company-idle-delay 0.5
+        company-minimum-prefix-length 5)
+  (map! :map company-active-map
+        "C-h" #'backward-delete-char
+        "C-?" #'company-show-doc-buffer
+        "C-l" #'company-complete-selection
+        "C-SPC" #'company-complete-selection
+        "C-;" #'company-filter-candidates
+        "C-'" #'counsel-company))
+
+(after! company-box
+  (setq company-box-doc-enable nil))
+
+;; Vertico
+(after! vertico
+  (setq vertico-cycle t)
+  (map! :when (modulep! :editor evil +everywhere)
+        :map vertico-map
+        "M-RET" #'vertico-exit-input
+        "C-SPC" #'+vertico/embark-preview
+        "C-j"   #'vertico-next
+        "C-M-j" #'vertico-next-group
+        "C-k"   #'vertico-previous
+        "C-M-k" #'vertico-previous-group
+        "C-h" #'backward-delete-char
+        "C-n" #'vertico-next
+        "C-p" #'vertico-previous
+        "C-f" #'forward-char
+        "C-S-h" (cmds! (eq 'file (vertico--metadata-get 'category)) #'vertico-directory-up)
+        "C-l" (cmds! (eq 'file (vertico--metadata-get 'category)) #'+vertico/enter-or-preview)))
+
+;; generative ai
+;; Copilot
+(use-package! copilot
+  :hook (prog-mode . copilot-mode)
+  :config
+  (setq copilot-indent-offset-warning-disable t)
+  (let ((node-bin (string-trim
+                   (shell-command-to-string "mise which node 2>/dev/null")))
+        (server-bin (string-trim
+                     (shell-command-to-string "mise which copilot-language-server 2>/dev/null"))))
+    (when (and (file-exists-p node-bin) (file-exists-p server-bin))
+      (setq copilot-server-executable node-bin
+            copilot-server-args (list server-bin "--stdio"))))
+  (map! :map copilot-completion-map
+        "<tab>" #'copilot-accept-completion
+        "TAB" #'copilot-accept-completion
+        "C-TAB" #'copilot-accept-completion-by-word
+        "C-<tab>" #'copilot-accept-completion-by-word
+        "M-p" #'copilot-previous-completion
+        "M-n" #'copilot-next-completion))
+
+;; Ispell
+(setq ispell-dictionary "en")
+
+;; persistent overlays
+(after! persistent-overlays
+  (setq persistent-overlays-directory "~/.doomemacs.d/.local/etc/overlays/"))
+;; (define-globalized-minor-mode global-persistent-overlays-mode persistent-overlays-minor-mode #'persistent-overlays-minor-mode)
+;; #'global-persistent-overlays-minor-mode)
+
+;; gptel
+(defun +openai/get-api-key ()
+  (+1password/with-account-auth
+    (auth-source-pick-first-password :host "api.openai.com" :user "srnnkls/api-key")))
+
+(defun +gemini/get-api-key ()
+  (+1password/with-account-auth
+    (auth-source-pick-first-password :host "generativelanguage.googleapis.com" :user "getml-playground/api-key")))
+
+(defun wrap-with-src-block (str)
+  "Wrap the input string STR in an org-mode src block."
+  (let ((lang (replace-regexp-in-string "-mode" "" (format "%s" major-mode))))
+    (concat "#+begin_src " lang "\n"
+            str
+            "\n#+end_src\n")))
+
+
+
+(defun +gptel--create-workspace-buffer-name ()
+  (concat "*gptel:" (+workspace-current-name) "*"))
+
+(defun +gptel--get-workspace-buffer-name ()
+  "Check for a buffer name in `+gptel-workspace-buffer-alist' and return its name."
+  (let ((workspace-name (+workspace-current-name)))
+    (if-let ((buffer-name (cdr (assoc workspace-name +gptel-workspace-buffer-alist))))
+        buffer-name
+      (+gptel--create-workspace-buffer-name))))
+
+(defun +gptel-workspace-buffer-p (buffer-name &optional _)
+  "Check if the given BUFFER-NAME is a gptel workspace buffer."
+  (let ((workspace-name (+workspace-current-name)))
+    (if-let ((workspace-buffer-name (cdr (assoc workspace-name +gptel-workspace-buffer-alist))))
+        (string= workspace-buffer-name buffer-name)
+      (string= buffer-name (concat "*gptel:" workspace-name "*")))))
+
+(defun +gptel--create-and-setup-workspace-buffer (buffer-name)
+  "Create and set up a gptel workspace buffer."
+  (gptel buffer-name (lambda () (+openai/get-api-key)))
+  (setf (alist-get (+workspace-current-name) +gptel-workspace-buffer-alist) buffer-name)
+  (doom-mark-buffer-as-real-h))
+
+(defun +gptel/toggle (prefix)
+  (interactive "P")
+  (let ((gptel-existing-workspace-buffer-name (+gptel--get-workspace-buffer-name)))
+    (if prefix
+        (progn
+          (when-let ((existing-buffer (get-buffer gptel-existing-workspace-buffer-name)))
+            (kill-buffer existing-buffer))
+          (+gptel--create-and-setup-workspace-buffer (+gptel--create-workspace-buffer-name)))
+      (unless (get-buffer gptel-existing-workspace-buffer-name)
+        (+gptel--create-and-setup-workspace-buffer gptel-existing-workspace-buffer-name)))
+
+    (let ((gptel-workspace-buffer-name (+gptel--get-workspace-buffer-name)))
+      (+toggle-buffer gptel-workspace-buffer-name nil t)
+      (with-current-buffer gptel-workspace-buffer-name
+        (goto-char (point-max))
+        (evil-insert-state)))))
+
+(defun +gptel-persist-workspace-buffer ()
+  (interactive)
+  (let* ((gptel-workspace-buffer-name (alist-get (+workspace-current-name) +gptel-workspace-buffer-alist))
+         (chat-dir-base "~/chats/")
+         (chat-dir (expand-file-name chat-dir-base))
+         (date-prefix (format-time-string "%Y%m%d"))
+         (initial-filename-part (concat date-prefix "_"))
+         (gptel-buf (get-buffer gptel-workspace-buffer-name)))
+
+    (if gptel-buf
+        (progn
+          (unless (file-directory-p chat-dir)
+            (make-directory chat-dir :parents t)
+            (message "Created directory: %s" chat-dir))
+          (let ((target-file
+                 (minibuffer-with-setup-hook (lambda () (goto-char (point-max)))
+                   (read-file-name
+                    (format "Save %s as: " gptel-workspace-buffer-name)
+                    chat-dir                ; Directory part of the path
+                    initial-filename-part   ; Default filename if user clears input & hits RET
+                    nil                     ; Mustmatch: nil (allow new file/overwrite)
+                    initial-filename-part   ; Initial input for the filename part (pre-populates)
+                    ))))
+            (if (and target-file (not (string-empty-p target-file)))
+                (if (and (file-exists-p target-file) (file-directory-p target-file))
+                    (message "Save cancelled: '%s' is an existing directory." target-file)
+                  (progn
+                    (with-current-buffer (+gptel--get-workspace-buffer-name)
+                      (write-file target-file)
+                      (set-visited-file-name target-file)
+                      (set-buffer-modified-p nil)
+                      (save-excursion (goto-char (point-min)) (org-set-property "CREATED" (format-time-string "<%Y-%m-%d %H:%M>"))))
+                    (setf (alist-get (+workspace-current-name) +gptel-workspace-buffer-alist) (buffer-name gptel-buf))))))))))
+
+(after! gptel
+  (defun +gptel--get-models ()
+    "Return a list suitable for `completing-read` with model details.
+Each element is (DISPLAY-STRING BACKEND-OBJECT MODEL-PLIST).
+`DISPLAY-STRING` is 'backend-name:model-name'.
+`BACKEND-OBJECT` is the gptel backend object.
+`MODEL-PLIST` is the property list for the model."
+    (cl-loop
+     for (name . backend) in gptel--known-backends
+     nconc (cl-loop for model in (gptel-backend-models backend)
+                    collect (list (concat name ":" (gptel--model-name model))
+                                  backend
+                                  model))))
+
+
+  (defun +gptel--format-model-annotation (model-plist)
+    "Format model details from MODEL-PLIST into a string for completion annotation.
+Returns nil or an empty string if no details found or input is invalid."
+    (when (plistp model-plist)
+      (let* ((description    (plist-get model-plist :description))
+             (capabilities   (plist-get model-plist :capabilities))
+             (context-window (plist-get model-plist :context-window))
+             (input-cost     (plist-get model-plist :input-cost))
+             (output-cost    (plist-get model-plist :output-cost))
+             (cutoff-date    (plist-get model-plist :cutoff-date)))
+        ;; Only format if there's *something* to show
+        (when (or description capabilities context-window input-cost output-cost cutoff-date)
+          (concat
+           ;; Column 1: Description (aligned to column 40)
+           (propertize " " 'display '(space :align-to 40))
+           (if description (truncate-string-to-width description 70 nil t t t) "")
+
+           ;; Column 2: Capabilities (aligned to column 112)
+           (propertize " " 'display '(space :align-to 112))
+           (if capabilities (truncate-string-to-width (prin1-to-string capabilities) 21 nil t t t) "")
+
+           ;; Column 3: Context Window (aligned to column 134)
+           (propertize " " 'display '(space :align-to 134))
+           (if context-window (format "%5dk" context-window) "")
+
+           ;; Column 4: Costs (Input/Output, aligned to column 142 for input, 153 for output)
+           (propertize " " 'display '(space :align-to 142))
+           (if input-cost (format "$%5.2f in" input-cost) "")
+           (if (and input-cost output-cost) "," "") ; Separator
+           (propertize " " 'display '(space :align-to 153))
+           (if output-cost (format "$%6.2f out" output-cost) "")
+
+           ;; Column 5: Cutoff Date (aligned to column 166)
+           (propertize " " 'display '(space :align-to 166))
+           (if cutoff-date cutoff-date ""))))))
+
+  (after! marginalia
+    (add-to-list 'marginalia-annotators
+                 '(gptel-model +gptel--marginalia-annotate-model)))
+
+  (defun +gptel--marginalia-annotate-model (cand)
+    "Annotate GPTel model candidates in completing-read."
+    (let* ((models (+gptel--get-models))
+           (entry (assoc cand models)))
+      (when entry
+        (+gptel--format-model-annotation (nth 2 entry)))))
+
+  (defun gptel-switch-model ()
+    "Interactively select and globally set model and backend using Marginalia/Vertico."
+    (interactive)
+    (let* ((models-alist (+gptel--get-models))
+           (current (when (and gptel-backend gptel-model (gptel--model-name gptel-model))
+                      (concat (gptel-backend-name gptel-backend) ":" (gptel--model-name gptel-model))))
+           (choice (completing-read "Select model: " models-alist nil t nil nil current 'gptel-model)))
+      (when (and choice (not (string-empty-p choice)))
+        (let ((entry (assoc choice models-alist)))
+          (if (and entry (nth 1 entry) (nth 2 entry))
+              (progn
+                (gptel--set-with-scope 'gptel-backend (nth 1 entry))
+                (gptel--set-with-scope 'gptel-model (nth 2 entry))
+                (message "Switched to model: %s (Backend: %s)"
+                         (gptel--model-name (nth 2 entry))
+                         (gptel-backend-name (nth 1 entry))))
+            (message "Could not set model: Invalid selection or model data corrupted."))))))
+
+  (map! :map gptel-mode-map
+        :niv "C-c m" #'gptel-switch-model))
+
+;; (defun +aider/toggle ()
+;;   (interactive)
+;;   (if (get-buffer (aider-buffer-name))
+;;       (progn
+;;         (+toggle-buffer (aider-buffer-name) nil t)
+;;         (with-current-buffer "*aider*"
+;;           (goto-char (point-max))
+;;           (evil-insert-state)))
+;;     (aider-run-aider)
+;;     (doom-mark-buffer-as-real-h)))
+
+(use-package! inline-diff
+  :after
+  gptel-rewrite)
+
+(use-package! gptel-rewrite
+  :after
+  gptel
+  :config
+  (map! :map gptel-rewrite-mode-map
+        :niv "C-c i" #'gptel--rewrite-inline-diff)
+  (defun gptel--rewrite-inline-diff (&optional ovs)
+    "Start an inline-diff session on OVS."
+    (interactive (list (gptel--rewrite-overlay-at)))
+    (unless (require 'inline-diff nil t)
+      (user-error "Inline diffs require the inline-diff package."))
+    (when-let* ((ov-buf (overlay-buffer (or (car-safe ovs) ovs)))
+                ((buffer-live-p ov-buf)))
+      (with-current-buffer ov-buf
+        (cl-loop for ov in (ensure-list ovs)
+                 for ov-beg = (overlay-start ov)
+                 for ov-end = (overlay-end ov)
+                 for response = (overlay-get ov 'gptel-rewrite)
+                 do (delete-overlay ov)
+                 (inline-diff-words
+                  ov-beg ov-end response)))))
+  (when (boundp 'gptel--rewrite-dispatch-actions)
+    (add-to-list
+     'gptel--rewrite-dispatch-actions '(?i "inline-diff")
+     'append)))
+
+(setq +gptel-commit-model "gemini-flash-lite-latest")
+
+(defun +gptel-create-commit-message ()
+  "Generate a commit message for staged changes using gptel-request"
+  (interactive)
+  (let ((diff-text
+         (with-temp-buffer
+           (magit-insert-staged-changes)
+           (buffer-substring-no-properties (point-min) (point-max)))))
+    (if (string-empty-p (string-trim diff-text))
+        (message "No staged changes to generate commit message from.")
+      (let (gptel-model +gptel-commit-model)
+        (gptel-request diff-text
+          :system (concat "Generate a concise and conventional commit message for the following diff. "
+                          "Follow the Conventional Commits specification (e.g., feat:, fix:, chore:). "
+                          "The subject line should be 50 characters or less. "
+                          "If a body is needed, separate it from the subject with a blank line. "
+                          "Output only the commit message itself.")
+          :callback
+          (lambda (response info)
+            (if (not response)
+                (message "gptel: Commit message generation failed. Status: %s" (plist-get info :status))
+              (let ((trimmed-response (string-trim response))
+                    (commit-buffer-name "COMMIT_EDITMSG"))
+                (if (and (get-buffer commit-buffer-name)
+                         (string= (buffer-name (current-buffer)) commit-buffer-name))
+                    (progn
+                      (insert trimmed-response))
+                  (kill-new trimmed-response))))))))))
+
+(defun +claude-code/undo ()
+  "Send C-_ to terminal for readline undo."
+  (interactive)
+  (claude-code-ide--terminal-send-string "\C-_"))
+
+(defun +claude-code/redo ()
+  "Send M-_ to terminal for readline redo."
+  (interactive)
+  (claude-code-ide--terminal-send-string "\e_"))
+
+(defun +claude-code/send-backspace ()
+  "Send backspace to terminal."
+  (interactive)
+  (claude-code-ide--terminal-send-string "\C-?"))
+
+(defun +claude-code/toggle ()
+  "Toggle Claude Code window, creating session if needed."
+  (interactive)
+  (if (fboundp 'claude-code-ide--get-buffer-name)
+      ;; Package loaded - check for existing buffer
+      (let* ((buffer-name (claude-code-ide--get-buffer-name))
+             (buffer (get-buffer buffer-name)))
+        (if buffer
+            (claude-code-ide-toggle)
+          (claude-code-ide-menu)))
+    ;; Package not loaded - just open menu
+    (claude-code-ide-menu)))
+
+(defcustom +claude-code-history-file "~/.claude/history.jsonl"
+  "Path to Claude Code history file."
+  :type 'file
+  :group 'claude-code)
+
+(defcustom +claude-code-prompt-history-max 200
+  "Maximum number of prompts to show from history."
+  :type 'integer
+  :group 'claude-code)
+
+(defcustom +claude-code-filter-by-project t
+  "When non-nil, only show prompts from the current project."
+  :type 'boolean
+  :group 'claude-code)
+
+(defun +claude-code--read-history (&optional project-filter)
+  "Read Claude Code history from disk.
+If PROJECT-FILTER is non-nil, only return prompts from that project.
+Returns a list of unique prompt strings, most recent first."
+  (when (file-exists-p +claude-code-history-file)
+    (let ((history-entries '())
+          (seen (make-hash-table :test 'equal))
+          ;; Normalize project filter by removing trailing slash
+          (normalized-filter (when project-filter
+                               (directory-file-name project-filter))))
+      (with-temp-buffer
+        (insert-file-contents +claude-code-history-file)
+        (goto-char (point-min))
+        (while (not (eobp))
+          (when-let* ((line (buffer-substring-no-properties
+                             (line-beginning-position)
+                             (line-end-position)))
+                      ((not (string-empty-p line)))
+                      (json-object-type 'alist)
+                      (json-key-type 'symbol)
+                      (entry (ignore-errors (json-read-from-string line)))
+                      (display (alist-get 'display entry))
+                      (project (alist-get 'project entry))
+                      ;; Filter by project if requested (normalize both paths)
+                      ((or (null normalized-filter)
+                           (string= (directory-file-name project) normalized-filter)))
+                      ;; Skip duplicates
+                      ((not (gethash display seen))))
+            (puthash display t seen)
+            (push display history-entries))
+          (forward-line 1)))
+      ;; Return in reverse order (most recent first) and limit
+      (seq-take (nreverse history-entries) +claude-code-prompt-history-max))))
+
+(defun +claude-code/send-with-history ()
+  "Send a prompt to Claude Code with history via consult.
+Shows recent prompts from Claude's actual history file, filtered by current
+project if `+claude-code-filter-by-project' is non-nil."
+  (interactive)
+  (let* ((current-project (when +claude-code-filter-by-project
+                            default-directory))
+         (history (+claude-code--read-history current-project))
+         (prompt (consult--read
+                  history
+                  :prompt (if current-project
+                              (format "Claude prompt [%s]: "
+                                      (file-name-nondirectory
+                                       (directory-file-name current-project)))
+                            "Claude prompt: ")
+                  :sort nil
+                  :require-match nil
+                  :category 'claude-prompt)))
+    (when (and prompt (not (string-empty-p prompt)))
+      (claude-code-ide-send prompt))))
+
+(defun +claude-code/send-with-history-all-projects ()
+  "Send a prompt to Claude Code showing history from all projects."
+  (interactive)
+  (let ((+claude-code-filter-by-project nil))
+    (+claude-code/send-with-history)))
+
+
+(after! git-commit
+  (map! :map git-commit-mode-map
+        "C-c C-<return>" #'+gptel-create-commit-message))
+
+;; minuet
+(use-package! minuet
+  :init
+  ;; (add-hook! 'prog-mode-hook #'minuet-auto-suggestion-mode)
+  :config
+  (setq minuet-provider 'openai-fim-compatible)
+  (add-hook! 'minuet-active-mode-hook #'evil-normalize-keymaps))
+
+;; claude-code-ide
+(define-minor-mode +claude-code-terminal-mode
+  "Keybindings for Claude Code terminal buffers."
+  :keymap (make-sparse-keymap))
+
+(defun +claude-code--maybe-enable-terminal-mode ()
+  (when (string-match-p "^\\*claude-code" (buffer-name))
+    (+claude-code-terminal-mode +1)))
+
+(use-package! claude-code-ide
+  :commands (claude-code-ide-menu)
+  :init
+  (set-popup-rule! "^\\*claude-code" :quit nil :ttl nil :side 'right :width 120
+                   :slot +agent-window-slot)
+  (setq claude-code-ide-terminal-backend 'ghostel
+        claude-code-ide-use-side-window nil
+        claude-code-ide-focus-on-open t)
+  (map! :leader
+        (:prefix ("o" . "open")
+         :desc "Claude code menu" "c" #'claude-code-ide-menu))
+  (map! :g "s-c" #'+claude-code/toggle
+        :g "s-M-c" #'+claude-code/send-with-history)
+  :config
+  (add-hook 'ghostel-mode-hook #'+claude-code--maybe-enable-terminal-mode)
+  (map! :map +claude-code-terminal-mode-map
+        :n "u" #'+claude-code/undo
+        :n "U" #'+claude-code/redo
+        :n "<escape>" #'claude-code-ide-send-escape
+        :i "S-<return>" #'claude-code-ide-insert-newline
+        :i "C-h" #'+claude-code/send-backspace
+        "C-<escape>" #'claude-code-ide-send-escape)
+  (claude-code-ide-emacs-tools-setup))
+
+;; herdr
+(use-package! herdr
+  :load-path "~/projects/herdr.el"
+  :commands (herdr-attach-agent herdr-attach-pane herdr-attach-session
+             herdr-assign-project-session herdr-jump)
+  :init
+  (set-popup-rule! "^\\*herdr: " :quit nil :ttl nil :side 'right :width 120
+                   :slot +agent-window-slot)
+  (setq herdr-use-side-window nil
+        herdr-state-file (file-name-concat doom-state-dir "herdr/project-sessions.eld")))
+
+(use-package! herdr-claude-code-ide
+  :load-path "~/projects/herdr.el"
+  :after claude-code-ide
+  :config
+  (herdr-claude-code-ide-mode 1))
+
+;; memex
+(use-package! memex
+  :load-path "~/projects/memex.el"
+  :commands (memex-search memex-view-session memex-usage)
+  :init
+  ;; Without a rule of its own Doom's catch-all "^\\*" puts it at the bottom.
+  (set-popup-rule! "^\\*memex session " :quit nil :ttl nil :side 'right
+                   :width 120 :slot +agent-window-slot :select t))
+
+(use-package! memex-herdr
+  :load-path "~/projects/memex.el"
+  :commands (memex-herdr-resume memex-herdr-open-session))
+
+(use-package! memex-anchor
+  :load-path "~/projects/memex.el"
+  :commands (memex-anchor-show))
+
+(use-package! memex-org
+  :load-path "~/projects/memex.el"
+  :commands (memex-org-capture)
+  :init
+  (with-eval-after-load 'org (require 'memex-org)))
+
+(use-package! memex-embark
+  :load-path "~/projects/memex.el"
+  :after embark)
+
+(use-package! memex-evil
+  :load-path "~/projects/memex.el"
+  :after evil)
+
+(load! "lisp/+server")
+
+(defvar +term-workspace-name "term"
+  "Workspace that terminal (tty) frames live in.")
+
+(defun +term-frame-p (frame)
+  "Non-nil when FRAME is an emacsclient tty frame.
+The daemon's own initial frame is a tty frame too, but carries no client."
+  (and (frame-live-p frame)
+       (frame-parameter frame 'client)
+       (not (display-graphic-p frame))))
+
+(defun +term-workspace-enter-h (frame)
+  "Put FRAME in the term workspace.
+`server-after-make-frame-hook' runs without selecting the new frame, so the
+frame has to come in as an argument."
+  (when (and (+term-frame-p frame)
+             (bound-and-true-p persp-mode))
+    (with-selected-frame frame
+      (+workspace-switch +term-workspace-name t))))
+
+(defun +term-workspace-exit-h (_frame)
+  "Drop the term workspace once its last tty frame is gone."
+  (when (and (bound-and-true-p persp-mode)
+             (+workspace-exists-p +term-workspace-name)
+             (not (cl-find-if #'+term-frame-p (frame-list))))
+    (+workspace-kill +term-workspace-name t)))
+
+(defun +term-workspace-associate-a (fn frame &optional new-frame-p)
+  "Send tty frames straight to the term workspace.
+`+workspaces-associate-frame-fn' mints a fresh #N workspace per client frame,
+which the enter hook then switches away from, leaving it orphaned."
+  (if (+term-frame-p frame)
+      (when (bound-and-true-p persp-mode)
+        (with-selected-frame frame
+          (+workspace-switch +term-workspace-name t)
+          (persp-set-frame-buffer-predicate frame)))
+    (funcall fn frame new-frame-p)))
+
+(advice-add '+workspaces-associate-frame-fn :around #'+term-workspace-associate-a)
+
+(defun +term-workspace-show-file-h (&rest _)
+  "Show the term workspace's own buffer instead of the fallback.
+A GUI frame switching into it restores the window configuration the workspace
+was born with, which is the dashboard the tty frame never displayed."
+  (when (and (equal (+workspace-current-name) +term-workspace-name)
+             (not (doom-real-buffer-p (current-buffer))))
+    (when-let* ((buf (cl-find-if #'doom-real-buffer-p (+workspace-buffer-list))))
+      (switch-to-buffer buf))))
+
+(add-hook 'persp-activated-functions #'+term-workspace-show-file-h)
+
+(add-hook 'after-make-frame-functions #'+term-workspace-enter-h 90)
+(add-hook 'after-delete-frame-functions #'+term-workspace-exit-h)
+
+(defun +server-execute-in-frame-a (fn proc files nowait commands evalexprs dontkill frame tty-name)
+  "Visit the client's files in the client's own FRAME.
+`server-execute' hands `server-switch-buffer' whatever frame happens to be
+selected, so with a GUI frame around, `et' opens a tty frame and then shows the
+file in the GUI window instead."
+  (if (frame-live-p frame)
+      (with-selected-frame frame
+        (funcall fn proc files nowait commands evalexprs dontkill frame tty-name))
+    (funcall fn proc files nowait commands evalexprs dontkill frame tty-name)))
+
+(advice-add 'server-execute :around #'+server-execute-in-frame-a)
+
+;; workspace pins
+(setq +workspaces-on-switch-project-behavior t)
+(load! "lisp/+workspace-pins")
+(map! :leader
+      (:prefix ("TAB" . "workspace")
+       :desc "Workspace for project" "n" #'+workspace/switch-to-project
+       :desc "Pin workspace to project" "P" #'+workspace/pin-project
+       :desc "Terminal in project" "t" #'+ghostel/start-in-project)
+      (:prefix ("r" . "ranch (herdr)")
+       :desc "Jump to agent session"      "r" #'herdr-jump
+       :desc "Attach agent"               "a" #'herdr-attach-agent
+       :desc "Attach whole herdr session" "A" #'herdr-attach-session
+       :desc "Claude session in project"  "c" #'+claude-code/start-in-project
+       :desc "Claude code menu"           "C" #'claude-code-ide-menu
+       :desc "Route project to session"   "s" #'herdr-assign-project-session
+       (:prefix ("m" . "memex")
+        :desc "Search"         "s" #'memex-search
+        :desc "View session"   "v" #'memex-view-session
+        :desc "Usage"          "u" #'memex-usage
+        :desc "Resume record"  "r" #'memex-herdr-resume
+        :desc "Show in agent"  "a" #'memex-anchor-show
+        :desc "Capture to org" "c" #'memex-org-capture)))
+
+;; agent-shell
+(defun +agent-shell--buffer ()
+  "Return the first agent-shell buffer, if any."
+  (cl-find-if (lambda (buf)
+                (string-match-p " Agent @ " (buffer-name buf)))
+              (buffer-list)))
+
+(defun +agent-shell/toggle ()
+  "Toggle agent-shell window, creating session if needed."
+  (interactive)
+  (if-let ((buffer (+agent-shell--buffer)))
+      (if-let ((window (get-buffer-window buffer)))
+          (delete-window window)
+        (pop-to-buffer buffer))
+    (agent-shell)))
+
+(use-package! agent-shell
+  :commands (agent-shell agent-shell-anthropic-start-claude-code)
+  :init
+  (set-popup-rule! " Agent @ " :quit nil :ttl nil :side 'right :width 120 :slot 1)
+  (map! :leader
+        (:prefix ("o" . "open")
+         :desc "Agent shell" "a" #'agent-shell))
+  (map! :g "s-a" #'+agent-shell/toggle)
+  :config
+  (setq agent-shell-anthropic-authentication
+        (agent-shell-anthropic-make-authentication :login t)))
+
+;;; Eat Rendering Optimization (anti-flicker)
+
+(defvar +claude-eat-anti-flicker t
+  "Enable flicker reduction for eat in Claude Code sessions.")
+
+(defvar +claude-eat-render-delay 0.005
+  "Render delay for eat optimization (seconds).")
+
+(defvar-local +claude-eat-render-queue nil
+  "Queue for eat rendering operations.")
+
+(defvar-local +claude-eat-render-timer nil
+  "Timer for batched eat rendering.")
+
+(defun +claude-eat-session-p ()
+  "Check if current buffer is a Claude Code eat session."
+  (and (eq major-mode 'eat-mode)
+       (bound-and-true-p eat-terminal)
+       (string-match-p "^\\*claude-code\\[" (buffer-name))))
+
+(defun +claude-eat-smart-renderer (orig-fun &rest args)
+  "Optimize eat rendering for Claude Code sessions.
+ORIG-FUN is the original function, ARGS are its arguments."
+  (if (or (not +claude-eat-anti-flicker)
+          (not (+claude-eat-session-p)))
+      (apply orig-fun args)
+    (let* ((process (get-buffer-process (current-buffer)))
+           (output (when (and process (car args))
+                     (if (stringp (car args)) (car args) "")))
+           ;; Detect status line updates (cursor save/restore + positioning)
+           (status-line-update (and output
+                                    (or (string-match-p "\0337.*\0338" output)  ; Save/restore cursor
+                                        (string-match-p "\033\\[\\([0-9]+\\);\\([0-9]+\\)H" output))))  ; Cursor positioning
+           (complex-redraw (and output
+                                (string-match-p "\033\\[[0-9]*A.*\033\\[K.*\033\\[[0-9]*A.*\033\\[K" output)))
+           (escape-count (when output (cl-count ?\033 output)))
+           (output-length (when output (length output)))
+           (escape-density (if (and output (> output-length 0))
+                               (/ (float escape-count) output-length)
+                             0)))
+      
+      (if (or complex-redraw
+              status-line-update  ;; NEW: catch status line updates
+              (> escape-density 0.3)
+              +claude-eat-render-queue)
+          (progn
+            (push args +claude-eat-render-queue)
+            (when +claude-eat-render-timer
+              (cancel-timer +claude-eat-render-timer))
+            (setq +claude-eat-render-timer
+                  (run-at-time +claude-eat-render-delay nil
+                               (lambda (buf orig-fn)
+                                 (when (buffer-live-p buf)
+                                   (with-current-buffer buf
+                                     (when +claude-eat-render-queue
+                                       (let ((inhibit-redisplay t)
+                                             (queued (nreverse +claude-eat-render-queue)))
+                                         (setq +claude-eat-render-queue nil
+                                               +claude-eat-render-timer nil)
+                                         (dolist (arg-list queued)
+                                           (apply orig-fn arg-list)))))))
+                               (current-buffer)
+                               orig-fun)))
+        (apply orig-fun args)))))
+
+(defun +claude-configure-eat-buffer ()
+  "Configure eat buffer for Claude Code optimization."
+  (when (+claude-eat-session-p)
+    ;; Reduce flicker
+    (setq-local cursor-in-non-selected-windows nil)
+    (setq-local blink-cursor-mode nil)
+
+    ;; Increase process buffering
+    (when-let ((proc (get-buffer-process (current-buffer))))
+      (set-process-query-on-exit-flag proc nil)
+      (when (fboundp 'process-put)
+        (process-put proc 'read-output-max 4096)))))
+
+(defun +claude/toggle-eat-optimization ()
+  "Toggle eat rendering optimization for Claude Code."
+  (interactive)
+  (setq +claude-eat-anti-flicker (not +claude-eat-anti-flicker))
+  (if +claude-eat-anti-flicker
+      (progn
+        (when (fboundp 'eat--filter)
+          (advice-add 'eat--filter :around #'+claude-eat-smart-renderer))
+        (when (fboundp 'eat--process-output-queue)
+          (advice-add 'eat--process-output-queue :around #'+claude-eat-smart-renderer))
+        (message "Eat optimization enabled (smoother display)"))
+    (when (fboundp 'eat--filter)
+      (advice-remove 'eat--filter #'+claude-eat-smart-renderer))
+    (when (fboundp 'eat--process-output-queue)
+      (advice-remove 'eat--process-output-queue #'+claude-eat-smart-renderer))
+    (message "Eat optimization disabled (maximum responsiveness)")))
+
+;; (after! eat
+;;   ;; Hook to configure new eat buffers
+;;   (add-hook 'eat-mode-hook #'+claude-configure-eat-buffer)
+
+;;   ;; Add rendering optimization
+;;   (when +claude-eat-anti-flicker
+;;     (when (fboundp 'eat--filter)
+;;       (advice-add 'eat--filter :around #'+claude-eat-smart-renderer))
+;;     (when (fboundp 'eat--process-output-queue)
+;;       (advice-add 'eat--process-output-queue :around #'+claude-eat-smart-renderer))))
+
+;; org-modern (configure Doom's +pretty org-modern)
+(after! org-modern
+  (setq org-modern-table nil))
+
+;; (use-package! org-pandoc-import
+;;   :after org
+;;   :config
+;;   (org-pandoc-import-transient-mode 1))
+
+(use-package! jupyter
+  :config
+  (setq jupyter-repl-echo-eval-p t)
+  (set-popup-rule! "^\\*jupyter-repl" :quit nil :ttl nil :side 'right :width 100 :slot 1 :modeline t)
+  (set-popup-rule! "^\\*jupyter-kernels" :select t :side 'right :width 121 :slot 1)
+  (after! savehist
+    (add-to-list 'savehist-additional-variables 'jupyter-server-kernel-names))
+
+  (map! :map jupyter-repl-mode-map
+        :g "s-'" #'jump-to-previous-window
+        :niv "C-r" #'+jupyter/search-repl-history
+        :n "C-p" #'jupyter-repl-history-previous
+        :n "C-n" #'jupyter-repl-history-next
+        :i "M-p" #'jupyter-repl-history-previous-matching
+        :i "M-n" #'jupyter-repl-history-next-matching
+        :i "C-p" #'complete-previous-or-repl-history-previous
+        :i "C-n" #'complete-next-or-repl-history-next
+        :i "C-k" #'jupyter-repl-clear-input
+        :map jupyter-server-kernel-list-mode-map
+        :n "r" #'jupyter-server-kernel-list-name-kernel
+        :n "R" #'jupyter-server-kernel-list-do-restart
+        :n "x" #'jupyter-server-kernel-list-do-shutdown
+        :map python-mode-map
+        :g "s-'" #'jupyter-repl-pop-to-buffer))
+
+(use-package! ob-jupyter
+  :config
+  (setq org-babel-default-header-args:jupyter-python '((:session . "py")))
+  (org-babel-jupyter-aliases-from-kernelspecs)
+  (org-babel-jupyter-override-src-block "python"))
+
+(map! :leader
+      (:prefix-map ("j" . "jupyter")
+       :desc "Run repl" "r" #'jupyter-run-repl
+       :desc "Associate buffer" "a" #'jupyter-repl-associate-buffer
+       :desc "Connect to server kernel" "c" #'jupyter-connect-server-repl
+       :desc "Open kernel list" "k" #'jupyter-server-list-kernels))
+
+(after! jupyter
+  (map! :leader
+        (:prefix "j"
+         :desc "Switch to repl" "j" #'+complete/jupyter-repl)))
+
+
+(defun +jupyter-server-kernel-list-new-repl ()
+  "Connect a REPL to the kernel corresponding to the current entry."
+  (interactive)
+  (when-let* ((id (tabulated-list-get-id)))
+    (let* ((repl-name (jupyter-server-kernel-name jupyter-current-server id))
+           (jupyter-current-client
+            (jupyter-connect-server-repl jupyter-current-server id repl-name)))
+      (revert-buffer)
+      (jupyter-repl-pop-to-buffer))))
+
+(advice-add 'jupyter-server-kernel-list-new-repl
+            :override #'+jupyter-server-kernel-list-new-repl)
+
+(defun +complete/jupyter-repl ()
+  "switch to another jupyter repl buffer."
+  (interactive)
+  (let* ((buffers (jupyter-repl-available-repl-buffers))
+         (buffer-names (mapcar #'buffer-name buffers))
+         (selected-buffer (completing-read "switch to repl: " buffer-names)))
+    (when selected-buffer
+      (pop-to-buffer selected-buffer))))
+
+(defun +jupyter/search-repl-history ()
+  "Search jupyter REPL history and insert selected item."
+  (interactive)
+  (when (bound-and-true-p jupyter-repl-history)
+    (let ((item (completing-read "Search repl: "
+                                 (seq-filter #'stringp (ring-elements jupyter-repl-history)))))
+      (when item (insert item)))))
+
+;; (map! (:after jupyter
+;;               (:leader
+;;                (:prefix-map ("j" . "jupyter")
+;;                 :desc "Associate buffer" "a" #'jupyter-repl-associate-buffer
+;;                 :desc "Connect to server kernel" "c" #'jupyter-connect-server-repl
+;;                 :desc "Switch to repl" "j" #'+ivy/jupyter-switch-repl
+;;                 :desc "Run repl" "r" #'jupyter-run-repl
+;;                 :desc "Open kernel list" "k" #'jupyter-server-list-kernels))))
+
+
+
+
+(defun jump-to-previous-window ()
+  (interactive)
+  (select-window (previous-window)))
+
+(defun complete-next-or-repl-history-next ()
+  (interactive)
+  (if (eq (point) (jupyter-repl-cell-code-beginning-position))
+      (progn (jupyter-repl-history-next)
+             (goto-char (jupyter-repl-cell-code-beginning-position)))
+    (+corfu/dabbrev-or-next)))
+
+(defun complete-previous-or-repl-history-previous ()
+  (interactive)
+  (if (eq (point) (jupyter-repl-cell-code-beginning-position))
+      (progn (jupyter-repl-history-previous)
+             (goto-char (jupyter-repl-cell-code-beginning-position)))
+    (+corfu/dabbrev-or-last)))
+
+ ;;; Go
+(after! go-mode
+  (add-hook! 'go-mode-hook #'subword-mode)
+  (setq flycheck-golangci-lint-enable-all nil
+        ;; flycheck-golangci-lint-disable-linters '("gomodguard")
+        ))
+
+;;; Rego (OPA)
+(after! rego-mode
+  (set-docsets! 'rego-mode "Open Policy Agent"))
+
+(after! lsp-mode
+  (add-to-list 'lsp-language-id-configuration '(rego-mode . "rego"))
+  (lsp-register-client
+   (make-lsp-client
+    :new-connection (lsp-stdio-connection '("regal" "language-server"))
+    :activation-fn (lsp-activate-on "rego")
+    :server-id 'regal)))
+
+(add-hook 'rego-mode-hook #'lsp-deferred)
+
+(after! apheleia
+  (setf (alist-get 'opa apheleia-formatters) '("opa" "fmt"))
+  (setf (alist-get 'rego-mode apheleia-mode-alist) '(opa)))
+
+ ;;; Python
+;; (set-formatter! 'autopep8 "autopep8 -")
+;; (setq-hook! 'python-mode-hook
+;;   py-isort-options '("--profile=black" "--multi-line=3")
+;;   fill-column 88
+;;   )
+
+(after! apheleia
+  (setf (alist-get 'python-mode apheleia-mode-alist) '(ruff ruff-isort)))
+
+(after! apheleia
+  (setf (alist-get 'biome apheleia-formatters) '("biome" "format" "--stdin-file-path" filepath))
+  (setf (alist-get 'typescript-mode apheleia-mode-alist) '(biome))
+  (setf (alist-get 'typescript-tsx-mode apheleia-mode-alist) '(biome))
+  (setf (alist-get 'js-mode apheleia-mode-alist) '(biome))
+  (setf (alist-get 'js2-mode apheleia-mode-alist) '(biome))
+  (setf (alist-get 'rjsx-mode apheleia-mode-alist) '(biome))
+  (setf (alist-get 'json-mode apheleia-mode-alist) '(biome))
+  (setf (alist-get 'jsonc-mode apheleia-mode-alist) '(biome)))
+
+;; (defun python-before-save-hook ()
+;;   (progn
+;;     ;; (py-isort-before-save)
+;;     (lsp-organize-imports)))
+
+;; (add-hook! 'python-mode-hook
+;;   (add-hook 'before-save-hook #'python-before-save-hook nil t))
+
+;; iedit
+;; hack to fix conflict between pinned iedit/tree-sitter/python-mode
+;; related issues:
+;; 1. https://github.com/hlissner/evil-multiedit/issues/40
+;; 2. https://github.com/ubolonton/emacs-tree-sitter/issues/73#issuecomment-739195967
+;; 3. https://github.com/hlissner/evil-multiedit/issues/39
+;; (add-hook! 'tree-sitter-after-on-hook
+;;            (add-hook! 'iedit-mode-hook :local (tree-sitter-mode -1))
+;;            (add-hook! 'iedit-mode-end-hook :local (tree-sitter-mode 1)))
+
+ ;;; evil-mc
+(after! evil-mc-mode
+  (map! :map evil-mc-key-map
+        :nv "C-n" nil
+        :nv "C-p" nil))
+
+ ;;; Flycheck
+(set-popup-rule! "^\\*Flycheck" :select t :side 'right :width 120 :slot 1)
+
+(after! flycheck
+  (setq-default flycheck-disabled-checkers '(python-pylint)))
+
+;; appropriately chain flycheck chckers after lsp - credit to yyoncho:
+;; https://github.com/flycheck/flycheck/issues/1762#issuecomment-750458442
+(defvar-local +flycheck-local-cache nil)
+
+(defun +flycheck-checker-get (fn checker property)
+  (or (alist-get property (alist-get checker +flycheck-local-cache))
+      (funcall fn checker property)))
+
+(advice-add 'flycheck-checker-get :around '+flycheck-checker-get)
+
+(add-hook 'lsp-managed-mode-hook
+          (lambda ()
+            (cond
+             ;; ((derived-mode-p 'python-mode)
+             ;;  (setq +flycheck-local-cache '((lsp . ((next-checkers . (python-flake8)))))))
+             ((derived-mode-p 'go-mode)
+              (setq +flycheck-local-cache '((lsp . ((next-checkers . (golangci-lint))))))))))
+
+ ;;; Web Dev
+;; Tailwind
+(use-package! lsp-tailwindcss)
+
+;; ReScript mode
+(defcustom lsp-rescript-incremental-typechecking t
+  "Whether to enable incremental typechecking in rescript-mode buffers."
+  :group 'lsp-rescript
+  :risky t
+  :type 'boolean)
+
+(lsp-register-custom-settings '(("rescript.settings.incrementalTypechecking.enabled" lsp-rescript-incremental-typechecking)))
+
+(after! rescript-mode
+  (setq lsp-rescript-server-command
+        '("/Users/srnnkls/.bun/bin/rescript-language-server" "--stdio"))
+  ;; Tell `lsp-mode` about the `rescript-vscode` LSP server
+  (require 'lsp-rescript)
+  ;; Enable `lsp-mode` in rescript-mode buffers
+  (add-hook 'rescript-mode-hook 'lsp-deferred)
+  ;; Enable display of type information in rescript-mode buffers
+  (require 'lsp-ui)
+  (add-hook 'rescript-mode-hook 'lsp-ui-doc-mode)
+  (lsp-register-client
+   (make-lsp-client
+    :new-connection (lsp-stdio-connection (lambda () lsp-rescript-server-command))
+    :major-modes '(rescript-mode)
+    :notification-handlers (ht ("client/registerCapability" #'ignore)
+                               ("rescript/compilationFinished" #'ignore))
+    :request-handlers (ht("window/showMessageRequest"
+                          #'lsp-rescript--handle-show-message-request))
+    :initialized-fn (lambda (workspace)
+                      (with-lsp-workspace workspace
+                        (lsp--set-configuration (lsp-configuration-section "rescript"))))
+    :priority 1
+    :language-id "rescript"
+    :server-id 'rescript-vscode))
+  )
+
+;; web-mode
+(defvar +html-engines '("none" "django"))
+(set-formatter! 'prettier-html "prettier --parser html")
+(defun +set-web-mode-formatter ()
+  (if (and (equal web-mode-content-type "html")
+           (member web-mode-engine +html-engines))
+      (setq-local +format-with 'prettier-html)
+    (setq-local +format-with 'prettier)))
+
+
+(after! web-mode
+  (setq web-mode-script-padding 0
+        web-mode-code-indent-offset 2)
+  (add-hook 'web-mode-local-vars-hook #'lsp!)
+  (add-hook! 'web-mode-hook #'subword-mode
+             #'+set-web-mode-formatter))
+
+;; dap-chrome
+(after! web-mode
+  (use-package! dap-chrome))
+
+ ;;; Format
+(set-popup-rule! "^\\*format-all-errors*" :select nil :side 'bottom :height 15 :slot 1)
+
+ ;;;
+ ;;; Tree sitter
+(use-package! tree-sitter
+  :config
+  (require 'tree-sitter-langs)
+  (global-tree-sitter-mode)
+  (add-hook 'tree-sitter-after-on-hook #'tree-sitter-hl-mode))
+
+
+ ;;;
+ ;;; LSP
+
+(defun file-notify-rm-all-watches ()
+  "Remove all existing file notification watches from Emacs."
+  (interactive)
+  (maphash
+   (lambda (key _value)
+     (file-notify-rm-watch key))
+   file-notify-descriptors))
+
+;; Enable plist deserialization for lsp-booster (must be set before lsp-mode loads)
+(setq lsp-use-plists t)
+
+(after! lsp-mode
+  (dolist (dir '("[/\\\\]\\.venv\\'" "[/\\\\]\\.worktrees\\'"))
+    (push dir lsp-file-watch-ignored-directories))
+  (setq lsp-signature-auto-activate t
+        lsp-signature-render-documentation nil
+        lsp-vetur-experimental-template-interpolation-service t
+        lsp-pyright-langserver-command "pyright")
+  (lsp-register-custom-settings '(("vetur.validation.interpolation" nil nil)))
+
+  ;; emacs-lsp-booster integration
+  (defun lsp-booster--advice-json-parse (old-fn &rest args)
+    "Try to parse bytecode instead of json."
+    (or
+     (when (equal (following-char) ?#)
+       (let ((bytecode (read (current-buffer))))
+         (when (byte-code-function-p bytecode)
+           (funcall bytecode))))
+     (apply old-fn args)))
+
+  (advice-add (if (progn (require 'json)
+                         (fboundp 'json-parse-buffer))
+                  'json-parse-buffer
+                'json-read)
+              :around
+              #'lsp-booster--advice-json-parse)
+
+  (defun lsp-booster--advice-final-command (old-fn cmd &optional test?)
+    "Prepend emacs-lsp-booster command to lsp CMD."
+    (let ((orig-result (funcall old-fn cmd test?)))
+      (if (and (not test?)
+               (not (file-remote-p default-directory))
+               lsp-use-plists
+               (not (functionp 'json-rpc-connection))
+               (executable-find "emacs-lsp-booster"))
+          (progn
+            (when-let ((command-from-exec-path (executable-find (car orig-result))))
+              (setcar orig-result command-from-exec-path))
+            (message "Using emacs-lsp-booster for %s!" orig-result)
+            (cons "emacs-lsp-booster" orig-result))
+        orig-result)))
+
+  (advice-add 'lsp-resolve-final-command :around #'lsp-booster--advice-final-command))
+
+;; LSP and org
+(defun org-babel-edit-prep:python (babel-info)
+  "Prepare the local buffer environment for Org source block."
+  (let ((lsp-file (or (->> babel-info caddr (alist-get :file))
+                      buffer-file-name)))
+    (setq-local buffer-file-name lsp-file)
+    (setq-local lsp-buffer-uri (lsp--path-to-uri buffer-file-name))
+    (lsp-python-enable)))
+
+ ;;; SQL
+;; sql-mode
+(set-popup-rule! "^\\*SQL:" :quit nil :ttl nil :side 'right :width 90 :slot 1)
+(after! sql
+  (setq sql-postgres-programm (executable-find "psql")))
+;; (after! sql
+;;   (setq sql-postgres-login-params (append sql-postgres-login-params '(port)))
+;;   (add-to-list 'sql-postgres-login-params '(port :default 5432 t)))
+
+
+;; sqls
+(setq lsp-sqls-workspace-config-path "workspace")
+(setq lsp-sqls-connections nil)
+;; '(((driver . "sqlite3") (dataSourceName . "file:data/churn.db"))))
+
+;; LSP dap
+;; (use-package! dap-python)
+
+ ;;; Org-mode setup
+
+(after! org-tree-slide
+  (map! :map org-tree-slide-mode-map
+        :g "C-SPC" #'org-tree-slide-move-next-tree
+        :g "C-S-SPC" #'org-tree-slide-move-previous-tree
+        :g "C-l" #'org-tree-slide-move-next-tree
+        :g "C-h" #'org-tree-slide-move-previous-tree
+        :g "C-<up>" #'org-tree-slide-content
+        :g "C-<down>" #'org-tree-slide-display-header-toggle
+        :g "C-<return>" #'org-tree-slide-content))
+
+(defun +ivy--rg-org (initial-directory rg-prompt)
+  (counsel-rg nil initial-directory "--glob '*.org'" rg-prompt))
+
+(defun +ivy/rg-org-getml ()
+  (interactive)
+  (+ivy--rg-org "~/getML/" "Search getML notes: "))
+
+(map! (:leader
+       (:prefix "n"
+        :desc "Search in getML org files" :n "g" #'+ivy/rg-org-getml)))
+
+(map! :after evil-org
+      :map evil-org-mode-map
+      :niv "C-i" #'better-jumper-jump-forward
+      :i "C-l" (general-predicate-dispatch 'evil-delete-char
+                 (org-at-table-p) 'org-table-next-field)
+      :i "C-h" (general-predicate-dispatch 'delete-backward-char
+                 (org-at-table-p) 'org-table-previous-field)
+      :i "C-k" (general-predicate-dispatch 'evil-insert-digraph
+                 (org-at-table-p) '+org/table-previous-row)
+      :i "C-j" (general-predicate-dispatch 'electric-newline-and-maybe-indent
+                 (org-at-table-p) 'org-table-next-row)
+      :niv "C-c TAB" #'org-ctrl-c-tab
+      :niv "C-c <C-tab>" (general-predicate-dispatch 'org-toggle-inline-images
+                           (org-at-table-p) 'org-table-shrink)
+      :nv "C-k" #'evil-insert-digraph
+      :nv "C-j" #'electric-newline-and-maybe-indent)
+
+;; General org-mode setup
+;; Key bindings
+(map! :after evil-org
+      ;; :map (evil-org-mode-map poly-org-mode-map)
+      ;; ;; Jumping with counsel
+      ;; :desc "Jump: Heading" :nv "C-/ h" (λ! (counsel-org-goto))
+      ;; :desc "Jump: SRC block" :nv "C-/ s" #'org-babel-goto-named-src-block
+      ;; :desc "Jump: Imenu" :nv "C-/ i" #'counsel-imenu
+      ;; Folding and zzzparse trees
+      :desc "Sparse tree: SRC blocks" :nv "z s" (λ! (org-occur "^#\\+BEGIN_SRC"))
+      :desc "Close all blocks" :nv "z B" #'org-hide-block-all
+      :desc "Show all blocks" :nv "z b" #'org-show-block-all
+      :nv "[c" #'org-src-block-heading-or-org-previous-visible-heading
+      :niv "C-§" #'ess-switch-to-inferior-or-script-buffer
+      ;; Set TAGS with counsel
+      :niv "C-c C-q" #'counsel-org-tag
+      :niv "C-c C-*" #'org-ctrl-c-star)
+
+;; Let overlays persist revert buffer
+(defun org-persistent-overlays ()
+  "Congiguration of `persistent-overlays-minor-mode' in org buffers.
+ Featuers:
+ - Preserve overlays after `revert-buffer',
+ - Preserve overlays when activating `org-mode'."
+  (setq-local persistent-overlays-auto-merge nil)
+  (setq-local persistent-overlays-auto-load t)
+  (persistent-overlays-minor-mode 1))
+;; (add-hook! 'before-revert-hook #'persistent-overlays-save-overlays nil t)
+;; (add-hook! 'after-revert-hook #'persistent-overlays-load-overlays nil t))
+
+;; (add-hook! 'org-mode-hook #'org-persistent-overlays)
+
+;; org-gcal credentials - lazy + cached from 1Password
+(defvar +org-gcal--credentials-loaded nil)
+
+(defun +org-gcal/load-credentials ()
+  "Load org-gcal credentials from 1Password (once)."
+  (unless +org-gcal--credentials-loaded
+    (setq org-gcal-client-id (auth-source-pick-first-password
+                              :host "calendar.google.com" :user "client-id")
+          org-gcal-client-secret (auth-source-pick-first-password
+                                  :host "calendar.google.com" :user "client-secret")
+          +org-gcal--credentials-loaded t)))
+
+(after! org-gcal
+  (setq org-gcal-fetch-file-alist '(("31724172+srnnkls@users.noreply.github.com" . "~/schedule.org")))
+  ;; Load credentials lazily before first sync
+  (advice-add 'org-gcal-sync :before #'+org-gcal/load-credentials)
+  (advice-add 'org-gcal-fetch :before #'+org-gcal/load-credentials))
+
+(after! org-roam
+  (setq org-roam-dailies-capture-templates
+        '(("d" "default" entry "* %?"
+           :if-new (file+head+olp "%<%Y-%m>.org" "\n#+title: %<%Y-%m> Journal\n\n" ("%<%Y-%m-%d %a>"))))))
+
+(map! (:prefix-map ("s-n" . "notes")
+       :desc "Open random node"           "a" #'org-roam-node-random
+       :desc "Find node"                  "f" #'org-roam-node-find
+       :desc "Find ref"                   "F" #'org-roam-ref-find
+       :desc "Show graph"                 "g" #'org-roam-graph
+       :desc "Insert node"                "i" #'org-roam-node-insert
+       :desc "Capture to node"            "n" #'org-roam-capture
+       :desc "Toggle roam buffer"         "r" #'org-roam-buffer-toggle
+       :desc "Launch roam buffer"         "R" #'org-roam-buffer-display-dedicated
+       :desc "Sync database"              "s" #'org-roam-db-sync))
+(map! (:prefix-map ("s-d" . "org-roam-dailies")
+       :desc "Capture today"             "T" #'org-roam-dailies-capture-today
+       :desc "Capture tomorrow"          "M" #'org-roam-dailies-capture-tomorrow
+       :desc "Capture yesterday"         "Y" #'org-roam-dailies-capture-yesterday
+       :desc "Goto today"                "t" #'org-roam-dailies-goto-today
+       :desc "Goto tomorrow"             "m" #'org-roam-dailies-goto-tomorrow
+       :desc "Goto yesterday"            "y" #'org-roam-dailies-goto-yesterday
+       :desc "Goto date"                 "d" #'org-roam-dailies-goto-date
+       :desc "Goto previous note"        "p" #'org-roam-dailies-goto-previous-note
+       :desc "Goto next note"            "n" #'org-roam-dailies-goto-next-note
+       :desc "Find directory"            "f" #'org-roam-dailies-find-directory))
+
+(after! org
+  (use-package! ox-extra
+    :config
+    (ox-extras-activate '(ignore-headlines)))
+
+  (defun org-copy-region-as-markdown ()
+    "Copy the region (in Org) to the system clipboard as Markdown."
+    (interactive)
+    (if (use-region-p)
+        (let* ((region
+	        (buffer-substring-no-properties
+		 (region-beginning)
+		 (region-end)))
+	       (markdown
+	        (org-export-string-as region 'md t '(:with-toc nil))))
+	  (gui-set-selection 'CLIPBOARD markdown))))
+
+  (setq org-refile-targets '((nil :maxlevel . 9)
+                             (org-agenda-files :maxlevel . 9))
+        org-outline-path-complete-in-steps nil ; Refile in a single go
+        org-refile-use-outline-path t)
+  (setq org-latex-create-formula-image-program 'dvisvgm
+        org-ellipsis " ... " ; ▼
+        org-latex-caption-above '(table))
+  (setq-default org-format-latex-options (plist-put org-format-latex-options :scale 0.8))
+  (setq org-babel-inline-result-wrap "%s")
+  (setq org-latex-prefer-user-labels t)
+  (set-popup-rule! "^\\*Org Src" :size 0.9 :quit nil :select t :autosave t :modeline t :ttl nil)
+  (setq org-startup-indented nil)
+  (setq org-babel-results-keyword "results")
+  (defun org-babel-execute:passthrough (body params)
+    body)
+
+  ;; json output is json
+  (defalias 'org-babel-execute:json 'org-babel-execute:passthrough)
+
+  (use-package! ob-swift
+    :config
+    (add-to-list 'org-babel-load-languages '(swift . t)))
+
+  (defun org-babel-execute-named-src-block ()
+    (interactive)
+    (save-excursion
+      (goto-char
+       (org-babel-find-named-block
+        (completing-read "Code Block: " (org-babel-src-block-names))))
+      (org-babel-execute-src-block-maybe)))
+
+  (defun +org/hide-block-subtree ()
+    "Hide blocks only below current heading."
+    (interactive)
+    (save-restriction
+      (widen)
+      (org-narrow-to-subtree)
+      (org-hide-block-all))))
+
+(defun add-pcomplete-to-capf ()
+  (add-hook 'completion-at-point-functions 'pcomplete-completions-at-point nil t))
+
+(add-hook 'org-mode-hook #'add-pcomplete-to-capf
+          (set-company-backend! 'org-mode 'org-keyword-backend))
+
+(defun org-keyword-backend (command &optional arg &rest ignored)
+  (interactive (list 'interactive))
+  (cl-case command
+    (interactive (company-begin-backend 'org-keyword-backend))
+    (prefix (and (eq major-mode 'org-mode)
+                 (cons (company-grab-line "^#\\+\\(\\w*\\)" 1)
+                       t)))
+    (candidates (mapcar #'upcase
+                        (cl-remove-if-not
+                         (lambda (c) (string-prefix-p arg c))
+                         (pcomplete-completions))))
+    (ignore-case t)
+    (duplicates t)))
+
+(defun markdown-convert-buffer-to-org ()
+  "Convert the current buffer's content from markdown to orgmode format and save it with the current buffer's file name but with .org extension."
+  (interactive)
+  (shell-command-on-region point-min (point-max)
+                           (format "pandoc -f markdown -t org -o %s"
+                                   (concat (file-name-sans-extension (buffer-file-name)) ".org"))))
+
+(setq org-latex-pdf-process
+      '("latexmk -shell-escape -bibtex -pdf %f"))
+(setq org-ref-default-bibliography '("~/Documents/Thesis/references_bibtex.bib")
+      org-ref-bibliography-notes "~/Documents/Thesis/ref.org"
+      org-ref-pdf-directory "~/Documents/Thesis/literature/"
+      bibtex-completion-library-path "~/Documents/Thesis/literature/" ;the directory to store pdfs
+      bibtex-completion-notes-path "~/Dropbox/org/ref.org" ;the note file for reference notes
+      ;; org-directory "~/Dropbox/org"
+      org-ref-bibliography-notes "~/Dropbox/org/ref.org"
+      org-ref-default-citation-link "cite")
+
+(use-package! org-ref
+  :config
+  (map! :map org-mode-map
+        (:desc "References" :prefix "C-\\"
+         :i "C-c" #'org-ref-insert-cite-link
+         :i "C-r" #'org-ref-insert-ref-link
+         :i "C-l" #'org-ref-insert-label-link))
+  (delete '("\\.pdf\\'" . default) org-file-apps)
+  (add-to-list 'org-file-apps
+               '("\\.pdf\\'" . (lambda (file link)
+                                 (org-pdftools-open link)))))
+
+;; AuCTeX setup
+(setq-default TeX-master "preamble.tex")
+
+;; writing
+(use-package! academic-phrases
+  :config
+  (map! :after evil-org
+        :map evil-org-mode-map
+        :i "C-c [" #'academic-phrases-by-section))
+
+(use-package! powerthesaurus
+  :config
+  (map! :after evil-org
+        :map evil-org-mode-map
+        :i "C-c '" #'powerthesaurus-lookup-word-dwim))
+
+(defvar +server-edit-next nil
+  "When non-nil, install server-edit keybindings on the next server-switch.")
+
+(defvar +server-edit-caller nil
+  "Bundle id of the app that invoked the next server-edit, to refocus on finish.")
+
+(defvar +server-edit-window-config nil
+  "Window configuration captured before the next server-edit buffer is shown.")
+
+(defvar-local +server-edit-caller-local nil
+  "Bundle id captured for this server-edit buffer (see `+server-edit-caller').")
+
+(defvar-local +server-edit-window-config-local nil
+  "Window configuration to restore when this server-edit buffer finishes.")
+
+(defun +server-edit-refocus (bundle-id)
+  "Activate the macOS app named by BUNDLE-ID, handing focus back to the caller."
+  (when (and bundle-id (not (string-empty-p bundle-id)))
+    (call-process "open" nil 0 nil "-b" bundle-id)))
+
+(defun +server-edit-restore (wconf)
+  "Restore window configuration WCONF, landing back on the pre-edit layout."
+  (when (window-configuration-p wconf)
+    (ignore-errors (set-window-configuration wconf))))
+
+(defun +server-edit-finish ()
+  "Save buffer (silently), finish server-edit, then restore the pre-edit window
+layout and refocus the calling app — but only once no edit buffers remain."
+  (interactive)
+  (let ((caller +server-edit-caller-local)
+        (wconf +server-edit-window-config-local))
+    (when (buffer-modified-p) (save-buffer))
+    (server-edit)
+    (unless server-buffer-clients
+      (+server-edit-restore wconf)
+      (+server-edit-refocus caller))))
+
+(defun +server-edit-cancel ()
+  "Discard changes, abort server-edit, then restore the pre-edit window layout
+and refocus the calling app — but only once no edit buffers remain."
+  (interactive)
+  (let ((caller +server-edit-caller-local)
+        (wconf +server-edit-window-config-local))
+    (set-buffer-modified-p nil)
+    (server-edit-abort)
+    (unless server-buffer-clients
+      (+server-edit-restore wconf)
+      (+server-edit-refocus caller))))
+
+(after! server
+  ;; Treat CC's editor tempfiles as server temp files so server-buffer-done
+  ;; saves silently instead of prompting "Save file FOO?".
+  (setq server-temp-file-regexp
+        (concat server-temp-file-regexp
+                "\\|/claude-prompt-[^/]*\\'"))
+  (defun +server-edit-bindings ()
+    (when (and server-buffer-clients +server-edit-next)
+      (setq +server-edit-next nil)
+      (setq +server-edit-caller-local +server-edit-caller
+            +server-edit-window-config-local +server-edit-window-config
+            +server-edit-caller nil
+            +server-edit-window-config nil)
+      (local-set-key (kbd "C-c C-c") #'+server-edit-finish)
+      (local-set-key (kbd "C-c C-k") #'+server-edit-cancel)))
+  (add-hook 'server-switch-hook #'+server-edit-bindings))

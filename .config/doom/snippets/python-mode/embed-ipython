@@ -1,0 +1,6 @@
+# -*- mode: snippet -*-
+# name: embed-ipython
+# key: embed
+# --
+from IPython import embed
+embed()

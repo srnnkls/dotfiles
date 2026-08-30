@@ -1,0 +1,10 @@
+# -*- mode: snippet -*-
+# name: org-py-src
+# uuid:
+# key: <spy
+# condition: t
+# --
+
+#+begin_src python
+$0
+#+end_src

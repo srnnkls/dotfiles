@@ -17,6 +17,10 @@
 ;;; 1. UI & APPEARANCE
 ;;; ============================================================================
 
+(setq doom-incremental-first-idle-timer 2.0
+      treesit-auto-install-grammar 'always
+      use-package-compute-statistics (getenv "DOOM_PROFILE_STARTUP"))
+
 (setq use-default-font-for-symbols nil)
 (setq doom-font (font-spec :family "Liga Monaco" :size 11))
 
@@ -161,7 +165,7 @@ daemon serving only terminal clients has to ask the defaults database instead."
  :g "s-w"   #'ace-window
  :g "s-."   #'embark-act
  :g "s-,"   #'embark-dwim
- (:when (featurep! :ui workspaces)
+ (:when (modulep! :ui workspaces)
    :g "s-1"   (λ! (+workspace/switch-to 0))
    :g "s-2"   (λ! (+workspace/switch-to 1))
    :g "s-3"   (λ! (+workspace/switch-to 2))
@@ -185,6 +189,7 @@ daemon serving only terminal clients has to ask the defaults database instead."
 ;; annotate.el
 
 (use-package! annotate
+  :commands annotate-mode
   :config
   (setq annotate-diff-export-options "-u")
 
@@ -546,17 +551,19 @@ Stylistic guidelines:
 
       (nreverse batches))))
 
+(keymap-global-set "s-g" #'+gptel/toggle)
+
 (use-package! gptel
+  :commands (gptel gptel-send)
   :config
-  (map!
-   :g "s-g" #'+gptel/toggle
-   :map gptel-mode-map
-   :leader (:prefix "b" :nv "s" '+gptel-persist-workspace-buffer))
-  (map!
-   :map gptel-mode-map
-   :niv "C-c C-<return>" #'gptel-send)
+  (set-popup-rule! '+gptel-workspace-buffer-p :quit nil :slot 1 :ttl nil
+                   :side 'left :width 120 :autosave t)
+  (map! :map gptel-mode-map
+        :leader (:prefix "b" :nv "s" '+gptel-persist-workspace-buffer))
+  (map! :map gptel-mode-map
+        :niv "C-c C-<return>" #'gptel-send)
   (gptel-make-gemini "Gemini" :key (lambda () (+gemini/get-api-key)) :stream t)
-  (setq! gptel-backend
+  (setopt gptel-backend
          (gptel-make-openai "OpenAI"
            :key (lambda () (+openai/get-api-key))
            :stream t
@@ -566,9 +573,7 @@ Stylistic guidelines:
          gptel-prompt-prefix-alist
          '((markdown-mode . "# ")
            (org-mode . "* ")
-           (text-mode . "# ")))
-  ;; (add-hook! 'gptel-post-response-functions #'+clean-up-gptel-refactored-code)
-  (set-popup-rule! '+gptel-workspace-buffer-p :quit nil :slot 1 :ttl nil :side 'left :width 120 :autosave t))
+           (text-mode . "# "))))
 
 (use-package! gptel-magit
   :hook (magit-mode . gptel-magit-install))
@@ -662,7 +667,8 @@ branch name with the start-point's name (sans remote prefix)."
 (setq +gptel-workspace-buffer-alist '())
 
 (use-package! tidal
-  :config
+  :commands tidal-start-haskell
+  :init
   (setq tidal-boot-script-path "~/.cabal/share/x86_64-osx-ghc-8.8.4/tidal-1.7.4/BootTidal.hs"))
 
 (after! forge
@@ -764,7 +770,7 @@ For shell/eat modes, also includes shell history file."
   (interactive)
   (unless (derived-mode-p 'comint-mode)
     (user-error "Not in a comint buffer"))
-  
+
   (let* ((ring-history (ring-elements comint-input-ring))
          (file-history (and (memq major-mode '(eat-mode shell-mode))
                             (+comint--read-shell-history)))
@@ -816,18 +822,18 @@ For shell/eat modes, also includes shell history file."
 
 ;; A Doom convention where C-r on popups and interactive searches will invoke
 ;; ivy/helm for their superior filtering.
-(when-let (command (cond ((featurep! :completion ivy)
+(when-let (command (cond ((modulep! :completion ivy)
                           #'counsel-minibuffer-history)
-                         ((featurep! :completion helm)
+                         ((modulep! :completion helm)
                           #'helm-minibuffer-history)))
   (define-key!
     :keymaps (append +default-minibuffer-maps
-                     (when (featurep! :editor evil +everywhere)
+                     (when (modulep! :editor evil +everywhere)
                        '(evil-ex-completion-map)))
     "C-r" command))
 
 ;; ;; fmt
-;; (map! :when (featurep! :editor fmt)
+;; (map! :when (modulep! :editor fmt)
 ;;       :nv "g =" #'+fmt:region
 ;;       :map doom-leader-code-map
 ;;       :desc "Format buffer/region" "f" #'+fmt/dwim)
@@ -864,8 +870,9 @@ For shell/eat modes, also includes shell history file."
 
 ;; auth-source / 1password
 (use-package! auth-source-1password
+  :after-call auth-source-search
   :config (auth-source-1password-enable)
-  (setq! auth-source-1password-vault "Employee"))
+  (setopt auth-source-1password-vault "Employee"))
 
 ;; Project shells often export OP_SERVICE_ACCOUNT_TOKEN, which forces `op` into
 ;; service-account mode and hides the personal Employee vault. Strip it for the
@@ -952,7 +959,7 @@ Returns the eat buffer."
   (setq eat-term-name "xterm-256color"
         eat-kill-buffer-on-exit t
         eat-enable-yank-to-terminal t)
-  
+
   ;; (map! :leader
   ;;       :desc "Terminal" "o t" #'eat)
 
@@ -1227,8 +1234,14 @@ One workspace shows one of them at a time, next to the window you work in.")
 
 ;; generative ai
 ;; Copilot
+(defun +copilot-enable-in-file-h ()
+  (when buffer-file-name
+    (copilot-mode +1)))
+
 (use-package! copilot
-  :hook (prog-mode . copilot-mode)
+  :commands copilot-mode
+  :init
+  (add-hook 'prog-mode-hook #'+copilot-enable-in-file-h)
   :config
   (setq copilot-indent-offset-warning-disable t)
   (let ((node-bin (string-trim
@@ -1612,8 +1625,8 @@ project if `+claude-code-filter-by-project' is non-nil."
 
 ;; minuet
 (use-package! minuet
-  :init
-  ;; (add-hook! 'prog-mode-hook #'minuet-auto-suggestion-mode)
+  :commands (minuet-show-suggestion minuet-complete-with-minibuffer
+             minuet-auto-suggestion-mode)
   :config
   (setq minuet-provider 'openai-fim-compatible)
   (add-hook! 'minuet-active-mode-hook #'evil-normalize-keymaps))
@@ -1671,7 +1684,10 @@ project if `+claude-code-filter-by-project' is non-nil."
 ;; memex
 (use-package! memex
   :load-path "~/projects/memex.el"
-  :commands (memex-search memex-view-session memex-usage))
+  :commands (memex-search memex-view-session memex-usage)
+  :init
+  (set-popup-rule! "^\\*memex session " :quit nil :ttl nil :side 'right
+                   :width 120 :slot +agent-window-slot :select t))
 
 (use-package! memex-herdr
   :load-path "~/projects/memex.el"
@@ -1683,19 +1699,22 @@ project if `+claude-code-filter-by-project' is non-nil."
 
 (use-package! memex-org
   :load-path "~/projects/memex.el"
-  :commands (memex-org-capture)
-  :init
-  (with-eval-after-load 'org (require 'memex-org)))
+  :commands memex-org-capture)
 
 (use-package! memex-embark
   :load-path "~/projects/memex.el"
-  :after embark)
+  :after (memex embark))
 
 (use-package! memex-evil
   :load-path "~/projects/memex.el"
-  :after evil)
+  :after (memex evil))
 
-(load! "lisp/+server")
+(defun +load-session-routing-h ()
+  (load! "lisp/+server")
+  (load! "lisp/+workspace-pins")
+  (+server-claim-socket-h))
+
+(add-hook 'doom-after-init-hook #'+load-session-routing-h 90)
 
 (defvar +term-workspace-name "term"
   "Workspace that terminal (tty) frames live in.")
@@ -1764,10 +1783,10 @@ file in the GUI window instead."
 
 ;; workspace pins
 (setq +workspaces-on-switch-project-behavior t)
-(load! "lisp/+workspace-pins")
 (map! :leader
       (:prefix ("TAB" . "workspace")
-       :desc "Workspace for project" "n" #'+workspace/switch-to-project
+       :desc "New unpinned workspace" "n" #'+workspace/new
+       :desc "New pinned project workspace" "N" #'+workspace/new-pinned-project
        :desc "Pin workspace to project" "P" #'+workspace/pin-project
        :desc "Terminal in project" "t" #'+ghostel/start-in-project)
       (:prefix ("r" . "ranch (herdr)")
@@ -1853,7 +1872,7 @@ ORIG-FUN is the original function, ARGS are its arguments."
            (escape-density (if (and output (> output-length 0))
                                (/ (float escape-count) output-length)
                              0)))
-      
+
       (if (or complex-redraw
               status-line-update  ;; NEW: catch status line updates
               (> escape-density 0.3)
@@ -1928,7 +1947,8 @@ ORIG-FUN is the original function, ARGS are its arguments."
 ;;   :config
 ;;   (org-pandoc-import-transient-mode 1))
 
-(use-package! jupyter
+(use-package! jupyter-repl
+  :defer t
   :config
   (setq jupyter-repl-echo-eval-p t)
   (set-popup-rule! "^\\*jupyter-repl" :quit nil :ttl nil :side 'right :width 100 :slot 1 :modeline t)
@@ -1954,9 +1974,9 @@ ORIG-FUN is the original function, ARGS are its arguments."
         :g "s-'" #'jupyter-repl-pop-to-buffer))
 
 (use-package! ob-jupyter
+  :defer t
   :config
   (setq org-babel-default-header-args:jupyter-python '((:session . "py")))
-  (org-babel-jupyter-aliases-from-kernelspecs)
   (org-babel-jupyter-override-src-block "python"))
 
 (map! :leader
@@ -2085,17 +2105,37 @@ ORIG-FUN is the original function, ARGS are its arguments."
 ;; (add-hook! 'python-mode-hook
 ;;   (add-hook 'before-save-hook #'python-before-save-hook nil t))
 
-;; iedit
-;; hack to fix conflict between pinned iedit/tree-sitter/python-mode
-;; related issues:
-;; 1. https://github.com/hlissner/evil-multiedit/issues/40
-;; 2. https://github.com/ubolonton/emacs-tree-sitter/issues/73#issuecomment-739195967
-;; 3. https://github.com/hlissner/evil-multiedit/issues/39
-;; (add-hook! 'tree-sitter-after-on-hook
-;;            (add-hook! 'iedit-mode-hook :local (tree-sitter-mode -1))
-;;            (add-hook! 'iedit-mode-end-hook :local (tree-sitter-mode 1)))
+;; CUDA and GLSL modes use Emacs 31 treesit helpers absent from this Emacs 30 branch.
+(after! c-ts-mode
+  (defvar c-ts-mode-enable-doxygen nil)
+  (unless (fboundp 'c-ts-mode--simple-indent-rules)
+    (defun +c-ts-mode-simple-indent-rules (mode style)
+      (let ((c-ts-mode-indent-style style))
+        (c-ts-mode--get-indent-style mode)))
+    (defalias 'c-ts-mode--simple-indent-rules #'+c-ts-mode-simple-indent-rules)))
 
- ;;; evil-mc
+(after! treesit
+  (unless (fboundp 'treesit-replace-font-lock-feature-settings)
+    (defun +treesit-replace-font-lock-feature-settings (new-settings settings)
+      (let (result)
+        (dolist (new-setting new-settings)
+          (let ((new-feature (treesit--font-lock-setting-feature new-setting))
+                (new-language (treesit-query-language (car new-setting))))
+            (dolist (setting settings)
+              (if (and (eq new-language (treesit-query-language (car setting)))
+                       (eq new-feature (treesit--font-lock-setting-feature setting)))
+                  (push new-setting result)
+                (push setting result)))))
+        (nreverse result)))
+    (defalias 'treesit-replace-font-lock-feature-settings
+              #'+treesit-replace-font-lock-feature-settings)))
+
+(when (< emacs-major-version 31)
+  (defalias 'go-mod-ts-mode-maybe #'go-mod-ts-mode))
+
+(add-to-list 'auto-mode-alist '("\\.html?\\'" . html-mode))
+
+;;; evil-mc
 (after! evil-mc-mode
   (map! :map evil-mc-key-map
         :nv "C-n" nil
@@ -2126,9 +2166,6 @@ ORIG-FUN is the original function, ARGS are its arguments."
               (setq +flycheck-local-cache '((lsp . ((next-checkers . (golangci-lint))))))))))
 
  ;;; Web Dev
-;; Tailwind
-(use-package! lsp-tailwindcss)
-
 ;; ReScript mode
 (defcustom lsp-rescript-incremental-typechecking t
   "Whether to enable incremental typechecking in rescript-mode buffers."
@@ -2136,7 +2173,10 @@ ORIG-FUN is the original function, ARGS are its arguments."
   :risky t
   :type 'boolean)
 
-(lsp-register-custom-settings '(("rescript.settings.incrementalTypechecking.enabled" lsp-rescript-incremental-typechecking)))
+(after! lsp-mode
+  (lsp-register-custom-settings
+   '(("rescript.settings.incrementalTypechecking.enabled"
+      lsp-rescript-incremental-typechecking))))
 
 (after! rescript-mode
   (setq lsp-rescript-server-command
@@ -2187,15 +2227,6 @@ ORIG-FUN is the original function, ARGS are its arguments."
 
  ;;; Format
 (set-popup-rule! "^\\*format-all-errors*" :select nil :side 'bottom :height 15 :slot 1)
-
- ;;;
- ;;; Tree sitter
-(use-package! tree-sitter
-  :config
-  (require 'tree-sitter-langs)
-  (global-tree-sitter-mode)
-  (add-hook 'tree-sitter-after-on-hook #'tree-sitter-hl-mode))
-
 
  ;;;
  ;;; LSP
@@ -2400,6 +2431,7 @@ ORIG-FUN is the original function, ARGS are its arguments."
 
 (after! org
   (use-package! ox-extra
+    :after-call (org-export-dispatch org-export-to-file org-export-as)
     :config
     (ox-extras-activate '(ignore-headlines)))
 
@@ -2435,7 +2467,8 @@ ORIG-FUN is the original function, ARGS are its arguments."
   (defalias 'org-babel-execute:json 'org-babel-execute:passthrough)
 
   (use-package! ob-swift
-    :config
+    :commands org-babel-execute:swift
+    :init
     (add-to-list 'org-babel-load-languages '(swift . t)))
 
   (defun org-babel-execute-named-src-block ()
@@ -2493,29 +2526,35 @@ ORIG-FUN is the original function, ARGS are its arguments."
       org-ref-default-citation-link "cite")
 
 (use-package! org-ref
-  :config
+  :commands (org-ref-insert-cite-link org-ref-insert-ref-link
+             org-ref-insert-label-link)
+  :init
   (map! :map org-mode-map
         (:desc "References" :prefix "C-\\"
          :i "C-c" #'org-ref-insert-cite-link
          :i "C-r" #'org-ref-insert-ref-link
-         :i "C-l" #'org-ref-insert-label-link))
+         :i "C-l" #'org-ref-insert-label-link)))
+
+(after! org
   (delete '("\\.pdf\\'" . default) org-file-apps)
   (add-to-list 'org-file-apps
-               '("\\.pdf\\'" . (lambda (file link)
-                                 (org-pdftools-open link)))))
+               '("\\.pdf\\'" . (lambda (_file link)
+                                  (org-pdftools-open link)))))
 
 ;; AuCTeX setup
 (setq-default TeX-master "preamble.tex")
 
 ;; writing
 (use-package! academic-phrases
-  :config
+  :commands academic-phrases-by-section
+  :init
   (map! :after evil-org
         :map evil-org-mode-map
         :i "C-c [" #'academic-phrases-by-section))
 
 (use-package! powerthesaurus
-  :config
+  :commands powerthesaurus-lookup-word-dwim
+  :init
   (map! :after evil-org
         :map evil-org-mode-map
         :i "C-c '" #'powerthesaurus-lookup-word-dwim))
