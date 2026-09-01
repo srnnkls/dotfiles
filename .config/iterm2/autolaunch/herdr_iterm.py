@@ -2,55 +2,26 @@
 from __future__ import annotations
 
 import asyncio
-import json
-import os
-import shutil
+from importlib import import_module
+from pathlib import Path
 import subprocess
+import sys
 
 import iterm2
 
-
-def herdr_focused_cwd() -> str | None:
-    herdr = shutil.which("herdr") or os.path.expanduser(
-        "~/.local/share/mise/installs/herdr/latest/herdr"
-    )
-    environment = os.environ.copy()
-    for name in ("HERDR_PANE_ID", "HERDR_TAB_ID", "HERDR_WORKSPACE_ID"):
-        environment.pop(name, None)
-    try:
-        out = subprocess.run(
-            [herdr, "pane", "current"],
-            capture_output=True,
-            text=True,
-            timeout=2,
-            check=True,
-            env=environment,
-        ).stdout
-        pane = json.loads(out)["result"]["pane"]
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError):
-        return None
-    return pane.get("foreground_cwd") or pane.get("cwd")
-
-
-async def active_cwd(app: iterm2.App) -> str | None:
-    window = app.current_terminal_window
-    if not window or not window.current_tab:
-        return None
-    session = window.current_tab.current_session
-    if not session:
-        return None
-    job = await session.async_get_variable("jobName")
-    if job and os.path.basename(job) == "herdr":
-        if cwd := herdr_focused_cwd():
-            return cwd
-    return await session.async_get_variable("path")
+_CONTEXT_DIRECTORY = Path.home() / ".config" / "iterm2"
+sys.path.insert(0, str(_CONTEXT_DIRECTORY))
+try:
+    herdr_context = import_module("herdr_context")
+finally:
+    sys.path.pop(0)
 
 
 async def open_tab_same_pwd(app: iterm2.App) -> None:
     window = app.current_terminal_window
     if not window:
         return
-    cwd = await active_cwd(app)
+    cwd = await herdr_context.active_cwd(app)
     if not cwd:
         await window.async_create_tab()
         return
@@ -88,7 +59,7 @@ async def main(connection: iterm2.Connection) -> None:
 
     @iterm2.RPC
     async def emacs_open_pwd() -> None:
-        pwd = await active_cwd(app)
+        pwd = await herdr_context.active_cwd(app)
         if not pwd:
             return
         subprocess.Popen(["/usr/local/bin/emacsclient", "-n", pwd])

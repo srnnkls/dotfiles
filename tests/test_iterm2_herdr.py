@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import importlib.util
 import json
 import os
 import subprocess
@@ -29,7 +28,7 @@ class Binding:
         self.param = param
 
 
-def load_script() -> tuple[ModuleType, SimpleNamespace]:
+def load_modules() -> tuple[ModuleType, ModuleType, SimpleNamespace]:
     iterm2 = SimpleNamespace(
         InitialWorkingDirectory=SimpleNamespace(
             INITIAL_WORKING_DIRECTORY_CUSTOM="custom"
@@ -41,23 +40,38 @@ def load_script() -> tuple[ModuleType, SimpleNamespace]:
         KeyBinding=Binding,
     )
     sys.modules["iterm2"] = iterm2
-    path = Path(__file__).resolve().parents[1] / ".config/iterm2/emacs_open_pwd.py"
-    spec = importlib.util.spec_from_file_location("emacs_open_pwd", path)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module, iterm2
+    root = Path(__file__).resolve().parents[1]
+    context_path = root / ".config/iterm2/herdr_context.py"
+    service_path = root / ".config/iterm2/autolaunch/herdr_iterm.py"
+
+    context = ModuleType("herdr_context")
+    context.__file__ = str(context_path)
+    exec(compile(context_path.read_text(), str(context_path), "exec"), context.__dict__)
+    sys.modules["herdr_context"] = context
+
+    service = ModuleType("herdr_iterm")
+    service.__file__ = str(service_path)
+    search_path = sys.path.copy()
+    try:
+        exec(
+            compile(service_path.read_text(), str(service_path), "exec"),
+            service.__dict__,
+        )
+    finally:
+        sys.path[:] = search_path
+    assert not list((root / ".config/iterm2").rglob("__pycache__"))
+    return service, context, iterm2
 
 
 def test_new_tab_uses_herdr_directory_fallback_ladder() -> None:
-    module, iterm2 = load_script()
+    service, context, iterm2 = load_modules()
+    variables = {
+        "jobName": "caffeinate",
+        "path": "/Users/srnnkls",
+        "pid": 3184,
+    }
     session = SimpleNamespace(
-        async_get_variable=AsyncMock(
-            side_effect=lambda name: {
-                "jobName": "/opt/homebrew/bin/herdr",
-                "path": "/Users/srnnkls",
-            }[name]
-        )
+        async_get_variable=AsyncMock(side_effect=lambda name: variables[name])
     )
     window = SimpleNamespace(
         current_tab=SimpleNamespace(current_session=session),
@@ -72,27 +86,40 @@ def test_new_tab_uses_herdr_directory_fallback_ladder() -> None:
         "HERDR_WORKSPACE_ID": "stale-workspace",
     }
 
-    foreground = Mock(
-        return_value=SimpleNamespace(
-            stdout=json.dumps(
-                {
-                    "result": {
-                        "pane": {
-                            "foreground_cwd": "/Users/srnnkls/projects/oxfeed",
-                            "cwd": "/Users/srnnkls/projects",
+    def foreground_run(command: list[str], **_kwargs: object) -> SimpleNamespace:
+        if command[1:] == ["-o", "tpgid=", "-p", "3184"]:
+            return SimpleNamespace(stdout="3484\n")
+        if command[1:] == ["-o", "comm=", "-p", "3484"]:
+            return SimpleNamespace(stdout="herdr\n")
+        if command[1:] == ["pane", "current"]:
+            return SimpleNamespace(
+                stdout=json.dumps(
+                    {
+                        "result": {
+                            "pane": {
+                                "foreground_cwd": "/Users/srnnkls/projects/oxfeed",
+                                "cwd": "/Users/srnnkls/projects",
+                            }
                         }
                     }
-                }
+                )
             )
-        )
-    )
+        raise AssertionError(command)
+
+    foreground = Mock(side_effect=foreground_run)
     with (
         patch.dict(os.environ, inherited_context),
-        patch.object(module.subprocess, "run", foreground),
+        patch.object(context.subprocess, "run", foreground),
     ):
-        asyncio.run(module.open_tab_same_pwd(app))
-    child_environment = foreground.call_args.kwargs["env"]
+        asyncio.run(service.open_tab_same_pwd(app))
+    herdr_call = next(
+        call
+        for call in foreground.call_args_list
+        if call.args[0][1:] == ["pane", "current"]
+    )
+    child_environment = herdr_call.kwargs["env"]
     assert inherited_context.keys().isdisjoint(child_environment)
+    variables["jobName"] = "/opt/homebrew/bin/herdr"
 
     pane = Mock(
         return_value=SimpleNamespace(
@@ -101,12 +128,12 @@ def test_new_tab_uses_herdr_directory_fallback_ladder() -> None:
             )
         )
     )
-    with patch.object(module.subprocess, "run", pane):
-        asyncio.run(module.open_tab_same_pwd(app))
+    with patch.object(context.subprocess, "run", pane):
+        asyncio.run(service.open_tab_same_pwd(app))
 
     unavailable = Mock(side_effect=subprocess.CalledProcessError(1, "herdr"))
-    with patch.object(module.subprocess, "run", unavailable):
-        asyncio.run(module.open_tab_same_pwd(app))
+    with patch.object(context.subprocess, "run", unavailable):
+        asyncio.run(service.open_tab_same_pwd(app))
 
     expected_directories = [
         "/Users/srnnkls/projects/oxfeed",
@@ -120,15 +147,15 @@ def test_new_tab_uses_herdr_directory_fallback_ladder() -> None:
 
 
 def test_command_t_invokes_new_tab_function() -> None:
-    module, iterm2 = load_script()
+    service, _context, iterm2 = load_modules()
     command_e = SimpleNamespace(key="command-e")
-    stale_command_t = SimpleNamespace(key=module.new_tab_binding().key)
+    stale_command_t = SimpleNamespace(key=service.new_tab_binding().key)
     iterm2.async_get_global_key_bindings = AsyncMock(
         return_value=[command_e, stale_command_t]
     )
     iterm2.async_set_global_key_bindings = AsyncMock()
 
-    asyncio.run(module.install_new_tab_binding(object()))
+    asyncio.run(service.install_new_tab_binding(object()))
 
     bindings = iterm2.async_set_global_key_bindings.await_args.args[1]
     assert bindings[0] is command_e

@@ -46,7 +46,8 @@
 ".config/launchd/io.code17.colorterm.plist" = { target = "~/Library/LaunchAgents/io.code17.colorterm.plist", type = "symbolic" }
 
 [iterm.files]
-".config/iterm2/emacs_open_pwd.py" = "~/.config/iterm2/AppSupport/Scripts/AutoLaunch/emacs_open_pwd.py"
+".config/iterm2/herdr_context.py" = "~/.config/iterm2/herdr_context.py"
+".config/iterm2/autolaunch/herdr_iterm.py" = "~/.config/iterm2/AppSupport/Scripts/AutoLaunch/herdr_iterm.py"
 
 [bin.files]
 "bin/cld" = { target = "~/.local/bin/cld", type = "symbolic" }
