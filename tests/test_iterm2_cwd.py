@@ -28,7 +28,7 @@ class Binding:
         self.param = param
 
 
-def load_modules() -> tuple[ModuleType, ModuleType, SimpleNamespace]:
+def load_service() -> tuple[ModuleType, SimpleNamespace]:
     iterm2 = SimpleNamespace(
         InitialWorkingDirectory=SimpleNamespace(
             INITIAL_WORKING_DIRECTORY_CUSTOM="custom"
@@ -41,17 +41,11 @@ def load_modules() -> tuple[ModuleType, ModuleType, SimpleNamespace]:
     )
     sys.modules["iterm2"] = iterm2
     root = Path(__file__).resolve().parents[1]
-    context_path = root / ".config/iterm2/herdr_context.py"
-    service_path = root / ".config/iterm2/autolaunch/herdr_iterm.py"
-
-    context = ModuleType("herdr_context")
-    context.__file__ = str(context_path)
-    exec(compile(context_path.read_text(), str(context_path), "exec"), context.__dict__)
-    sys.modules["herdr_context"] = context
-
-    service = ModuleType("herdr_iterm")
+    service_path = root / ".config/iterm2/autolaunch/iterm_cwd.py"
+    service = ModuleType("iterm_cwd")
     service.__file__ = str(service_path)
     search_path = sys.path.copy()
+    write_bytecode = sys.dont_write_bytecode
     try:
         exec(
             compile(service_path.read_text(), str(service_path), "exec"),
@@ -59,12 +53,14 @@ def load_modules() -> tuple[ModuleType, ModuleType, SimpleNamespace]:
         )
     finally:
         sys.path[:] = search_path
+        sys.dont_write_bytecode = write_bytecode
     assert not list((root / ".config/iterm2").rglob("__pycache__"))
-    return service, context, iterm2
+    return service, iterm2
 
 
 def test_new_tab_uses_herdr_directory_fallback_ladder() -> None:
-    service, context, iterm2 = load_modules()
+    service, iterm2 = load_service()
+    assert service.SESSION_RESOLVERS == (service.resolve_herdr,)
     variables = {
         "jobName": "caffeinate",
         "path": "/Users/srnnkls",
@@ -109,7 +105,7 @@ def test_new_tab_uses_herdr_directory_fallback_ladder() -> None:
     foreground = Mock(side_effect=foreground_run)
     with (
         patch.dict(os.environ, inherited_context),
-        patch.object(context.subprocess, "run", foreground),
+        patch.object(service.subprocess, "run", foreground),
     ):
         asyncio.run(service.open_tab_same_pwd(app))
     herdr_call = next(
@@ -128,11 +124,11 @@ def test_new_tab_uses_herdr_directory_fallback_ladder() -> None:
             )
         )
     )
-    with patch.object(context.subprocess, "run", pane):
+    with patch.object(service.subprocess, "run", pane):
         asyncio.run(service.open_tab_same_pwd(app))
 
     unavailable = Mock(side_effect=subprocess.CalledProcessError(1, "herdr"))
-    with patch.object(context.subprocess, "run", unavailable):
+    with patch.object(service.subprocess, "run", unavailable):
         asyncio.run(service.open_tab_same_pwd(app))
 
     expected_directories = [
@@ -147,7 +143,7 @@ def test_new_tab_uses_herdr_directory_fallback_ladder() -> None:
 
 
 def test_command_t_invokes_new_tab_function() -> None:
-    service, _context, iterm2 = load_modules()
+    service, iterm2 = load_service()
     command_e = SimpleNamespace(key="command-e")
     stale_command_t = SimpleNamespace(key=service.new_tab_binding().key)
     iterm2.async_get_global_key_bindings = AsyncMock(
