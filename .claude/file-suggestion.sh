@@ -6,9 +6,15 @@ set -u
 command -v rg >/dev/null 2>&1 || exit 0
 command -v fzf >/dev/null 2>&1 || exit 0
 
+if [ "$#" -gt 0 ]; then
+  query="$1"
+else
+  command -v jq >/dev/null 2>&1 || exit 0
+  query="$(jq -r 'if type == "object" and ((.query // "") | type == "string") then (.query // "") else empty end' 2>/dev/null)" || exit 0
+fi
+
 root="$PWD"
 physical_root="$(pwd -P 2>/dev/null)" || exit 0
-query="${1-}"
 
 case "$query" in
   "~") query="$HOME" ;;
