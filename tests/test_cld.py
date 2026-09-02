@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import signal
 import socket
 import subprocess
@@ -98,6 +99,29 @@ while True:
         )
 """,
     )
+
+
+def remove_zellij_sessions(environment: dict[str, str]) -> None:
+    socket_directory = Path(environment["ZELLIJ_SOCKET_DIR"])
+    subprocess.run(
+        ["zellij", "delete-all-sessions", "--force", "--yes"],
+        env=environment,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    survivors = subprocess.run(
+        ["pgrep", "-f", f"zellij --server {socket_directory}/"],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.split()
+    for raw_pid in survivors:
+        try:
+            os.kill(int(raw_pid), signal.SIGKILL)
+        except (ProcessLookupError, ValueError):
+            pass
+    shutil.rmtree(socket_directory, ignore_errors=True)
 
 
 def test_concurrent_proxy_lifecycle(
@@ -245,8 +269,13 @@ def main() -> None:
             }
         )
 
-        test_concurrent_proxy_lifecycle(wrapper, environment, start_counter, port)
-        test_crashed_last_wrapper_is_reaped(wrapper, environment, start_counter, port)
+        try:
+            test_concurrent_proxy_lifecycle(wrapper, environment, start_counter, port)
+            test_crashed_last_wrapper_is_reaped(
+                wrapper, environment, start_counter, port
+            )
+        finally:
+            remove_zellij_sessions(environment)
 
     print("cld wrapper checks passed")
 
