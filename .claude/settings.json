@@ -6,9 +6,7 @@
   "respectGitignore": false,
   "env": {
     "DISABLE_TELEMETRY": "1",
-    "GESTALT_MAP_PATHS": "true",
-    "FAS_LOG": "/Users/srnnkls/.cache/fas-probe",
-    "FAS_LOG_TTL": "2h"
+    "GESTALT_MAP_PATHS": "true"
   },
   "attribution": {
     "commit": "",

@@ -17,6 +17,14 @@ import (
 // A PreToolUse inject rides along as additionalContext while the call still
 // runs, so it lands beside the dispatch, not before it. checkpoint_brief_staged
 // is the one that fires early enough to act on.
+//
+// Every rule here is `& hook.#MainThread`: checkpoint.yaml is the
+// orchestrator's to write, and an inject that reaches a subagent displaces the
+// report it was dispatched to produce.
+//
+// There is no SubagentStop counterpart. That event's additionalContext lands in
+// the stopping subagent's context, and its payload carries that subagent's
+// agent_id (with agent_type empty), so #MainThread can never match it.
 
 _mutatingRole:  "^(tester|implementer)(-|$)"
 _peerMutating:  "--agent[= ]+(tester|implementer)\\b"
@@ -29,7 +37,7 @@ _cursorEntry: "Before this review gate, set `phase_cursor` to the gate phase wit
 // ------------------------------------------------------ BEFORE A DISPATCH ----
 
 checkpoint_brief_staged: {
-	when: hook.#PostToolUse & tool.#Write & {
+	when: hook.#PostToolUse & hook.#MainThread & tool.#Write & {
 		tool_input: file_path: =~"\\.peer/.*(tester|implementer|fix)[^/]*brief"
 	}
 	then: inject: {
@@ -41,7 +49,7 @@ checkpoint_brief_staged: {
 }
 
 checkpoint_stage_before_mutating_dispatch: {
-	when: hook.#PreToolUse & {
+	when: hook.#PreToolUse & hook.#MainThread & {
 		tool_name: "Task" | "Agent"
 		tool_input: subagent_type: =~_mutatingRole
 	}
@@ -54,7 +62,7 @@ checkpoint_stage_before_mutating_dispatch: {
 }
 
 checkpoint_stage_before_mutating_peer: {
-	when: hook.#PreToolUse & tool.#Bash & (bash.#command & {#name: "peer"}) & {
+	when: hook.#PreToolUse & hook.#MainThread & tool.#Bash & (bash.#command & {#name: "peer"}) & {
 		tool_input: command: =~_peerMutating
 	}
 	then: inject: {
@@ -66,7 +74,7 @@ checkpoint_stage_before_mutating_peer: {
 }
 
 checkpoint_cursor_before_review_dispatch: {
-	when: hook.#PreToolUse & {
+	when: hook.#PreToolUse & hook.#MainThread & {
 		tool_name: "Task" | "Agent"
 		tool_input: subagent_type: =~"^reviewer(-|$)"
 	}
@@ -79,7 +87,7 @@ checkpoint_cursor_before_review_dispatch: {
 }
 
 checkpoint_cursor_before_review_peer: {
-	when: hook.#PreToolUse & tool.#Bash & (bash.#command & {#name: "peer"}) & {
+	when: hook.#PreToolUse & hook.#MainThread & tool.#Bash & (bash.#command & {#name: "peer"}) & {
 		tool_input: command: =~_peerReviewing
 	}
 	then: inject: {
@@ -93,7 +101,7 @@ checkpoint_cursor_before_review_peer: {
 // ------------------------------------------------------- AFTER A DISPATCH ----
 
 checkpoint_peer_launch_handle: {
-	when: hook.#PostToolUse & tool.#Bash & (bash.#command & {#name: "peer"}) & {
+	when: hook.#PostToolUse & hook.#MainThread & tool.#Bash & (bash.#command & {#name: "peer"}) & {
 		tool_input: command: =~"\(_peerMutating)|\(_peerReviewing)"
 	}
 	then: inject: {
@@ -101,5 +109,17 @@ checkpoint_peer_launch_handle: {
 		channel:  "agent"
 		priority: 60
 		text:     "Peer launched. Update its checkpoint entry with the launch metadata — task id, output file, report_dir — so a lost session can find the run instead of redispatching it."
+	}
+}
+
+checkpoint_clear_after_peer_report: {
+	when: hook.#PostToolUse & hook.#MainThread & tool.#Read & {
+		tool_input: file_path: =~"\\.peer/.*\\.ya?ml$"
+	}
+	then: inject: {
+		rule_id:  "checkpoint-clear-after-peer-report"
+		channel:  "agent"
+		priority: 65
+		text:     "Report is in. Verify its gate (RED for a tester, GREEN for an implementer, the finding bar for a reviewer) BEFORE touching checkpoint.yaml — a clean tool exit is not a pass. On success: save the report under its report_dir, remove the `incomplete_stages` entry, advance `phase_cursor`. On failure or invalid report: keep the entry, `status: failed`, add post-failure git status/diff and the reason. Never roll back partial edits."
 	}
 }
