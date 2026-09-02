@@ -93,18 +93,6 @@
 (package! minuet
   :recipe (:host github :repo "milanglacier/minuet-ai.el"))
 
-(package! simple-httpd
-  :recipe (:host github :repo "skeeto/emacs-web-server"
-           :files ("simple-httpd.el")
-           :local-repo "simple-httpd"))
-
-(package! web-server
-  :recipe (:host github :repo "eschulte/emacs-web-server"))
-
-(package! web-server)
-(package! claude-code-ide
-  :recipe (:host github :repo "manzaltu/claude-code-ide.el"))
-
 (package! ghostel
   :recipe (:host github :repo "dakra/ghostel"
            :files (:defaults "etc" "src" "vendor"

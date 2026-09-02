@@ -455,20 +455,6 @@ second workspace for a project that already has one."
          (current-prefix-arg '(4)))
     (call-interactively #'ghostel)))
 
-;;;###autoload
-(defun +claude-code/start-in-project (root &optional another)
-  "Start a Claude Code session in the workspace of project ROOT.
-The workspace is created when the project has none, and the session
-runs in the herdr session that project routes to.  ANOTHER, which a
-prefix argument asks for, offers a second workspace for a project that
-already has one."
-  (interactive (list (+workspace--read-project "Claude session in project: ")
-                     current-prefix-arg))
-  (require 'claude-code-ide)
-  (+workspace/new-pinned-project root another)
-  (let ((default-directory (file-name-as-directory (expand-file-name root))))
-    (claude-code-ide)))
-
 (with-eval-after-load 'ghostel
   (add-hook 'ghostel-mode-hook #'+ws-pin-buffer-h))
 

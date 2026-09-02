@@ -21,6 +21,15 @@
       treesit-auto-install-grammar 'always
       use-package-compute-statistics (getenv "DOOM_PROFILE_STARTUP"))
 
+(let ((feature-directory
+       (expand-file-name
+        "~/projects/herdr.el/.worktrees/feat-herdr-native-claude-code-ide")))
+  (add-to-list 'load-path
+               (if (file-directory-p feature-directory)
+                   feature-directory
+                 (expand-file-name "~/projects/herdr.el"))))
+(add-to-list 'load-path (expand-file-name "~/projects/limen"))
+
 (setq use-default-font-for-symbols nil)
 (setq doom-font (font-spec :family "Liga Monaco" :size 11))
 
@@ -1489,111 +1498,6 @@ Returns nil or an empty string if no details found or input is invalid."
                       (insert trimmed-response))
                   (kill-new trimmed-response))))))))))
 
-(defun +claude-code/undo ()
-  "Send C-_ to terminal for readline undo."
-  (interactive)
-  (claude-code-ide--terminal-send-string "\C-_"))
-
-(defun +claude-code/redo ()
-  "Send M-_ to terminal for readline redo."
-  (interactive)
-  (claude-code-ide--terminal-send-string "\e_"))
-
-(defun +claude-code/send-backspace ()
-  "Send backspace to terminal."
-  (interactive)
-  (claude-code-ide--terminal-send-string "\C-?"))
-
-(defun +claude-code/toggle ()
-  "Toggle Claude Code window, creating session if needed."
-  (interactive)
-  (if (fboundp 'claude-code-ide--get-buffer-name)
-      ;; Package loaded - check for existing buffer
-      (let* ((buffer-name (claude-code-ide--get-buffer-name))
-             (buffer (get-buffer buffer-name)))
-        (if buffer
-            (claude-code-ide-toggle)
-          (claude-code-ide-menu)))
-    ;; Package not loaded - just open menu
-    (claude-code-ide-menu)))
-
-(defcustom +claude-code-history-file "~/.claude/history.jsonl"
-  "Path to Claude Code history file."
-  :type 'file
-  :group 'claude-code)
-
-(defcustom +claude-code-prompt-history-max 200
-  "Maximum number of prompts to show from history."
-  :type 'integer
-  :group 'claude-code)
-
-(defcustom +claude-code-filter-by-project t
-  "When non-nil, only show prompts from the current project."
-  :type 'boolean
-  :group 'claude-code)
-
-(defun +claude-code--read-history (&optional project-filter)
-  "Read Claude Code history from disk.
-If PROJECT-FILTER is non-nil, only return prompts from that project.
-Returns a list of unique prompt strings, most recent first."
-  (when (file-exists-p +claude-code-history-file)
-    (let ((history-entries '())
-          (seen (make-hash-table :test 'equal))
-          ;; Normalize project filter by removing trailing slash
-          (normalized-filter (when project-filter
-                               (directory-file-name project-filter))))
-      (with-temp-buffer
-        (insert-file-contents +claude-code-history-file)
-        (goto-char (point-min))
-        (while (not (eobp))
-          (when-let* ((line (buffer-substring-no-properties
-                             (line-beginning-position)
-                             (line-end-position)))
-                      ((not (string-empty-p line)))
-                      (json-object-type 'alist)
-                      (json-key-type 'symbol)
-                      (entry (ignore-errors (json-read-from-string line)))
-                      (display (alist-get 'display entry))
-                      (project (alist-get 'project entry))
-                      ;; Filter by project if requested (normalize both paths)
-                      ((or (null normalized-filter)
-                           (string= (directory-file-name project) normalized-filter)))
-                      ;; Skip duplicates
-                      ((not (gethash display seen))))
-            (puthash display t seen)
-            (push display history-entries))
-          (forward-line 1)))
-      ;; Return in reverse order (most recent first) and limit
-      (seq-take (nreverse history-entries) +claude-code-prompt-history-max))))
-
-(defun +claude-code/send-with-history ()
-  "Send a prompt to Claude Code with history via consult.
-Shows recent prompts from Claude's actual history file, filtered by current
-project if `+claude-code-filter-by-project' is non-nil."
-  (interactive)
-  (let* ((current-project (when +claude-code-filter-by-project
-                            default-directory))
-         (history (+claude-code--read-history current-project))
-         (prompt (consult--read
-                  history
-                  :prompt (if current-project
-                              (format "Claude prompt [%s]: "
-                                      (file-name-nondirectory
-                                       (directory-file-name current-project)))
-                            "Claude prompt: ")
-                  :sort nil
-                  :require-match nil
-                  :category 'claude-prompt)))
-    (when (and prompt (not (string-empty-p prompt)))
-      (claude-code-ide-send prompt))))
-
-(defun +claude-code/send-with-history-all-projects ()
-  "Send a prompt to Claude Code showing history from all projects."
-  (interactive)
-  (let ((+claude-code-filter-by-project nil))
-    (+claude-code/send-with-history)))
-
-
 (after! git-commit
   (map! :map git-commit-mode-map
         "C-c C-<return>" #'+gptel-create-commit-message))
@@ -1606,42 +1510,8 @@ project if `+claude-code-filter-by-project' is non-nil."
   (setq minuet-provider 'openai-fim-compatible)
   (add-hook! 'minuet-active-mode-hook #'evil-normalize-keymaps))
 
-;; claude-code-ide
-(define-minor-mode +claude-code-terminal-mode
-  "Keybindings for Claude Code terminal buffers."
-  :keymap (make-sparse-keymap))
-
-(defun +claude-code--maybe-enable-terminal-mode ()
-  (when (string-match-p "^\\*claude-code" (buffer-name))
-    (+claude-code-terminal-mode +1)))
-
-(use-package! claude-code-ide
-  :commands (claude-code-ide-menu)
-  :init
-  (set-popup-rule! "^\\*claude-code" :quit nil :ttl nil :side 'right :width 120
-                   :slot +agent-window-slot)
-  (setq claude-code-ide-terminal-backend 'ghostel
-        claude-code-ide-use-side-window nil
-        claude-code-ide-focus-on-open t)
-  (map! :leader
-        (:prefix ("o" . "open")
-         :desc "Claude code menu" "c" #'claude-code-ide-menu))
-  (map! :g "s-c" #'+claude-code/toggle
-        :g "s-M-c" #'+claude-code/send-with-history)
-  :config
-  (add-hook 'ghostel-mode-hook #'+claude-code--maybe-enable-terminal-mode)
-  (map! :map +claude-code-terminal-mode-map
-        :n "u" #'+claude-code/undo
-        :n "U" #'+claude-code/redo
-        :n "<escape>" #'claude-code-ide-send-escape
-        :i "S-<return>" #'claude-code-ide-insert-newline
-        :i "C-h" #'+claude-code/send-backspace
-        "C-<escape>" #'claude-code-ide-send-escape)
-  (claude-code-ide-emacs-tools-setup))
-
 ;; herdr
 (use-package! herdr
-  :load-path "~/projects/herdr.el"
   :commands (herdr-attach-agent herdr-attach-pane herdr-attach-session
              herdr-assign-project-session herdr-jump)
   :init
@@ -1650,11 +1520,21 @@ project if `+claude-code-filter-by-project' is non-nil."
   (setq herdr-use-side-window nil
         herdr-state-file (file-name-concat doom-state-dir "herdr/project-sessions.eld")))
 
-(use-package! herdr-claude-code-ide
-  :load-path "~/projects/herdr.el"
-  :after claude-code-ide
+(use-package! herdr-transient
+  :commands herdr-transient)
+
+(use-package! limen-herdr
+  :demand t
   :config
-  (herdr-claude-code-ide-mode 1))
+  (limen-herdr-mode 1))
+
+(use-package! limen-herdr-claude
+  :after limen-herdr
+  :config
+  (limen-herdr-claude-auto-adopt-mode 1))
+
+(use-package! limen-herdr-transient
+  :commands limen-herdr-transient)
 
 ;; memex
 (use-package! memex
@@ -1764,12 +1644,13 @@ file in the GUI window instead."
        :desc "New pinned project workspace" "N" #'+workspace/new-pinned-project
        :desc "Pin workspace to project" "P" #'+workspace/pin-project
        :desc "Terminal in project" "t" #'+ghostel/start-in-project)
-      (:prefix ("r" . "ranch (herdr)")
-       :desc "Jump to agent session"      "r" #'herdr-jump
+      (:prefix ("r" . "herdr")
+       :desc "Herdr menu"                 "r" #'herdr-transient
+       :desc "Limen integration"          "e" #'limen-herdr-transient
+       :desc "Jump to agent session"      "j" #'herdr-jump
        :desc "Attach agent"               "a" #'herdr-attach-agent
-       :desc "Attach whole herdr session" "A" #'herdr-attach-session
-       :desc "Claude session in project"  "c" #'+claude-code/start-in-project
-       :desc "Claude code menu"           "C" #'claude-code-ide-menu
+       :desc "Attach pane"                "p" #'herdr-attach-pane
+       :desc "Attach whole Herdr session" "A" #'herdr-attach-session
        :desc "Route project to session"   "s" #'herdr-assign-project-session
        (:prefix ("m" . "memex")
         :desc "Search"         "s" #'memex-search
