@@ -6,7 +6,9 @@
   "respectGitignore": false,
   "env": {
     "DISABLE_TELEMETRY": "1",
-    "GESTALT_MAP_PATHS": "true"
+    "GESTALT_MAP_PATHS": "true",
+    "FAS_LOG": "/Users/srnnkls/.cache/fas-probe",
+    "FAS_LOG_TTL": "2h"
   },
   "attribution": {
     "commit": "",
@@ -17,6 +19,17 @@
   },
   "model": "opus[1m]",
   "hooks": {
+    "CwdChanged": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$HOME/.claude/hooks/herdr-cwd.py\"",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
     "Notification": [
       {
         "hooks": [
@@ -33,6 +46,16 @@
           {
             "type": "command",
             "command": "fas eval --harness claude"
+          }
+        ]
+      },
+      {
+        "matcher": "EnterWorktree|ExitWorktree",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$HOME/.claude/hooks/herdr-cwd.py\"",
+            "timeout": 2
           }
         ]
       }
@@ -92,6 +115,15 @@
             "type": "command",
             "command": "bash '/Users/srnnkls/.claude/hooks/herdr-agent-state.sh' session",
             "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$HOME/.claude/hooks/herdr-cwd.py\"",
+            "timeout": 2
           }
         ]
       }

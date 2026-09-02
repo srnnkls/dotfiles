@@ -66,6 +66,7 @@
 [claude.files]
 ".claude/mise.toml" = { target = "~/.claude/mise.toml", type = "symbolic" }
 ".claude/settings.json" = { target = "~/.claude/settings.json", type = "symbolic" }
+".claude/hooks/herdr-cwd.py" = { target = "~/.claude/hooks/herdr-cwd.py", type = "symbolic" }
 ".claude/file-suggestion.sh" = { target = "~/.claude/file-suggestion.sh", type = "symbolic" }
 ".claude/keybindings.json" = "~/.claude/keybindings.json"
 ".claude/commands" = "~/.claude/commands"

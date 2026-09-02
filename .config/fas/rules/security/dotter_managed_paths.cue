@@ -26,6 +26,7 @@ _dotterTargets: [
 	".claude/mise.toml",
 	".claude/CLAUDE.md",
 	".claude/settings.json",
+	".claude/hooks/herdr-cwd.py",
 	".claude/file-suggestion.sh",
 	".claude/keybindings.json",
 	".claude/commands",

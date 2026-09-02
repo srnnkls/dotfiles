@@ -10,9 +10,11 @@ import json
 import os
 import signal
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -25,6 +27,7 @@ from typing import assert_never
 
 SUPERVISOR_COMMAND = "--_cc-proxy-supervisor"
 PROXY_SERVE_COMMAND = "--_cc-proxy-serve"
+CWD_SOCKET_ENV = "CLD_CWD_SOCKET"
 
 
 class WrapperError(Exception):
@@ -140,6 +143,45 @@ def lifecycle_lock(paths: RuntimePaths) -> Iterator[None]:
             yield
         finally:
             fcntl.flock(lock_file, fcntl.LOCK_UN)
+
+
+@contextmanager
+def cwd_listener() -> Iterator[str]:
+    socket_path = Path("/tmp") / f"cld-cwd-{os.getuid()}-{os.getpid()}.sock"
+    socket_path.unlink(missing_ok=True)
+    listener = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    stopped = threading.Event()
+
+    def receive_cwds() -> None:
+        while not stopped.is_set():
+            try:
+                raw_cwd = listener.recv(4096)
+            except TimeoutError:
+                continue
+            except OSError:
+                return
+            try:
+                cwd = os.fsdecode(raw_cwd)
+                if os.path.isabs(cwd) and os.path.isdir(cwd):
+                    os.chdir(cwd)
+            except (OSError, ValueError):
+                continue
+
+    try:
+        listener.bind(str(socket_path))
+        socket_path.chmod(0o600)
+        listener.settimeout(0.2)
+        receiver = threading.Thread(target=receive_cwds, daemon=True)
+        receiver.start()
+        try:
+            yield str(socket_path)
+        finally:
+            stopped.set()
+            listener.close()
+            receiver.join(timeout=1)
+    finally:
+        listener.close()
+        socket_path.unlink(missing_ok=True)
 
 
 def process_is_alive(pid: int) -> bool:
@@ -519,7 +561,7 @@ def attach_dashboard(port: int) -> int:
     raise AssertionError("os.execvp returned unexpectedly")
 
 
-def proxy_environment(port: int) -> dict[str, str]:
+def proxy_environment(port: int, cwd_socket: str) -> dict[str, str]:
     environment = os.environ.copy()
     environment.pop("ANTHROPIC_API_KEY", None)
     environment.pop("ANTHROPIC_AUTH_TOKEN", None)
@@ -529,6 +571,7 @@ def proxy_environment(port: int) -> dict[str, str]:
             "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "272000",
             "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
             "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK": "1",
+            CWD_SOCKET_ENV: cwd_socket,
         }
     )
     return environment
@@ -537,18 +580,19 @@ def proxy_environment(port: int) -> dict[str, str]:
 def run_claude(invocation: ClaudeInvocation, port: int) -> int:
     lease = acquire_proxy(port)
     try:
-        process = subprocess.Popen(
-            ["claude", *invocation.claude_args],
-            env=proxy_environment(port),
-        )
-        try:
-            return process.wait()
-        except KeyboardInterrupt:
+        with cwd_listener() as cwd_socket:
+            process = subprocess.Popen(
+                ["claude", *invocation.claude_args],
+                env=proxy_environment(port, cwd_socket),
+            )
             try:
-                return process.wait(timeout=2)
-            except subprocess.TimeoutExpired:
-                process.terminate()
-                return 130
+                return process.wait()
+            except KeyboardInterrupt:
+                try:
+                    return process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    process.terminate()
+                    return 130
     finally:
         if lease:
             release_proxy(lease)
