@@ -287,6 +287,7 @@ source ${HOME}/.ghcup/env
 # Added by Antigravity CLI installer
 export PATH="/Users/srnnkls/.local/bin:$PATH"
 
+export ITERM2_SQUELCH_MARK=1
 test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell_integration.zsh"
 
 # ─── completions ─────────────────────────────────────────────────────────────
