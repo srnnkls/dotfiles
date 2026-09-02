@@ -33,3 +33,9 @@ trusted_hash = "sha256:2890c85f47d128da0208bf55d19803e1844f86ee5350f852954512d39
 
 [hooks.state."/Users/srnnkls/.codex/hooks.json:subagent_start:0:0"]
 trusted_hash = "sha256:f6f5b5e1b8504c0efe5acf8c3456fe424ee44505b1e71606bd7e976013f4e950"
+
+[hooks.state."/Users/srnnkls/.codex/hooks.json:session_start:0:0"]
+trusted_hash = "sha256:bd84a2fd7080491056fa980fbd4ecde8ab96a2976976d6442dc6dce057abc4d1"
+
+[features]
+hooks = true
