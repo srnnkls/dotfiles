@@ -26,8 +26,6 @@ _stageEntry: "Before this dispatch, checkpoint.yaml needs an `incomplete_stages`
 
 _cursorEntry: "Before this review gate, set `phase_cursor` to the gate phase with `status: in_progress` and one entry per configured alias (test_review/targeted_review → `reports`; code_review/final_review → `roles`), each with its report_dir and `status: pending`. Preserve roles already completed."
 
-_clearStage: "Report is in. Verify its gate (RED for a tester, GREEN for an implementer, the finding bar for a reviewer) BEFORE touching checkpoint.yaml — a clean tool exit is not a pass. On success: save the report under its report_dir, remove the `incomplete_stages` entry, advance `phase_cursor`. On failure or invalid report: keep the entry, `status: failed`, add post-failure git status/diff and the reason. Never roll back partial edits."
-
 // ------------------------------------------------------ BEFORE A DISPATCH ----
 
 checkpoint_brief_staged: {
@@ -103,32 +101,5 @@ checkpoint_peer_launch_handle: {
 		channel:  "agent"
 		priority: 60
 		text:     "Peer launched. Update its checkpoint entry with the launch metadata — task id, output file, report_dir — so a lost session can find the run instead of redispatching it."
-	}
-}
-
-checkpoint_clear_after_subagent: {
-	when: hook.#SubagentStop & {
-		agent_type: =~"^(tester|implementer|reviewer)(-|$)"
-	}
-	then: inject: {
-		rule_id:  "checkpoint-clear-after-subagent"
-		channel:  "agent"
-		priority: 65
-		text:     _clearStage
-	}
-}
-
-// External peers stop outside the harness, so no SubagentStop fires for them and
-// PostToolUse already fired at launch. Reading the report YAML out of .peer/ is
-// the only completion moment fas sees.
-checkpoint_clear_after_peer_report: {
-	when: hook.#PostToolUse & tool.#Read & {
-		tool_input: file_path: =~"\\.peer/.*\\.ya?ml$"
-	}
-	then: inject: {
-		rule_id:  "checkpoint-clear-after-peer-report"
-		channel:  "agent"
-		priority: 65
-		text:     _clearStage
 	}
 }
