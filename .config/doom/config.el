@@ -1026,7 +1026,8 @@ One workspace shows one of them at a time, next to the window you work in.")
   :commands (ghostel ghostel-project)
   :init
   ;; Outside the straight tree, which `doom sync' rebuilds under a loaded module.
-  (setq ghostel-module-directory (file-name-concat doom-data-dir "ghostel/"))
+  (setq ghostel-module-directory (file-name-concat doom-data-dir "ghostel/")
+        ghostel-max-scrollback (* 50 1024 1024))
   (set-popup-rule! "^\\*ghostel" :quit nil :ttl nil :side 'right :width 120
                    :slot +agent-window-slot)
   (map! :leader
