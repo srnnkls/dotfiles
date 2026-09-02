@@ -17,6 +17,8 @@
 (defvar pins-test--workspaces nil)
 (defvar pins-test--current "main")
 (defvar pins-test--prompts 0)
+(defvar herdr-attach-session-workspace nil)
+(defvar herdr-attach-session-workspace-policy 'mirror)
 
 (cl-defstruct pins-persp name params)
 
@@ -105,8 +107,11 @@
                (cl-incf pins-test--prompts)
                (car choices))))
     (dolist (group layout)
-      (let ((entries (cdr group)))
-        (funcall herdr-workspace-open-function (car group) (alist-get 'cwd (car entries)))
+      (let* ((entries (cdr group))
+             (herdr-attach-session-workspace
+              (funcall herdr-workspace-open-function
+                       (car group)
+                       (alist-get 'cwd (car entries)))))
         (dolist (entry entries)
           (+ws-pin--attach-a
            (lambda (e) (get-buffer-create (format "*herdr: %s*" (alist-get 'id e))))
@@ -114,10 +119,13 @@
 
 (ert-deftest pins-worktrees-share-their-repository-workspace ()
   (pins-test--reset)
-  (pins-test--attach-session
-   `((((label . "fix")) ((id . "a") (cwd . ,pins-test--worktree))
-      ((id . "b") (cwd . ,pins-test--worktree)))
-     (((label . "phora")) ((id . "c") (cwd . ,pins-test--repo)))))
+  (should (eq herdr-attach-session-workspace-policy 'merge))
+  (cl-letf (((symbol-function '+workspace-for-directory)
+             (lambda (&rest _) (error "Recomputed the session workspace"))))
+    (pins-test--attach-session
+     `((((label . "fix")) ((id . "a") (cwd . ,pins-test--worktree))
+        ((id . "b") (cwd . ,pins-test--worktree)))
+       (((label . "phora")) ((id . "c") (cwd . ,pins-test--repo))))))
   (should (equal (+workspace-list-names) '("main" "phora")))
   (should (= pins-test--prompts 0))
   (should (equal (mapcar (lambda (name) (buffer-local-value '+ws-pin (get-buffer name)))
@@ -126,6 +134,15 @@
 
 (ert-deftest pins-herdr-workspace-label-is-the-repository ()
   (pins-test--reset)
+  (should (equal (+ws-pin-herdr-workspace-label pins-test--worktree) "phora"))
+  (should (equal (+ws-pin-herdr-workspace-label pins-test--repo) "phora")))
+
+(ert-deftest pins-herdr-current-workspace-ignores-the-buffer-directory ()
+  (pins-test--reset)
+  (+workspace-new "notes")
+  (+workspace-switch "notes")
+  (let ((default-directory pins-test--other))
+    (should (equal (funcall herdr-current-workspace-label-function) "notes")))
   (should (equal (+ws-pin-herdr-workspace-label pins-test--worktree) "phora"))
   (should (equal (+ws-pin-herdr-workspace-label pins-test--repo) "phora")))
 

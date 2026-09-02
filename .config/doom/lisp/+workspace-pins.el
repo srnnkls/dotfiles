@@ -390,6 +390,7 @@ This is the only way a workspace changes the project it belongs to."
 (defun +ws-pin--session-workspace (entry)
   "Return the workspace herdr ENTRY belongs to, or nil to attach where you are."
   (or (+ws-pin-of (herdr--entry-buffer entry))
+      (bound-and-true-p herdr-attach-session-workspace)
       (+workspace-for-directory (alist-get 'cwd entry))))
 
 (defun +ws-pin--attach-a (fn entry)
@@ -435,7 +436,9 @@ workspace its agents sit in."
   (add-hook 'herdr-buffer-functions #'+ws-pin-buffer)
   (add-hook 'herdr-entry-annotation-functions #'+ws-pin--session-annotation)
   (advice-add 'herdr-attach-entry :around #'+ws-pin--attach-a)
-  (setq herdr-workspace-label-function #'+ws-pin-herdr-workspace-label
+  (setq herdr-attach-session-workspace-policy 'merge
+        herdr-current-workspace-label-function #'+workspace-current-name
+        herdr-workspace-label-function #'+ws-pin-herdr-workspace-label
         herdr-workspace-open-function #'+ws-pin-open-herdr-workspace))
 
 ;;;###autoload
