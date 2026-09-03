@@ -199,7 +199,19 @@ daemon serving only terminal clients has to ask the defaults database instead."
 
 (use-package! scholia
   :load-path "~/projects/scholia/.worktrees/feat-scholia"
-  :demand t
+  :commands (scholia-mode
+             scholia-annotate
+             scholia-delete-annotation
+             scholia-reply-to
+             scholia-goto-next-annotation
+             scholia-goto-previous-annotation
+             scholia-session-create
+             scholia-session-switch
+             scholia-session-import
+             scholia-search
+             scholia-search-sends
+             scholia-export
+             scholia-export-session)
   :init
   (setq scholia-session-directory
         (file-name-concat doom-data-dir "scholia/sessions/")
@@ -224,13 +236,16 @@ daemon serving only terminal clients has to ask the defaults database instead."
         :desc "Send annotation" "h a" #'scholia-herdr-send
         :desc "Send region" "h r" #'scholia-herdr-send-region
         :desc "Send file" "h f" #'scholia-herdr-send-file
-        :desc "Send session" "h s" #'scholia-herdr-send-session)
-  :config
-  (require 'scholia-status)
-  (require 'scholia-magit)
-  (require 'scholia-ediff)
-  (require 'scholia-timemachine)
-  (require 'scholia-herdr))
+        :desc "Send session" "h s" #'scholia-herdr-send-session))
+
+(use-package! scholia-status
+  :commands (scholia-status scholia-status-filter))
+
+(use-package! scholia-herdr
+  :commands (scholia-herdr-send
+             scholia-herdr-send-region
+             scholia-herdr-send-file
+             scholia-herdr-send-session))
 
 
 
@@ -1524,7 +1539,7 @@ Returns nil or an empty string if no details found or input is invalid."
   :commands herdr-transient)
 
 (use-package! limen-herdr
-  :demand t
+  :after herdr-agent
   :config
   (limen-herdr-mode 1))
 
