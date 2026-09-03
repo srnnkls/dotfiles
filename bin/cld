@@ -37,6 +37,7 @@ class WrapperError(Exception):
 @dataclass(frozen=True, kw_only=True)
 class ClaudeInvocation:
     claude_args: tuple[str, ...]
+    bypass_proxy: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -82,6 +83,7 @@ class ProxyLease:
 
 def parse_invocation(arguments: Sequence[str]) -> Invocation:
     dashboard = False
+    bypass_proxy = False
     claude_args: list[str] = []
     index = 0
 
@@ -94,15 +96,20 @@ def parse_invocation(arguments: Sequence[str]) -> Invocation:
             case "--proxy-dashboard":
                 dashboard = True
                 index += 1
+            case "--no-proxy":
+                bypass_proxy = True
+                index += 1
             case _:
                 claude_args.append(argument)
                 index += 1
 
     if dashboard:
+        if bypass_proxy:
+            raise WrapperError("--proxy-dashboard and --no-proxy are mutually exclusive")
         if claude_args:
             raise WrapperError("--proxy-dashboard does not accept Claude arguments")
         return DashboardInvocation()
-    return ClaudeInvocation(claude_args=tuple(claude_args))
+    return ClaudeInvocation(claude_args=tuple(claude_args), bypass_proxy=bypass_proxy)
 
 
 def parse_port(environment: Mapping[str, str]) -> int:
@@ -577,7 +584,26 @@ def proxy_environment(port: int, cwd_socket: str) -> dict[str, str]:
     return environment
 
 
+def direct_environment() -> dict[str, str]:
+    environment = os.environ.copy()
+    environment.pop("ANTHROPIC_BASE_URL", None)
+    environment.pop(CWD_SOCKET_ENV, None)
+    return environment
+
+
+def run_claude_directly(invocation: ClaudeInvocation) -> int:
+    os.execvpe(
+        "claude",
+        ["claude", *invocation.claude_args],
+        direct_environment(),
+    )
+    raise AssertionError("os.execvpe returned unexpectedly")
+
+
 def run_claude(invocation: ClaudeInvocation, port: int) -> int:
+    if invocation.bypass_proxy:
+        return run_claude_directly(invocation)
+
     lease = acquire_proxy(port)
     try:
         with cwd_listener() as cwd_socket:

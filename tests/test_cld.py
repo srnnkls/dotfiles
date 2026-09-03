@@ -124,6 +124,40 @@ def remove_zellij_sessions(environment: dict[str, str]) -> None:
     shutil.rmtree(socket_directory, ignore_errors=True)
 
 
+def test_no_proxy_runs_claude_directly(
+    wrapper: Path, environment: dict[str, str], start_counter: Path, port: int
+) -> None:
+    direct_environment = environment | {
+        "ANTHROPIC_API_KEY": "direct-api-key",
+        "ANTHROPIC_BASE_URL": "http://127.0.0.1:1",
+    }
+    completed = subprocess.run(
+        [str(wrapper), "--no-proxy", "solo"],
+        env=direct_environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert completed.returncode == 0, completed.stderr
+    output = json.loads(completed.stdout)
+    assert output["args"] == ["solo"]
+    assert output["base_url"] is None
+    assert output["api_key"] == "direct-api-key"
+    assert not proxy_is_healthy(port)
+    assert not start_counter.exists()
+
+    conflicting = subprocess.run(
+        [str(wrapper), "--no-proxy", "--proxy-dashboard"],
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert conflicting.returncode == 1
+    assert "mutually exclusive" in conflicting.stderr
+
+
 def test_concurrent_proxy_lifecycle(
     wrapper: Path, environment: dict[str, str], start_counter: Path, port: int
 ) -> None:
@@ -270,6 +304,9 @@ def main() -> None:
         )
 
         try:
+            test_no_proxy_runs_claude_directly(
+                wrapper, environment, start_counter, port
+            )
             test_concurrent_proxy_lifecycle(wrapper, environment, start_counter, port)
             test_crashed_last_wrapper_is_reaped(
                 wrapper, environment, start_counter, port
