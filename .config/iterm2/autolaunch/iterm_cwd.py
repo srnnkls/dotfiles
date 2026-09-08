@@ -81,10 +81,24 @@ def foreground_herdr_invocation(pid: int | None) -> HerdrInvocation | None:
     return parse_herdr_invocation(command)
 
 
+SEARCH_PATH: tuple[str, ...] = (
+    "~/.local/bin",
+    "~/.local/share/mise/shims",
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+)
+
+
+def find_executable(name: str) -> str | None:
+    search = os.environ.get("PATH", os.defpath).split(os.pathsep)
+    search.extend(os.path.expanduser(entry) for entry in SEARCH_PATH)
+    return shutil.which(name, path=os.pathsep.join(search))
+
+
 def herdr_focused_cwd(invocation: HerdrInvocation) -> str | None:
-    herdr = shutil.which("herdr") or os.path.expanduser(
-        "~/.local/share/mise/installs/herdr/latest/herdr"
-    )
+    herdr = find_executable("herdr")
+    if herdr is None:
+        return None
     environment = os.environ.copy()
     for name in ("HERDR_PANE_ID", "HERDR_TAB_ID", "HERDR_WORKSPACE_ID"):
         environment.pop(name, None)
@@ -204,6 +218,17 @@ async def open_tab_same_pwd(app: iterm2.App, session_id: str | None = None) -> N
     await window.async_create_tab(profile_customizations=profile)
 
 
+def open_in_emacs(cwd: str) -> None:
+    opener = find_executable("e")
+    if opener is None:
+        return
+    environment = os.environ.copy()
+    environment["PATH"] = os.pathsep.join(
+        (*(os.path.expanduser(entry) for entry in SEARCH_PATH), os.defpath)
+    )
+    subprocess.Popen([opener, "--gui", cwd], env=environment)
+
+
 def new_tab_binding() -> iterm2.KeyBinding:
     return iterm2.KeyBinding(
         ord("t"),
@@ -286,8 +311,7 @@ async def main(connection: iterm2.Connection) -> None:
         pwd = await resolve_cwd(app, session_id)
         if not pwd:
             return
-        subprocess.Popen(["/usr/local/bin/emacsclient", "-n", pwd])
-        subprocess.Popen(["open", "-a", "/Applications/Emacs.app"])
+        open_in_emacs(pwd)
 
     @iterm2.RPC
     async def new_tab_same_pwd(session_id=iterm2.Reference("id")) -> None:
