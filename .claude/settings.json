@@ -6,6 +6,7 @@
   "respectGitignore": false,
   "env": {
     "DISABLE_TELEMETRY": "1",
+    "CLAUDE_FILE_SUGGESTION_HIDDEN": "1",
     "GESTALT_MAP_PATHS": "true"
   },
   "attribution": {

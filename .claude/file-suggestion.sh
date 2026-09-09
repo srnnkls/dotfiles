@@ -32,11 +32,24 @@ while [[ "$query" == ./* ]]; do query="${query#./}"; done
 case "/$query/" in */../*) exit 0 ;; esac
 
 prune=(
-  .git .worktrees .cache .direnv .gradle .mypy_cache .next
+  .worktrees .cache .direnv .gradle .mypy_cache .next
   .pytest_cache .ruff_cache .terraform .tox .turbo .venv
   venv __pycache__ node_modules target build coverage dist
 )
-globs=()
+
+case "${CLAUDE_FILE_SUGGESTION_HIDDEN:-}" in
+  1 | true | yes)
+    kept=()
+    for directory in "${prune[@]}"; do
+      case "$directory" in .*) continue ;; esac
+      kept+=("$directory")
+    done
+    prune=("${kept[@]+"${kept[@]}"}")
+    ;;
+esac
+prune=(.git "${prune[@]+"${prune[@]}"}")
+
+globs=(--glob '!**/.git')
 for directory in "${prune[@]}"; do
   globs+=(--glob "!**/$directory/**")
 done
