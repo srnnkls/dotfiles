@@ -1,0 +1,34 @@
+#!/bin/sh
+# Make an Emacs server answer, starting Emacs.app when none does.
+#
+# The probe passes -a false so ALTERNATE_EDITOR cannot turn a missing server
+# into an nvim session. Doom starts its server from a hook, so the socket
+# appears a moment after the frame does.
+
+set -eu
+
+app=${EMACS_APP:-/Applications/Emacs.app}
+wait_seconds=${EMACS_SERVER_WAIT:-60}
+
+server_up() {
+    emacsclient ${EMACS_SOCKET_NAME:+-s "$EMACS_SOCKET_NAME"} \
+                -a false -e t >/dev/null 2>&1
+}
+
+server_up && exit 0
+
+if [ -d "$app" ] && command -v open >/dev/null 2>&1; then
+    open -a "$app"
+else
+    emacs --daemon >/dev/null 2>&1
+fi
+
+waited=0
+while [ "$waited" -lt "$((wait_seconds * 2))" ]; do
+    server_up && exit 0
+    sleep 0.5
+    waited=$((waited + 1))
+done
+
+echo "emacs-server-up: no server after ${wait_seconds}s" >&2
+exit 1

@@ -1,4 +1,5 @@
 #!/bin/sh
+"$(dirname "$0")/emacs-server-up" || exit 1
 caller=$(osascript -e 'tell application "System Events" to get bundle identifier of first application process whose frontmost is true' 2>/dev/null)
 caller_elisp=nil
 [ -n "$caller" ] && caller_elisp="\"$caller\""

@@ -1,12 +1,14 @@
 #!/bin/sh
 
+"$(dirname "$0")/emacs-server-up" || exit 1
+
 if [ "${1:-}" != "--gui" ]; then
     exec /usr/bin/env emacsclient -nw "${@:-.}"
 fi
 shift
 
 # A daemon with only terminal frames needs a new GUI frame.
-gui=$(/usr/bin/env emacsclient -a '' -e \
+gui=$(/usr/bin/env emacsclient -a false -e \
       '(and (memq t (mapcar (lambda (f) (display-graphic-p f)) (frame-list))) t)' \
       2>/dev/null)
 if [ "$gui" = "t" ]; then
