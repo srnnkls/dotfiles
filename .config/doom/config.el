@@ -31,7 +31,7 @@
 (add-to-list 'load-path (expand-file-name "~/projects/limen"))
 
 (setq use-default-font-for-symbols nil)
-(setq doom-font (font-spec :family "Liga Monaco" :size 11))
+(setq doom-font (font-spec :family "Liga Monaco" :size 12))
 
 (after! shr
   (set-face-attribute 'shr-text nil :inherit 'default))
@@ -573,6 +573,39 @@ Stylistic guidelines:
 (use-package! gptel-magit
   :hook (magit-mode . gptel-magit-install))
 
+(after! magit-section
+  (defun +magit-section-cycle-subsection (section)
+    "Cycle the visibility of the subtree under SECTION.
+`magit-section-cycle-global' scoped to one section: a collapsed SECTION
+opens to its child headings, then the subtree cycles through headings
+only, every body shown, and collapsed again.  Unlike
+`magit-section-cycle', the last step folds SECTION's children rather
+than SECTION itself, so the subtree stays in view.  A section with no
+child sections toggles its own body."
+    (interactive (list (magit-current-section)))
+    (cond
+     ((eq section magit-root-section)
+      (magit-section-cycle-global))
+     ((oref section hidden)
+      (magit-section-show section)
+      (magit-section-hide-children section))
+     (t
+      (let ((children (oref section children)))
+        (cond
+         ((null children)
+          (magit-section-hide section))
+         ((and (seq-some (lambda (child) (oref child hidden)) children)
+               (seq-some (lambda (child) (oref child children)) children))
+          (magit-section-show-headings section))
+         ((seq-some #'magit-section-hidden-body children)
+          (magit-section-show-children section))
+         (t
+          (mapc #'magit-section-hide children)))))))
+
+  (map! :map magit-section-mode-map
+        "C-<tab>" #'+magit-section-cycle-subsection
+        :n "C-<tab>" #'+magit-section-cycle-subsection))
+
 (after! magit
   (defun +magit-read-worktree-directory-local (prompt branch)
     "Read worktree path under <repo>/.worktrees/<branch>."
@@ -968,7 +1001,7 @@ Returns the eat buffer."
 
 
 ;; vterm
-(map! :g "s-t" #'+vterm/toggle)  ; Available before vterm loads
+(map! :leader (:prefix "o" :desc "Vterm popup" "v" #'+vterm/toggle))
 
 ;; Fix Claude Code symbols (●, ⏺, etc.) while keeping emojis working
 (defun +terminal/setup-fonts ()
@@ -985,11 +1018,12 @@ Returns the eat buffer."
                    (#x1FA00 . #x1FAFF))) ; Extended
     (set-fontset-font t range (font-spec :family "Apple Color Emoji") nil 'prepend)))
 
+(add-hook 'after-setting-font-hook #'+terminal/setup-fonts)
+(+terminal/setup-fonts)
+
 (after! vterm
   ;; Use MesloLGS NF for Claude Code symbols
-  (setq vterm-font "MesloLGS NF-11")
-
-  (add-hook 'vterm-mode-hook #'+terminal/setup-fonts)
+  (setq vterm-font "MesloLGS NF-12")
 
   (map! :map vterm-mode-map
         :i "C-SPC" #'vterm--self-insert
@@ -1054,8 +1088,9 @@ One workspace shows one of them at a time, next to the window you work in.")
         ghostel-max-scrollback (* 50 1024 1024))
   (set-popup-rule! "^\\*ghostel" :quit nil :ttl nil :side 'right :width 120
                    :slot +agent-window-slot)
-  (map! :leader
-        (:prefix ("o" . "open")
+  (map! :g "s-t" #'+ghostel/toggle
+        :leader
+        (:prefix "o"
          :desc "Ghostel popup"     "g" #'+ghostel/toggle
          :desc "Ghostel here"      "G" #'+ghostel/here))
   :config
@@ -1067,8 +1102,84 @@ One workspace shows one of them at a time, next to the window you work in.")
   :after (ghostel evil)
   :hook (ghostel-mode . evil-ghostel-mode)
   :config
+  (setq evil-ghostel-escape 'evil)
   (map! :map evil-ghostel-mode-map
-        "C-c <escape>" (cmd! (ghostel-send-key "escape"))))
+        "C-c <escape>" (cmd! (ghostel-send-key "escape"))
+        :i "C-h" (cmd! (ghostel-send-key "backspace"))))
+
+;; cooked
+(defun +cooked--popup-name ()
+  "Return the name of this workspace's cooked popup buffer."
+  (format "*cooked-popup:%s*"
+          (if (bound-and-true-p persp-mode)
+              (safe-persp-name (get-current-persp))
+            "main")))
+
+;;;###autoload
+(defun +cooked/toggle (arg)
+  "Toggle a cooked terminal popup at project root.
+If prefix ARG is non-nil, recreate the buffer in the current project's
+root.  Returns the cooked buffer."
+  (interactive "P")
+  (require 'cooked-mode)
+  (let* ((default-directory (or (doom-project-root) default-directory))
+         (name (+cooked--popup-name))
+         (buffer (get-buffer name)))
+    (when (and arg buffer)
+      (let ((kill-buffer-query-functions nil))
+        (when-let* ((process (get-buffer-process buffer))) (delete-process process))
+        (kill-buffer buffer))
+      (setq buffer nil))
+    (if-let* ((window (get-buffer-window name)))
+        (delete-window window)
+      (if (buffer-live-p buffer)
+          (pop-to-buffer buffer)
+        (let ((cooked-buffer-name (lambda (&rest _) name)))
+          (cooked 'new))))
+    (get-buffer name)))
+
+;;;###autoload
+(defun +cooked/here (arg)
+  "Open a cooked terminal in the current window at project root.
+If prefix ARG is non-nil, start a fresh session instead of reusing the
+one already rooted there.  Returns the cooked buffer."
+  (interactive "P")
+  (require 'cooked-project)
+  (let (display-buffer-alist)
+    (cooked-here arg)))
+
+(defun +cooked-exec (buffer program args)
+  "Run PROGRAM with ARGS in BUFFER as a cooked terminal, and return BUFFER.
+`cooked' itself only ever starts `cooked-shell', so an argument vector
+goes through `cooked--start' the way `cooked--start-session' does."
+  (require 'cooked-mode)
+  (with-current-buffer buffer
+    (unless (derived-mode-p 'cooked-mode)
+      (cooked-mode))
+    (cooked--start (cons program args) default-directory)
+    (cooked--refresh-keymap))
+  buffer)
+
+(use-package! cooked
+  :commands (cooked cooked-other-window cooked-project cooked-here)
+  :init
+  (set-popup-rule! "^\\*cooked-popup" :quit nil :ttl nil :side 'right :width 120
+                   :slot +agent-window-slot)
+  (map! :leader
+        (:prefix "o"
+         :desc "Cooked popup"      "c" #'+cooked/toggle
+         :desc "Cooked here"       "C" #'+cooked/here))
+  :config
+  ;; straight loads a real .elc from its build tree, so cooked's truename walk
+  ;; stops short of the clone holding Cargo.toml, terminfo/ and shell-integration/.
+  (setq cooked--source-directory
+        (file-name-concat doom-local-dir "straight/repos/cooked/lisp/"))
+  (require 'cooked-project)
+  (require 'cooked-shell-completion)
+  (require 'cooked-file-link)
+  (require 'cooked-command-decorations)
+  (with-eval-after-load 'evil (require 'cooked-evil))
+  (add-hook 'cooked-mode-hook #'+terminal/setup-fonts))
 
 ;; tramp
 (after! tramp
@@ -1526,6 +1637,61 @@ Returns nil or an empty string if no details found or input is invalid."
   (add-hook! 'minuet-active-mode-hook #'evil-normalize-keymaps))
 
 ;; herdr
+(defun +herdr-terminal-exec-cooked (fn buffer program args)
+  "Attach PROGRAM with ARGS into BUFFER as a cooked terminal.
+Backends other than cooked go to FN, herdr's own dispatch.  Detaching is
+a `kill-buffer', so the attach client is not one to ask about first."
+  (if (eq herdr-terminal-backend 'cooked)
+      (with-current-buffer (+cooked-exec buffer program args)
+        (setq-local cooked-confirm-kill nil)
+        (set-process-query-on-exit-flag (get-buffer-process (current-buffer)) nil)
+        (current-buffer))
+    (funcall fn buffer program args)))
+
+(defun +herdr-cooked-report-focus (fn)
+  "Report focus to a herdr terminal's client, dropping the focus-out.
+Emacs going away is not the pane going away, and herdr's own client keeps
+reporting for it; `herdr-report-focus-loss' turns the report back on.  FN
+is `cooked--report-focus', which every other buffer still reaches."
+  (unless (and herdr-terminal-id
+               (not herdr-report-focus-loss)
+               (not (cooked--focused-p)))
+    (funcall fn)))
+
+(defun +herdr-terminal-providers ()
+  "Return the terminal emulators available for attaching herdr terminals.
+Herdr names the ones it dispatches on in `herdr-terminal-backend''s type;
+cooked is the one `+herdr-terminal-exec-cooked' adds."
+  (let ((declared (delq 'auto
+                        (mapcar (lambda (choice) (car (last choice)))
+                                (cdr (get 'herdr-terminal-backend 'custom-type))))))
+    (seq-filter (lambda (provider)
+                  (or (featurep provider) (locate-library (symbol-name provider))))
+                (cons 'cooked declared))))
+
+(defun +herdr-read-terminal-provider ()
+  "Read the terminal emulator one herdr attach should use."
+  (let* ((providers (mapcar #'symbol-name (+herdr-terminal-providers)))
+         (default (or (car (member (symbol-name herdr-terminal-backend) providers))
+                      (car providers))))
+    (intern (completing-read (format-prompt "Terminal" default)
+                             providers nil t nil nil default))))
+
+(defun +herdr-call-with-terminal (provider command)
+  "Call COMMAND with PROVIDER attaching whatever terminals it opens."
+  (let ((herdr-terminal-backend provider))
+    (call-interactively command)))
+
+(defun +herdr/jump-with-terminal (provider)
+  "Jump to a herdr session, reading the terminal PROVIDER that shows it."
+  (interactive (list (+herdr-read-terminal-provider)))
+  (+herdr-call-with-terminal provider #'herdr-jump))
+
+(defun +herdr/status-visit-with-terminal (provider)
+  "Show the herdr session at point in the terminal emulator PROVIDER."
+  (interactive (list (+herdr-read-terminal-provider)))
+  (+herdr-call-with-terminal provider #'herdr-status-visit))
+
 (use-package! herdr
   :commands (herdr-attach-agent herdr-attach-pane herdr-attach-session
              herdr-assign-project-session herdr-jump)
@@ -1533,10 +1699,33 @@ Returns nil or an empty string if no details found or input is invalid."
   (set-popup-rule! "^\\*herdr: " :quit nil :ttl nil :side 'right :width 120
                    :slot +agent-window-slot)
   (setq herdr-use-side-window nil
-        herdr-state-file (file-name-concat doom-state-dir "herdr/project-sessions.eld")))
+        herdr-terminal-backend 'ghostel
+        herdr-state-file (file-name-concat doom-state-dir "herdr/project-sessions.eld"))
+  :config
+  (advice-add 'herdr--terminal-exec-1 :around #'+herdr-terminal-exec-cooked)
+  (with-eval-after-load 'cooked
+    (advice-add 'cooked--report-focus :around #'+herdr-cooked-report-focus)))
 
 (use-package! herdr-transient
   :commands herdr-transient)
+
+(use-package! herdr-status
+  :commands (herdr-status herdr-status-filter)
+  :config
+  (map! :map herdr-status-mode-map
+        :n "RET" #'herdr-status-visit
+        :n [S-return] #'+ws-pin/herdr-attach-in-project-workspace
+        :n "o"   #'herdr-status-visit-other-window
+        :n "s"   #'herdr-status-switch
+        :n "P"   #'herdr-status-prompt
+        :n "R"   #'herdr-status-rename
+        :n "x"   #'herdr-status-stop
+        :n "D"   #'herdr-status-detach
+        :n "f"   #'herdr-status-filter
+        :n "gr"  #'herdr-status-refresh
+        :n "t"   #'+herdr/status-visit-with-terminal
+        :n "q"   #'quit-window
+        :n "?"   #'herdr-transient))
 
 (use-package! limen-herdr
   :after herdr-agent
@@ -1545,8 +1734,7 @@ Returns nil or an empty string if no details found or input is invalid."
 
 (use-package! limen-herdr-claude
   :after limen-herdr
-  :config
-  (limen-herdr-claude-auto-adopt-mode 1))
+  :commands (limen-herdr-claude-adopt limen-herdr-claude-auto-adopt-mode))
 
 (use-package! limen-herdr-transient
   :commands limen-herdr-transient)
@@ -1554,14 +1742,19 @@ Returns nil or an empty string if no details found or input is invalid."
 ;; memex
 (use-package! memex
   :load-path "~/projects/memex.el"
-  :commands (memex-search memex-view-session memex-usage)
+  :commands (memex-search memex-search-messages memex-search-sessions
+             memex-view-session memex-usage)
   :init
-  (set-popup-rule! "^\\*memex session " :quit nil :ttl nil :side 'right
-                   :width 120 :slot +agent-window-slot :select t))
+  (setq memex-view-display-action '(display-buffer-same-window))
+  :config
+  (map! :map memex-search-map
+        "M-s m" #'memex-search-cycle-mode
+        "M-s g" #'memex-search-toggle-grouping
+        "M-s s" #'memex-search-in-selected-session))
 
 (use-package! memex-herdr
   :load-path "~/projects/memex.el"
-  :commands (memex-herdr-resume memex-herdr-open-session))
+  :commands (memex-herdr-resume memex-herdr-open-agent-session))
 
 (use-package! memex-anchor
   :load-path "~/projects/memex.el"
@@ -1651,24 +1844,35 @@ file in the GUI window instead."
 
 (advice-add 'server-execute :around #'+server-execute-in-frame-a)
 
+(setq +dashboard-pwd-policy (expand-file-name command-line-default-directory))
+(remove-hook 'persp-created-functions #'+dashboard--persp-record-project-h)
+(remove-hook 'persp-before-switch-functions #'+dashboard--persp-record-project-h)
+(remove-hook 'persp-activated-functions #'+dashboard--persp-detect-project-h)
+(with-current-buffer (doom-fallback-buffer)
+  (setq-local default-directory +dashboard-pwd-policy))
+
 ;; workspace pins
 (setq +workspaces-on-switch-project-behavior t)
 (map! :leader
-      (:prefix ("TAB" . "workspace")
+      (:prefix-map ("TAB" . "workspace")
        :desc "New unpinned workspace" "n" #'+workspace/new
        :desc "New pinned project workspace" "N" #'+workspace/new-pinned-project
        :desc "Pin workspace to project" "P" #'+workspace/pin-project
        :desc "Terminal in project" "t" #'+ghostel/start-in-project)
       (:prefix ("r" . "herdr")
-       :desc "Herdr menu"                 "r" #'herdr-transient
+       :desc "Status dashboard"           "r" #'herdr-status
+       :desc "Herdr menu"                 "R" #'herdr-transient
        :desc "Limen integration"          "e" #'limen-herdr-transient
        :desc "Jump to agent session"      "j" #'herdr-jump
+       :desc "Jump in chosen terminal"    "t" #'+herdr/jump-with-terminal
        :desc "Attach agent"               "a" #'herdr-attach-agent
        :desc "Attach pane"                "p" #'herdr-attach-pane
        :desc "Attach whole Herdr session" "A" #'herdr-attach-session
        :desc "Route project to session"   "s" #'herdr-assign-project-session
        (:prefix ("m" . "memex")
         :desc "Search"         "s" #'memex-search
+        :desc "Search messages" "m" #'memex-search-messages
+        :desc "Search sessions" "S" #'memex-search-sessions
         :desc "View session"   "v" #'memex-view-session
         :desc "Usage"          "u" #'memex-usage
         :desc "Resume record"  "r" #'memex-herdr-resume
@@ -1696,7 +1900,7 @@ file in the GUI window instead."
   :init
   (set-popup-rule! " Agent @ " :quit nil :ttl nil :side 'right :width 120 :slot 1)
   (map! :leader
-        (:prefix ("o" . "open")
+        (:prefix "o"
          :desc "Agent shell" "a" #'agent-shell))
   (map! :g "s-a" #'+agent-shell/toggle)
   :config

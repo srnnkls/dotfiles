@@ -104,6 +104,11 @@
            :files ("extensions/evil-ghostel/*.el"))
   :pin "dd72e1f4ae891345a1f76ed98c5cbd71c18e808e")
 
+(package! cooked
+  :recipe (:host github :repo "vodik/cooked"
+           :files ("lisp/*.el"))
+  :pin "dd8e9fcc3c09d85d9dd598682dbe6390bd138262")
+
 (package! gptel-magit
   :recipe (:host github :repo "srnnkls/gptel-magit"))
 

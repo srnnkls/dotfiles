@@ -350,9 +350,7 @@ a second workspace for the same directory instead."
                  (+workspace-create-for-project root))
                 (t existing))))
     (+workspace-switch name)
-    (setq-default default-directory root)
-    (with-current-buffer (doom-fallback-buffer)
-      (setq-local default-directory root))
+    (+workspace-pins-show-root-buffer)
     (+workspace-message (format "Workspace '%s' on %s" name (abbreviate-file-name root))
                         'success)
     name))
@@ -370,18 +368,29 @@ This is the only way a workspace changes the project it belongs to."
       (user-error "Workspace '%s' holds the session and stays unpinned" name))
     (set-persp-parameter '+workspace-project root (get-current-persp))
     (set-persp-parameter '+workspace-project-owned t (get-current-persp))
-    (setq-default default-directory root)
-    (with-current-buffer (doom-fallback-buffer)
-      (setq-local default-directory root))
     (message "Workspace '%s' pinned to %s"
              (+workspace-current-name) (abbreviate-file-name root))))
 
+(defun +workspace-pins-root-buffer (&optional workspace)
+  "Return WORKSPACE's own scratch buffer, rooted at the project it holds.
+A workspace that holds no project has none: the fallback buffer serves
+it, and that one belongs to the session rather than to any workspace."
+  (when-let* ((name (or workspace (+workspace-current-name)))
+              ((+workspace-pinnable-p name))
+              (root (+workspace-project-root name)))
+    (let ((buffer (doom-scratch-buffer nil nil (file-name-as-directory root) name)))
+      (+ws-pin-buffer buffer name)
+      buffer)))
+
+(defun +workspace-pins-show-root-buffer ()
+  "Show the current workspace's root buffer when nothing real is on screen."
+  (when-let* (((not (doom-real-buffer-p (current-buffer))))
+              (buffer (+workspace-pins-root-buffer)))
+    (switch-to-buffer buffer)))
+
 (defun +workspace-pins--follow-project-h (&rest _)
-  "Point the working directory at the project the new workspace is pinned to."
-  (when-let* ((root (+workspace-project-root)))
-    (setq-default default-directory root)
-    (with-current-buffer (doom-fallback-buffer)
-      (setq-local default-directory root))))
+  "Open the activated workspace on its own root buffer."
+  (+workspace-pins-show-root-buffer))
 
 (add-hook 'persp-activated-functions #'+workspace-pins--follow-project-h)
 
@@ -391,7 +400,7 @@ This is the only way a workspace changes the project it belongs to."
   "Return the workspace herdr ENTRY belongs to, or nil to attach where you are."
   (or (+ws-pin-of (herdr--entry-buffer entry))
       (bound-and-true-p herdr-attach-session-workspace)
-      (+workspace-for-directory (alist-get 'cwd entry))))
+      (+workspace-for-directory (herdr-entry-directory entry))))
 
 (defun +ws-pin--attach-a (fn entry)
   "Attach ENTRY in the workspace its project owns."
@@ -431,6 +440,28 @@ workspace its agents sit in."
                 (+workspace-main-or-create))))
     (+workspace-switch name)
     name))
+
+(defvar herdr-attach-session-workspace)
+
+;;;###autoload
+(defun +ws-pin/herdr-attach-in-project-workspace ()
+  "Attach the herdr entry the dashboard shows at point in its own workspace.
+`herdr-status-visit' leaves an entry wherever you are unless its project
+already owns a workspace; this asks to open one instead."
+  (interactive)
+  (let* ((entry (or (herdr-status-entry-at-point)
+                    (user-error "No agent or pane at point")))
+         (root (+workspace-project-of (herdr-entry-directory entry)))
+         (workspace
+          (or (and root (+workspace-for-project root))
+              (and root
+                   (y-or-n-p (format "Open a workspace for %s? "
+                                     (+workspace--project-name root)))
+                   (+workspace-create-for-project root))
+              (+workspace-current-name))))
+    (+workspace-switch workspace t)
+    (let ((herdr-attach-session-workspace workspace))
+      (herdr-visit entry))))
 
 (with-eval-after-load 'herdr
   (add-hook 'herdr-buffer-functions #'+ws-pin-buffer)
