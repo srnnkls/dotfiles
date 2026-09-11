@@ -1,0 +1,3 @@
+[build]
+rustc-wrapper = "/Users/srnnkls/.local/share/mise/installs/cargo-kache/latest/bin/kache"
+jobs = 4

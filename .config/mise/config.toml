@@ -73,11 +73,11 @@ bat = "latest"
 "npm:@artymclabin/gmail-mcp" = "latest"
 "cargo:mdopen" = "latest"
 "npm:impeccable" = "latest"
-"github:fcakyon/claude-code-with-codex" = "latest"
 "github:raine/claude-history" = "latest"
 "github:nicosuave/memex" = "latest"
 "npm:@emacs-eask/cli" = "latest"
 usage = "latest"
+"cargo:kache" = "0.19.0"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"
