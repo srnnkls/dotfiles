@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+#MISE description="Start the proxy and enable it at login"
+set -euo pipefail
+
+domain="gui/$(id -u)"
+service="$domain/com.srnnkls.claude-code-proxy"
+mkdir -p "$HOME/.local/state/claude-code-proxy"
+launchctl enable "$service"
+if ! launchctl print "$service" >/dev/null 2>&1; then
+    launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/com.srnnkls.claude-code-proxy.plist"
+fi
+for attempt in {1..50}; do
+    if curl --noproxy '*' --max-time 1 --silent --fail http://127.0.0.1:18765/monitor >/dev/null; then
+        echo "Proxy running at http://127.0.0.1:18765"
+        exit 0
+    fi
+    sleep 0.1
+done
+echo "Proxy did not become ready; check ~/.local/state/claude-code-proxy/service.log" >&2
+exit 1

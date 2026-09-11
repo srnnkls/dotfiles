@@ -13,6 +13,10 @@
 [fas.files]
 ".config/fas/rules" = { target = "~/.config/fas/rules", type = "symbolic" }
 
+[cargo.files]
+".cargo/config.toml" = { target = "~/.cargo/config.toml", type = "symbolic" }
+".config/kache/config.toml" = { target = "~/.config/kache/config.toml", type = "symbolic" }
+
 [mise.files]
 ".config/mise/config.toml" = { target = "~/.config/mise/config.toml", type = "symbolic" }
 ".config/mise/tasks" = { target = "~/.config/mise/tasks", type = "symbolic" }
@@ -44,13 +48,14 @@
 
 [launchd.files]
 ".config/launchd/io.code17.colorterm.plist" = { target = "~/Library/LaunchAgents/io.code17.colorterm.plist", type = "symbolic" }
+".config/launchd/com.srnnkls.claude-code-proxy.plist" = { target = "~/Library/LaunchAgents/com.srnnkls.claude-code-proxy.plist", type = "symbolic" }
 
 [iterm.files]
 ".config/iterm2/autolaunch/iterm_cwd.py" = "~/.config/iterm2/AppSupport/Scripts/AutoLaunch/iterm_cwd.py"
 
 [bin.files]
-"bin/cld" = { target = "~/.local/bin/cld", type = "symbolic" }
 "bin/emacsclient-server-edit" = { target = "~/.local/bin/emacsclient-server-edit", type = "symbolic" }
+"bin/emacs-server-up" = { target = "~/.local/bin/emacs-server-up", type = "symbolic" }
 "bin/e" = { target = "~/.local/bin/e", type = "symbolic" }
 "bin/limen" = { target = "~/.local/bin/limen", type = "symbolic" }
 "bin/doom-legacy" = { target = "~/.local/bin/doom-legacy", type = "symbolic" }
@@ -65,6 +70,7 @@
 ".config/ripgrep/config" = { target = "~/.config/ripgrep/config", type = "symbolic" }
 
 [claude.files]
+".config/claude-code-proxy/config.json" = { target = "~/.config/claude-code-proxy/config.json", type = "symbolic" }
 ".claude/mise.toml" = { target = "~/.claude/mise.toml", type = "symbolic" }
 ".claude/settings.json" = { target = "~/.claude/settings.json", type = "symbolic" }
 ".claude/hooks/herdr-cwd.py" = { target = "~/.claude/hooks/herdr-cwd.py", type = "symbolic" }

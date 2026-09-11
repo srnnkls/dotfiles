@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Attach a dashboard; q detaches without stopping the proxy"
+set -euo pipefail
+
+exec "$HOME/.local/bin/claude-code-proxy" monitor "$@"

@@ -89,7 +89,6 @@ autoload -Uz W
 autoload -Uz Wd
 autoload -Uz workon
 autoload -Uz ccw
-autoload -Uz claude
 autoload -Uz Z
 
 # pyenv
@@ -147,6 +146,12 @@ alias arrange='displayplacer "id:3B84CDBA-74BC-E804-5314-7C013F497060 res:3840x1
 export ALTERNATE_EDITOR='/usr/bin/env nvim'
 export EDITOR="$HOME/.local/bin/emacsclient-server-edit"
 alias E='e --gui'
+
+# Start Emacs.app rather than falling through to ALTERNATE_EDITOR.
+emacsclient() {
+    emacs-server-up || return 1
+    command emacsclient "$@"
+}
 
 export PKG_CONFIG_PATH=/opt/X11/lib/pkgconfig
 

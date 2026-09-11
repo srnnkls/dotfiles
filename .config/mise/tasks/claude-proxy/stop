@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#MISE description="Stop the proxy gracefully and disable it at login"
+set -euo pipefail
+
+service="gui/$(id -u)/com.srnnkls.claude-code-proxy"
+launchctl disable "$service"
+if launchctl print "$service" >/dev/null 2>&1; then
+    launchctl bootout "$service"
+fi
+for attempt in {1..1200}; do
+    if ! launchctl print "$service" >/dev/null 2>&1; then
+        echo "Proxy stopped; run mise run claude-proxy:start to enable it again."
+        exit 0
+    fi
+    sleep 0.1
+done
+echo "Proxy is still shutting down; check mise run claude-proxy:status." >&2
+exit 1

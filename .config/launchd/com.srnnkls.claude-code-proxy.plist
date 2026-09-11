@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.srnnkls.claude-code-proxy</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/srnnkls/.local/bin/claude-code-proxy</string>
+    <string>serve</string>
+    <string>--no-monitor</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/srnnkls</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>/Users/srnnkls</string>
+    <key>PATH</key>
+    <string>/Users/srnnkls/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>ExitTimeOut</key>
+  <integer>120</integer>
+  <key>StandardOutPath</key>
+  <string>/Users/srnnkls/.local/state/claude-code-proxy/service.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/srnnkls/.local/state/claude-code-proxy/service.log</string>
+</dict>
+</plist>

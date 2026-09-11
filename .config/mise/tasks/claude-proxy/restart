@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Restart the proxy gracefully"
+set -euo pipefail
+
+"$HOME/.config/mise/tasks/claude-proxy/stop"
+"$HOME/.config/mise/tasks/claude-proxy/start"
