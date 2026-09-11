@@ -69,12 +69,24 @@ enumerate() {
   rg "${policy[@]}" 2>/dev/null | LC_ALL=C sort -u
 }
 
+case "$query" in
+  .worktrees* | *worktree*) demote='^$' ;;
+  *) demote='^\.worktrees/' ;;
+esac
+
+take() {
+  awk -v limit=200 -v demote="$demote" '
+    $0 ~ demote { if (deferred < limit) later[++deferred] = $0; next }
+    taken < limit { print; taken++ }
+    END { for (i = 1; i <= deferred && taken < limit; i++) { print later[i]; taken++ } }
+  '
+}
+
 filter_candidates() {
   if [ -z "$query" ]; then
-    awk 'NR <= 200 { print } NR == 200 { exit }'
+    take
   else
-    fzf --filter="$query" --scheme=path --ignore-case |
-      awk 'NR <= 200 { print } NR == 200 { exit }'
+    fzf --filter="$query" --scheme=path --ignore-case | take
   fi
 }
 
