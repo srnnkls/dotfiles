@@ -18,27 +18,27 @@ workon() {
 
 w() { :; }
 
-typeset -ga cld_arguments
-cld() {
-  cld_arguments=("$@")
+typeset -ga claude_arguments
+claude() {
+  claude_arguments=("$@")
 }
 
 cd "$repository"
 workon .tropos/skills/code
 
-[[ ${cld_arguments[1]} == '/implement @.tropos/skills/code' ]]
+[[ ${claude_arguments[1]} == '/implement @.tropos/skills/code' ]]
 
 workon --harness gpt .tropos/skills/code
 
-[[ ${cld_arguments[1]} == --model ]]
-[[ ${cld_arguments[2]} == 'gpt-5.6-sol[1m]' ]]
-[[ ${cld_arguments[3]} == '/implement @.tropos/skills/code' ]]
+[[ ${claude_arguments[1]} == --model ]]
+[[ ${claude_arguments[2]} == 'gpt-5.6-sol[1m]' ]]
+[[ ${claude_arguments[3]} == '/implement @.tropos/skills/code' ]]
 
 workon --harness gpt -m gpt-5.6-luna --effort high .tropos/skills/code
 
-[[ ${cld_arguments[1]} == --model ]]
-[[ ${cld_arguments[2]} == gpt-5.6-luna ]]
-[[ ${cld_arguments[3]} == --effort ]]
-[[ ${cld_arguments[4]} == high ]]
+[[ ${claude_arguments[1]} == --model ]]
+[[ ${claude_arguments[2]} == gpt-5.6-luna ]]
+[[ ${claude_arguments[3]} == --effort ]]
+[[ ${claude_arguments[4]} == high ]]
 
 print 'workon checks passed'

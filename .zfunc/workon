@@ -1,7 +1,7 @@
 #!/usr/bin/env zsh
 # workon - issue/scope-driven harness launcher: link a branch, create a worktree, launch a harness.
 #   workon [--harness <name>] [--dry] [<gh issue develop opts>] <issue#|scope-path> [<extra prompt>]
-# Harnesses: claude via cld (default), gpt via cld on gpt-5.6-sol[1m], pi, codex.
+# Harnesses: claude (default), gpt via Claude on gpt-5.6-sol[1m], pi, codex.
 # Codex uses $skill prefix; others use /skill.
 # --dry prints the assembled prompt and exits without launching the harness.
 # A numeric first positional (optionally #-prefixed) is a GitHub issue; a path
@@ -102,8 +102,8 @@ fi
 
 local skill_prefix cmd
 case $harness in
-  claude) cmd=cld;   skill_prefix='/'; [[ -n $effort ]] && harness_args+=(--effort "$effort") ;;
-  gpt)    cmd=cld;   skill_prefix='/'; : "${model:=gpt-5.6-sol[1m]}"
+  claude) cmd=claude; skill_prefix='/'; [[ -n $effort ]] && harness_args+=(--effort "$effort") ;;
+  gpt)    cmd=claude; skill_prefix='/'; : "${model:=gpt-5.6-sol[1m]}"
           [[ -n $effort ]] && harness_args+=(--effort "$effort") ;;
   pi)     cmd=pi;    skill_prefix='/'; [[ -n $effort ]] && harness_args+=(--thinking "$effort") ;;
   codex)  cmd=codex; skill_prefix='$'; [[ -n $effort ]] && harness_args+=(-c "model_reasoning_effort=$effort") ;;
