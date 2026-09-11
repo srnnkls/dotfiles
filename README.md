@@ -11,7 +11,7 @@ Personal configuration files managed with [dotter](https://github.com/SuperCuber
 | `.config/fas/`  | [fas](https://github.com/srnnkls/fas) rule engine for agent hooks                                     |
 | `.config/doom/` | [Doom Emacs](https://github.com/doomemacs/core) configuration                                         |
 | `.config/doom-legacy/` | Doom Emacs config for the pre-v3 install kept at `~/.config/emacs-legacy`                       |
-| `.loqui/`       | [Loqui](https://github.com/srnnkls/loqui) language style guides (submodule)                           |
+| `.cache/tropos/skills/loqui/reference/loqui` | [Loqui](https://github.com/srnnkls/loqui) language guidelines linked to a checkout |
 | `.opencode/`    | [OpenCode](https://github.com/anomalyco/opencode) configuration                                       |
 
 ## Getting Started
@@ -45,7 +45,9 @@ mise x ubi:SuperCuber/dotter -- dotter deploy
 .dotter/post_deploy.sh
 ```
 
-The pre-deploy script clones the tropos repository into `.cache/tropos` when missing and creates Dotter's unique source aliases. The declarative `tropos` package then mounts its agent definitions, skills, and canonical global instructions for Claude, OpenCode, and Pi. Tropos owns the instruction source at `instructions/AGENTS.md`; Dotter only links it into each harness.
+The pre-deploy script uses `~/projects/tropos` when available, otherwise cloning tropos into `.cache/tropos`, and creates Dotter's unique source aliases. It also runs tropos's `loqui-link` task: `~/projects/loqui` is preferred, with a cache-backed clone as the fallback. This makes the language guides available through the deployed `$loqui` skill, including Emacs Lisp and Zig.
+
+The declarative `tropos` package mounts agent definitions, skills, and canonical global instructions for the configured harnesses. The pre-deploy hook creates directory links for Codex skills alongside its bundled `.system` skills. Tropos owns the instruction source at `instructions/AGENTS.md`; Dotter links it into each harness.
 
 ## Structure
 
@@ -71,8 +73,9 @@ The pre-deploy script clones the tropos repository into `.cache/tropos` when mis
 │   │   ├── snippets/
 │   │   └── themes/
 │   └── doom-legacy/     # pre-v3 Doom config
-├── .loqui/              # Git submodule
-│   └── languages/       # Language style guides
+├── .cache/
+│   └── tropos/          # Local checkout link or cached clone
+│       └── skills/loqui/reference/loqui/  # Linked language guidelines
 ├── .opencode/
 │   └── opencode.json    # Provider/model configuration
 └── .dotter/

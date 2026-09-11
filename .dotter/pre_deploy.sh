@@ -18,6 +18,16 @@ elif [[ ! -d "$TROPOS_CACHE/.git" ]]; then
     git clone -q "$TROPOS_REPO" "$TROPOS_CACHE"
 fi
 
+# Loqui is an external reference: prefer the working checkout, otherwise use
+# tropos's cache-backed clone. Link it before mounting the skill directories.
+LOQUI_LOCAL="$HOME/projects/loqui"
+mise trust "$TROPOS_CACHE/mise.toml" >/dev/null
+if [[ -d "$LOQUI_LOCAL" ]]; then
+    mise -C "$TROPOS_CACHE" run loqui-link --path "$LOQUI_LOCAL"
+else
+    mise -C "$TROPOS_CACHE" run loqui-link
+fi
+
 # Per-harness aliases so each dotter mapping has a unique source path.
 alias_harness() {
     local dir="$DOTFILES/.cache/tropos-$1"
