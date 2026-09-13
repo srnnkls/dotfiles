@@ -19,6 +19,7 @@
   "permissions": {
     "defaultMode": "auto"
   },
+  "model": "opus[1m]",
   "hooks": {
     "CwdChanged": [
       {
@@ -59,6 +60,16 @@
             "timeout": 2
           }
         ]
+      },
+      {
+        "matcher": "AskUserQuestion|request_user_input",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/srnnkls/.local/bin/limen hook claude",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PreCompact": [
@@ -88,6 +99,16 @@
             "command": "peer route hook -C \"$CLAUDE_PROJECT_DIR\""
           }
         ]
+      },
+      {
+        "matcher": "AskUserQuestion|request_user_input",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/srnnkls/.local/bin/limen hook claude",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "SessionEnd": [
@@ -96,6 +117,15 @@
           {
             "type": "command",
             "command": "fas eval --harness claude"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/srnnkls/.local/bin/limen hook claude",
+            "timeout": 5
           }
         ]
       }
@@ -127,6 +157,15 @@
             "timeout": 2
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/srnnkls/.local/bin/limen hook claude",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "Stop": [
@@ -135,6 +174,15 @@
           {
             "type": "command",
             "command": "fas eval --harness claude"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/srnnkls/.local/bin/limen hook claude",
+            "timeout": 5
           }
         ]
       }
@@ -165,6 +213,15 @@
           {
             "type": "command",
             "command": "fas eval --harness claude"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/srnnkls/.local/bin/limen hook claude",
+            "timeout": 5
           }
         ]
       }

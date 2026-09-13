@@ -247,6 +247,9 @@ daemon serving only terminal clients has to ask the defaults database instead."
              scholia-herdr-send-file
              scholia-herdr-send-session))
 
+(use-package! limen-scholia
+  :after scholia)
+
 
 
 ;; embark
@@ -302,6 +305,9 @@ daemon serving only terminal clients has to ask the defaults database instead."
   (setq vertico-repeat-transformers '(vertico-repeat--filter-commands +vertico-repeat/add-candidate-index)))
 
 (after! vertico
+  (map! :map vertico-map
+        "S-<return>" #'vertico-exit-input)
+
   (defvar +vertico-buffer-map
     (let ((map (make-sparse-keymap)))
       (keymap-set map "C-k" #'+vertico-embark/kill-buffer)
@@ -1712,7 +1718,9 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
 (use-package! herdr-status
   :commands (herdr-status herdr-status-filter)
   :config
+  (load! "lisp/+herdr-peers")
   (map! :map herdr-status-mode-map
+        :n "c"   #'+herdr-peers/close-round
         :n "RET" #'herdr-status-visit
         :n [S-return] #'+ws-pin/herdr-attach-in-project-workspace
         :n "o"   #'herdr-status-visit-other-window
@@ -1731,6 +1739,20 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
   :after herdr-agent
   :config
   (limen-herdr-mode 1))
+
+(use-package! limen-trail
+  :config
+  (limen-trail-mode 1))
+
+(use-package! limen-hooks
+  :after limen-herdr
+  :config
+  (limen-hooks-mode 1))
+
+(use-package! limen-inbox
+  :after limen-hooks
+  :config
+  (limen-inbox-mode 1))
 
 (use-package! limen-herdr-claude
   :after limen-herdr
