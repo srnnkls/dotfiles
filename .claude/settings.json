@@ -19,7 +19,6 @@
   "permissions": {
     "defaultMode": "auto"
   },
-  "model": "opus[1m]",
   "hooks": {
     "CwdChanged": [
       {
@@ -125,7 +124,7 @@
           {
             "type": "command",
             "command": "/Users/srnnkls/.local/bin/limen hook claude",
-            "timeout": 5
+            "timeout": 1
           }
         ]
       }
@@ -236,7 +235,7 @@
   "effortLevel": "medium",
   "modelSettings": {
     "claude-fable-5-1": {
-      "effortLevel": "high"
+      "effortLevel": "xhigh"
     },
     "gpt-6-astra": {
       "effortLevel": "medium"
