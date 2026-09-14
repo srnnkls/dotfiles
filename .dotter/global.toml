@@ -81,6 +81,7 @@
 
 [codex.files]
 ".config/codex/config.toml" = { target = "~/.codex/config.toml", type = "symbolic" }
+".config/codex/hooks.json" = { target = "~/.codex/hooks.json", type = "symbolic" }
 
 [opencode.files]
 ".opencode/opencode.json" = "~/.config/opencode/opencode.json"

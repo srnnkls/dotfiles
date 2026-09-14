@@ -78,6 +78,8 @@ bat = "latest"
 "npm:@emacs-eask/cli" = "latest"
 usage = "latest"
 "cargo:kache" = "0.19.0"
+"npm:ntn" = "latest"
+"npm:@agentclientprotocol/codex-acp" = "latest"
 pkl = "latest"
 
 [tasks.init]
