@@ -15,3 +15,5 @@ __pycache__
 /resources/
 /.nvimlog
 /.worktrees/
+/.phora-shadow/
+/phora.local.lock

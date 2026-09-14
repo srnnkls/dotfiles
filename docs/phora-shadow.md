@@ -1,0 +1,37 @@
+# Phora shadow deployment
+
+`bin/phora-shadow` evaluates the active Dotter deployment through Phora without changing the live home. `phora.toml` is generated from the selected packages, machine-local mappings, and hook-created links. Until cutover, Dotter remains the mapping source of truth.
+
+Run from the migration worktree:
+
+```sh
+export UV_CACHE_DIR=/private/tmp/phora-shadow-tools
+uv run --script bin/phora-shadow manifest --reference "$HOME/dotfiles" > phora.toml
+uv run --script bin/phora-shadow run --reference "$HOME/dotfiles"
+```
+
+The runner prints the retained shadow root and report path. A nonzero exit means a projection difference, changed reference, or failed lifecycle check; inspect `report.md` and `comparison.json`. Do not use bare `phora sync` for validation: it lacks the runner's snapshots and filesystem confinement.
+
+## Evidence
+
+The comparison covers logical destinations, resolved source identities, content hashes, file modes, directory-link boundaries, and the Dotter cache's complete managed-artifact inventory. Unmanaged entries within mapped directories and Codex's `.system` skills are copied into the shadow and checked for preservation.
+
+A second sync checks both target contents and Phora's ownership listing. Separate fixture repositories exercise link/copy updates, executable modes, removals, drift, and foreign-file conflicts. Linked sources are hashed by the comparator because native `phora verify` skips their contents.
+
+Function-based regression checks:
+
+```sh
+uv run --script tests/test_phora_shadow.py
+```
+
+## Isolation and scope
+
+Deployment runs under macOS `sandbox-exec`, with network access denied and writes limited to a fresh `/private/tmp/phora-shadow-*` directory. Destination roots, source snapshots, cache, registry, temporary files, and fixture Git repositories stay there. Existing directory permissions are reproduced without changing the live directories.
+
+Local source edits are captured in isolated snapshots. Git commits occur only in those fixture repositories. `.git` and `.worktrees` administrative trees are excluded from source-content comparisons.
+
+The runner does not load launch agents, execute shell startup files, install workstation tools, trust repositories, regenerate peer routes, or perform a live cutover. Existing generated files and external-reference links are compared as deployed artifacts. Operational activation remains a separate approval gate.
+
+Shadow roots contain private configuration snapshots. Keep them private; use `trash <shadow-root>` when they are no longer needed. Do not publish their contents.
+
+Native projection semantics: [Phora](https://github.com/srnnkls/phora).

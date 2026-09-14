@@ -1,0 +1,153 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pytest>=8"]
+# ///
+
+import importlib.machinery
+import importlib.util
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import tomllib
+import pytest
+
+
+path = Path(__file__).resolve().parents[1] / "bin/phora-shadow"
+loader = importlib.machinery.SourceFileLoader("shadow", str(path))
+spec = importlib.util.spec_from_loader(loader.name, loader)
+shadow = importlib.util.module_from_spec(spec)
+sys.modules[loader.name] = shadow
+loader.exec_module(shadow)
+
+
+def test_confinement():
+    with tempfile.TemporaryDirectory(
+        prefix="phora-shadow-", dir="/private/tmp"
+    ) as directory:
+        root = Path(directory)
+        with pytest.raises(ValueError, match="dedicated"):
+            shadow.sandbox_profile(Path.home())
+        profile = shadow.sandbox_profile(root)
+        inside = root / "inside"
+        outside = root.parent / (root.name + "-outside")
+        escape = root / "escape"
+        escape.symlink_to(root.parent, target_is_directory=True)
+        for destination, allowed in [
+            (inside, True),
+            (outside, False),
+            (escape / outside.name, False),
+        ]:
+            result = subprocess.run(
+                [
+                    "/usr/bin/sandbox-exec",
+                    "-p",
+                    profile,
+                    "/usr/bin/touch",
+                    str(destination),
+                ],
+                capture_output=True,
+            )
+            assert (result.returncode == 0) == allowed, str(destination)
+        assert inside.exists() and not outside.exists()
+        network = subprocess.run(
+            [
+                "/usr/bin/sandbox-exec",
+                "-p",
+                profile,
+                sys.executable,
+                "-I",
+                "-B",
+                "-c",
+                "import errno,socket,sys; s=socket.socket(); result=s.connect_ex(('127.0.0.1',9)); "
+                "sys.exit(0 if result in (errno.EPERM,errno.EACCES) else 1)",
+            ],
+            capture_output=True,
+        )
+        assert network.returncode == 0, "The shadow policy must deny network access"
+        with pytest.raises(ValueError, match="escapes"):
+            shadow.confined(escape / outside.name, root)
+
+
+def test_comparison_detects_drift():
+    with tempfile.TemporaryDirectory(
+        prefix="phora-shadow-", dir="/private/tmp"
+    ) as directory:
+        root = Path(directory)
+        original, copy = root / "original", root / "copy"
+        original.mkdir()
+        copy.mkdir()
+        (original / "config").write_text("editor=emacs\n")
+        (original / "other").write_text("editor=emacs\n")
+        (original / "active").symlink_to("config")
+        roots, copies = {"dotfiles": original}, {"dotfiles": copy}
+        shadow.snapshot(original, roots, copies, set())
+        before = shadow.inventory(original, roots)
+        assert shadow.differences(before, shadow.inventory(copy, copies)) == []
+        (copy / "config").write_text("editor=vi\n")
+        assert any(
+            item["category"] == "content"
+            for item in shadow.differences(before, shadow.inventory(copy, copies))
+        )
+        (copy / "config").write_text("editor=emacs\n")
+        (copy / "config").chmod(0o700)
+        assert any(
+            item["category"] == "mode"
+            for item in shadow.differences(before, shadow.inventory(copy, copies))
+        )
+        (copy / "active").unlink()
+        (copy / "active").symlink_to(copy / "other")
+        assert any(
+            item["category"] == "link-target"
+            for item in shadow.differences(before, shadow.inventory(copy, copies))
+        )
+        (copy / "other").unlink()
+        assert any(
+            item["category"] == "kind"
+            for item in shadow.differences(before, shadow.inventory(copy, copies))
+        )
+        assert shadow.inventory(original, roots) == before
+
+
+def test_manifest_projection_contract():
+    with tempfile.TemporaryDirectory(
+        prefix="phora-shadow-", dir="/private/tmp"
+    ) as directory:
+        root = Path(directory)
+        source = root / "source"
+        source.mkdir()
+        (source / ".zshrc").write_text("shell\n")
+        (source / "agents").mkdir()
+        items = [
+            shadow.Mapping(
+                name="shell",
+                package="zsh",
+                source=source / ".zshrc",
+                destination=".zshrc",
+                directory_link=False,
+                origin="dotter",
+            ),
+            shadow.Mapping(
+                name="agents",
+                package="tropos",
+                source=source / "agents",
+                destination=".claude/agents",
+                directory_link=True,
+                origin="dotter",
+            ),
+        ]
+        manifest = tomllib.loads(shadow.configuration(items, {"dotfiles": source}))
+        assert manifest["targets"]["shell"]["path"] == ".phora-shadow/home/."
+        assert manifest["targets"]["agents"]["sources"]["agents"]["collapse"] is True
+        override = tomllib.loads(
+            shadow.overlay(
+                manifest, root, {"dotfiles": source}, {"dotfiles": root / "snapshot"}
+            )
+        )
+        assert override["version"] == 1
+        assert override["targets"]["agents"]["path"] == str(root / "home/.claude")
+        assert override["sources"]["shell"]["path"] == str(root / "snapshot")
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))
