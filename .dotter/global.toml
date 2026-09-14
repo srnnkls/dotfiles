@@ -11,7 +11,7 @@
 ".config/herdr/config.toml" = { target = "~/.config/herdr/config.toml", type = "symbolic" }
 
 [fas.files]
-".config/fas/rules" = { target = "~/.config/fas/rules", type = "symbolic" }
+".cache/tropos/rules/fas" = { target = "~/.config/fas/rules", type = "symbolic" }
 
 [cargo.files]
 ".cargo/config.toml" = { target = "~/.cargo/config.toml", type = "symbolic" }
