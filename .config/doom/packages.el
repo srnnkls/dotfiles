@@ -12,6 +12,7 @@
 (package! academic-phrases :recipe (:host github :repo "nashamri/academic-phrases"))
 (package! company-quickhelp :recipe (:host github :repo "expez/company-quickhelp"))
 (package! dap-mode :recipe (:host github :repo "emacs-lsp/dap-mode"))
+(package! cue-mode)
 (package! imenu-anywhere)
 (package! org-ref :recipe (:host github :repo "jkitchin/org-ref"))
 (package! ox-ipynb :recipe (:host github :repo "srnnkls/ox-ipynb"))
@@ -111,6 +112,8 @@
 (package! tidal)
 
 (package! rego-mode :recipe (:host github :repo "psibi/rego-mode"))
+
+(package! pkl-mode :recipe (:host github :repo "sin-ack/pkl-mode"))
 
 (package! shell-maker)
 (package! acp)

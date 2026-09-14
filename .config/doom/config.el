@@ -2193,6 +2193,55 @@ ORIG-FUN is the original function, ARGS are its arguments."
   (setf (alist-get 'opa apheleia-formatters) '("opa" "fmt"))
   (setf (alist-get 'rego-mode apheleia-mode-alist) '(opa)))
 
+;;; CUE
+(use-package! cue-mode
+  :defer t
+  :init
+  (after! projectile
+    (add-to-list 'projectile-project-root-files "cue.mod"))
+  :config
+  (map! :localleader
+        :map cue-mode-map
+        "e" #'cue-eval-buffer
+        "f" #'cue-reformat-buffer))
+
+(after! lsp-mode
+  (add-to-list 'lsp-language-id-configuration '(cue-mode . "cue"))
+  (lsp-register-client
+   (make-lsp-client
+    :new-connection (lsp-stdio-connection '("cue" "lsp"))
+    :activation-fn (lsp-activate-on "cue")
+    :server-id 'cue-lsp)))
+
+(add-hook 'cue-mode-hook #'lsp-deferred)
+
+(after! apheleia
+  (setf (alist-get 'cue apheleia-formatters) '("cue" "fmt" "-"))
+  (setf (alist-get 'cue-mode apheleia-mode-alist) '(cue)))
+
+;;; Pkl
+(use-package! pkl-mode
+  :mode ("\\.pkl\\'" "/PklProject\\'")
+  :init
+  (after! projectile
+    (add-to-list 'projectile-project-root-files "PklProject")))
+
+(after! lsp-mode
+  (add-to-list 'lsp-language-id-configuration '(pkl-mode . "pkl"))
+  (lsp-register-client
+   (make-lsp-client
+    :new-connection (lsp-stdio-connection '("pkl-lsp"))
+    :activation-fn (lsp-activate-on "pkl")
+    :server-id 'pkl-lsp)))
+
+(add-hook 'pkl-mode-hook #'lsp-deferred)
+
+(after! apheleia
+  ;; `pkl format' exits 11 when it rewrites anything; stdout is still the result.
+  (setf (alist-get 'pkl apheleia-formatters)
+        '("sh" "-c" "pkl format \"$0\" || [ $? -eq 11 ]" input))
+  (setf (alist-get 'pkl-mode apheleia-mode-alist) '(pkl)))
+
  ;;; Python
 ;; (set-formatter! 'autopep8 "autopep8 -")
 ;; (setq-hook! 'python-mode-hook
