@@ -18,3 +18,4 @@ __pycache__
 /.opencode/opencode.local.json
 /.DS_Store
 /resources/
+/.nvimlog
