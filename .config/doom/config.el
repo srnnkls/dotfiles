@@ -1756,7 +1756,13 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
   :config
   (limen-herdr-mode 1))
 
+(use-package! limen
+  :custom
+  (limen-readable-virtual-buffer-condition t))
+
 (use-package! limen-trail
+  :custom
+  (limen-trail-confine-to-project nil)
   :config
   (limen-trail-mode 1))
 
