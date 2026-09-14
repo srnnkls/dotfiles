@@ -29,6 +29,8 @@
                    feature-directory
                  (expand-file-name "~/projects/herdr.el"))))
 (add-to-list 'load-path (expand-file-name "~/projects/limen"))
+(add-to-list 'load-path (expand-file-name "~/projects/lectio.el"))
+(add-to-list 'load-path (expand-file-name "~/projects/tropos.el"))
 
 (setq use-default-font-for-symbols nil)
 (setq doom-font (font-spec :family "Liga Monaco" :size 12))
@@ -1116,7 +1118,8 @@ One workspace shows one of them at a time, next to the window you work in.")
   (setq evil-ghostel-escape 'evil)
   (map! :map evil-ghostel-mode-map
         "C-c <escape>" (cmd! (ghostel-send-key "escape"))
-        :i "C-h" (cmd! (ghostel-send-key "backspace"))))
+        :i "C-h" (cmd! (ghostel-send-key "backspace"))
+        :i "S-<return>" (cmd! (ghostel-send-key "return" "shift"))))
 
 ;; cooked
 (defun +cooked--popup-name ()
@@ -1731,7 +1734,10 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
   :commands herdr-transient)
 
 (use-package! herdr-status
-  :commands (herdr-status herdr-status-filter)
+  :commands (herdr-status herdr-project-status herdr-status-filter
+                          herdr-status-toggle-project)
+  :init
+  (setq herdr-status-attached-glyph nil)
   :config
   (load! "lisp/+herdr-peers")
   (map! :map herdr-status-mode-map
@@ -1745,11 +1751,27 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
         :n "x"   #'herdr-status-stop
         :n "D"   #'herdr-status-detach
         :n "f"   #'herdr-status-filter
+        :n "p"   #'herdr-status-toggle-project
         :n "gr"  #'herdr-status-refresh
         :n "t"   #'+herdr/status-visit-with-terminal
         :n "n"   #'limen-herd-dispatch
         :n "q"   #'quit-window
         :n "?"   #'herdr-transient))
+
+(use-package! tropos-status
+  :commands (tropos-status)
+  :config
+  (map! :map tropos-status-mode-map
+        :n "RET" #'tropos-status-visit
+        :n "q"   #'quit-window
+        :n "gr"  #'tropos-status-refresh
+        :n "?"   #'tropos-status-dispatch))
+
+(use-package! tropos-transient
+  :commands (tropos-dispatch tropos-new-scope tropos-work-on))
+
+(use-package! tropos-herdr
+  :after herdr-status)
 
 (use-package! limen-herdr
   :after herdr-agent
@@ -1773,6 +1795,9 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
 
 (use-package! limen-inbox
   :after limen-hooks
+  :custom
+  (limen-inbox-answer t)
+  (limen-inbox-answer-submit-eagerly t)
   :config
   (limen-inbox-mode 1))
 
@@ -1910,6 +1935,7 @@ file in the GUI window instead."
        :desc "Terminal in project" "t" #'+ghostel/start-in-project)
       (:prefix ("r" . "herdr")
        :desc "Status dashboard"           "r" #'herdr-status
+       :desc "Project status dashboard"   "P" #'herdr-project-status
        :desc "Herdr menu"                 "R" #'herdr-transient
        :desc "Limen integration"          "e" #'limen-herdr-transient
        :desc "Jump to agent session"      "j" #'herdr-jump
