@@ -7,7 +7,7 @@ scrollback_limit_bytes = 50000000
 prefix = "ctrl+space"
 
 [ui]
-agent_panel_sort = "spaces"
+agent_panel_sort = "priority"
 show_agent_labels_on_pane_borders = false
 
 [theme]
