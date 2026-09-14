@@ -13,10 +13,7 @@
 (package! company-quickhelp :recipe (:host github :repo "expez/company-quickhelp"))
 (package! dap-mode :recipe (:host github :repo "emacs-lsp/dap-mode"))
 (package! imenu-anywhere)
-(package! ivy-avy)
 (package! org-ref :recipe (:host github :repo "jkitchin/org-ref"))
-(package! ivy-omni-org :recipe (:host github :repo "akirak/ivy-omni-org"))
-(package! counsel-org-clock :recipe (:host github :repo "akirak/counsel-org-clock"))
 (package! ox-ipynb :recipe (:host github :repo "srnnkls/ox-ipynb"))
 (package! ob-mermaid :recipe (:host github :repo "arnm/ob-mermaid"))
 (package! persistent-overlays :recipe (:host github :repo "srnnkls/Emacs-Persistent-Overlays"))
@@ -26,7 +23,6 @@
 (package! powerthesaurus :recipe (:host github :repo "SavchenkoValeriy/emacs-powerthesaurus"))
 (package! python-docstring-mode :recipe (:host github :repo "glyph/python-docstring-mode"))
 (package! eshell-up :recipe (:host github :repo "peterwvj/eshell-up"))
-(package! swiper :recipe (:host github :repo "abo-abo/swiper"))
 ;; (package! targets :recipe (:host github :repo "noctuid/targets.el"))
 (package! chezmoi :recipe (:host github :repo "tuh8888/chezmoi.el"
                            :files (:defaults "extensions/*.el")))

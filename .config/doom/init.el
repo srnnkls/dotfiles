@@ -30,9 +30,7 @@
         +icons)
        ;;helm              ; the *other* search engine for love and life
        ;;ido               ; the other *other* search engine...
-       (
-	;; ivy
-        vertico
+       (vertico
         ;; +fuzzy
         +icons
         ;; +prescient

@@ -5,7 +5,7 @@
 ;; TABLE OF CONTENTS:
 ;; 1. UI & Appearance (fonts, themes, modeline)
 ;; 2. Evil & Keybindings
-;; 3. Completion & Navigation (vertico, embark, ivy)
+;; 3. Completion & Navigation (vertico, consult, embark)
 ;; 4. Development - General (LSP, tree-sitter, projectile)
 ;; 5. Development - Languages (Go, Python, Web, SQL)
 ;; 6. AI & Coding Assistance (gptel, copilot, claude-code)
@@ -145,7 +145,7 @@ daemon serving only terminal clients has to ask the defaults database instead."
       :nv "C-o" #'better-jumper-jump-backward
       :nv "C-/" #'avy-goto-char-timer
       :nv "C-s" #'avy-goto-char-2
-      :nv "C-'" #'ivy-resume
+      :nv "C-'" #'vertico-repeat
       :nv "C-;" #'avy-resume)
 
 (map!
@@ -159,10 +159,10 @@ daemon serving only terminal clients has to ask the defaults database instead."
  :g "s-z"   #'eval-expression
  :g "s-`"   #'other-frame
  :g "M-;"   #'+emacs-lisp/open-repl
- :g "s-/"   #'swiper-isearch
- :g "s-f"   #'counsel-grep-or-swiper
- :g "s-o"   #'+ivy/jump-list
- :g "s-p"   #'counsel-yank-pop
+ :g "s-/"   #'consult-line
+ :g "s-f"   #'consult-ripgrep
+ :g "s-o"   #'+vertico/jump-list
+ :g "s-p"   #'consult-yank-pop
  :g "s-h"   #'evil-window-decrease-width
  :g "s-l"   #'evil-window-increase-width
  :g "s-;"   #'ace-window
@@ -854,17 +854,11 @@ For shell/eat modes, also includes shell history file."
       :map comint-mode-map
       :i "C-r" #'+comint/consult-history)
 
-;; A Doom convention where C-r on popups and interactive searches will invoke
-;; ivy/helm for their superior filtering.
-(when-let (command (cond ((modulep! :completion ivy)
-                          #'counsel-minibuffer-history)
-                         ((modulep! :completion helm)
-                          #'helm-minibuffer-history)))
-  (define-key!
-    :keymaps (append +default-minibuffer-maps
-                     (when (modulep! :editor evil +everywhere)
-                       '(evil-ex-completion-map)))
-    "C-r" command))
+(define-key!
+  :keymaps (append +default-minibuffer-maps
+                   (when (modulep! :editor evil +everywhere)
+                     '(evil-ex-completion-map)))
+  "C-r" #'consult-history)
 
 ;; ;; fmt
 ;; (map! :when (modulep! :editor fmt)
@@ -1245,75 +1239,85 @@ goes through `cooked--start' the way `cooked--start-session' does."
 
 ;; Completion
 ;; Vertico/Consult
+(defvar +vertico-fd-project-commands
+  '(projectile-find-file
+    projectile-find-file-other-window
+    projectile-find-file-other-frame
+    projectile-find-dir
+    project-find-file
+    +default/find-file-under-here)
+  "Commands whose completion covers a project, not a directory.")
+
+(defvar-local +vertico--minibuffer-command nil
+  "Command that opened this minibuffer.")
+
+(add-hook! 'minibuffer-setup-hook
+  (defun +vertico--record-minibuffer-command-h ()
+    (setq +vertico--minibuffer-command this-command)))
+
+(defun +vertico--fd-project-root ()
+  (or (when-let ((win (minibuffer-selected-window)))
+        (with-current-buffer (window-buffer win)
+          (doom-project-root)))
+      default-directory))
+
+(defun +vertico--fd-root-and-input ()
+  "Return (ROOT . INITIAL) for `consult-fd', or nil when not completing files."
+  (let ((input (minibuffer-contents-no-properties))
+        (category (vertico--metadata-get 'category)))
+    (cond ((or (eq category 'file) minibuffer-completing-file-name)
+           (let* ((path (expand-file-name input))
+                  (dirp (file-directory-p path)))
+             (cons (if dirp (file-name-as-directory path) (file-name-directory path))
+                   (if dirp "" (file-name-nondirectory path)))))
+          ((or (eq category 'project-file)
+               (memq +vertico--minibuffer-command +vertico-fd-project-commands))
+           (cons (+vertico--fd-project-root) input)))))
+
+(defun +consult--fd-builder (paths)
+  "Like `consult--fd-make-builder' over PATHS, but list the top level on empty input.
+A recursive listing of a large tree, such as the home directory, exhausts
+Emacs' memory before the first keystroke narrows it."
+  (let ((builder (consult--fd-make-builder paths)))
+    (lambda (input)
+      (pcase-let ((`(,arg . ,opts) (consult--command-split input)))
+        (if (string-blank-p arg)
+            (cons (append (consult--build-args consult-fd-args) opts
+                          (list "--max-depth" "1")
+                          (mapcan (lambda (path) (list "--search-path" path)) paths))
+                  nil)
+          (funcall builder input))))))
+
+(defun +consult/fd (&optional dir initial)
+  "Search for files with `fd' in DIR, listing the subtree before INITIAL input."
+  (interactive "P")
+  (require 'consult)
+  (pcase-let* ((`(,prompt ,paths ,dir) (consult--directory-prompt "Fd" dir))
+               (default-directory dir)
+               (builder (+consult--fd-builder paths))
+               (consult-async-min-input 0))
+    (find-file (consult--find prompt builder initial))))
+
 (defun +vertico/switch-to-consult-fd ()
-  "Switch from file-completion minibuffer to `consult-fd', preserving dir and input."
+  "Search the whole subtree with `+consult/fd', fzf's \\`C-t' style.
+From `find-file' the root is the directory typed so far; from a project
+file completion it is the project root. Elsewhere, transpose characters."
   (interactive)
-  (let* ((input (minibuffer-contents-no-properties))
-         (path  (expand-file-name input))
-         (is-dir (file-directory-p path))
-         (dir     (if is-dir (file-name-as-directory path) (file-name-directory path)))
-         (initial (if is-dir "" (file-name-nondirectory path))))
-    (run-at-time 0 nil (lambda () (consult-fd dir initial)))
-    (abort-recursive-edit)))
+  (if-let ((target (+vertico--fd-root-and-input)))
+      (progn
+        (run-at-time 0 nil (lambda () (+consult/fd (car target) (cdr target))))
+        (abort-recursive-edit))
+    (call-interactively #'transpose-chars)))
 
-;; Counsel/Ivy (legacy; unused on vertico)
-(defun counsel-switch-to-fzf ()
-  "Switch to counsel-fzf, preserving current input."
-  (interactive)
-  (counsel-file-jump ivy-text (ivy-state-directory ivy-last)))
-
-(defadvice! +ivy--always-return-zero-exit-code-a (fn &rest args)
-  :around #'counsel-rg
-  (letf! (defun process-exit-status (_proc)
-           (let ((code (funcall process-exit-status _proc)))
-             (if (= code 2) 0 code)))
-    (apply fn args)))
-
-(after! counsel
-  (setq counsel-find-file-at-point t
-        ;; counsel-rg-base-command "rg -M 240 --with-filename --no-heading --line-number --color never %s || true"
-        ))
-
-(after! ivy
-  (defun +ivy--kill-current-candidate-buffer ()
-    (setf (ivy-state-preselect ivy-last) ivy--index)
-    (setq ivy--old-re nil
-          ivy--all-candidates (ivy--buffer-list "" ivy-use-virtual-buffers (ivy-state-predicate ivy-last)))
-    (let ((ivy--recompute-index-inhibit t))
-      (ivy--exhibit)))
-  (setq prescient-use-char-folding nil))
-
-(after! ivy-prescient
-  (setf (alist-get 'counsel-rg ivy-re-builders-alist) #'ivy--regex-ignore-order))
-
-;; (advice-add 'ivy--kill-current-candidate-buffer
-;;             :override #'+ivy--kill-current-candidate-buffer))
-
-(use-package! ivy-avy
-  :after ivy)
-
-(map! :after ivy
-      (:map ivy-minibuffer-map
-            "C-n" #'ivy-next-line
-            "C-p" #'ivy-previous-line
-            "C-S-p" #'ivy-scroll-down-command
-            "C-S-n" #'ivy-scroll-up-command
-            "C-l" #'ivy-partial-or-done
-            "C-SPC" #'ivy-partial-or-done
-            "C-h" #'ivy-backward-delete-char
-            "C-o" #'ivy-dispatching-done
-            "M-o" #'hydra-ivy/body
-            [C-return] #'ivy-mark
-            [C-S-return] #'ivy-unmark)
-      :map ivy-switch-buffer-map
-      "C-n" #'ivy-next-line
-      "C-p" #'ivy-previous-line
-      "C-k" #'ivy-switch-buffer-kill
-      :map counsel-find-file-map
-      "C-t" #'counsel-switch-to-fzf)
-
-(map! :map minibuffer-local-filename-completion-map
-      "C-t" #'+vertico/switch-to-consult-fd)
+(map! :after vertico
+      :map vertico-map
+      "C-t" #'+vertico/switch-to-consult-fd
+      "C-n" #'vertico-next
+      "C-p" #'vertico-previous
+      "C-S-n" #'vertico-scroll-up
+      "C-S-p" #'vertico-scroll-down
+      "C-o" #'embark-act
+      [C-return] #'embark-select)
 
 ;; Company
 (after! company
@@ -1325,7 +1329,7 @@ goes through `cooked--start' the way `cooked--start-session' does."
         "C-l" #'company-complete-selection
         "C-SPC" #'company-complete-selection
         "C-;" #'company-filter-candidates
-        "C-'" #'counsel-company))
+        "C-'" #'company-search-candidates))
 
 (after! company-box
   (setq company-box-doc-enable nil))
@@ -2119,14 +2123,6 @@ ORIG-FUN is the original function, ARGS are its arguments."
                                  (seq-filter #'stringp (ring-elements jupyter-repl-history)))))
       (when item (insert item)))))
 
-;; (map! (:after jupyter
-;;               (:leader
-;;                (:prefix-map ("j" . "jupyter")
-;;                 :desc "Associate buffer" "a" #'jupyter-repl-associate-buffer
-;;                 :desc "Connect to server kernel" "c" #'jupyter-connect-server-repl
-;;                 :desc "Switch to repl" "j" #'+ivy/jupyter-switch-repl
-;;                 :desc "Run repl" "r" #'jupyter-run-repl
-;;                 :desc "Open kernel list" "k" #'jupyter-server-list-kernels))))
 
 
 
@@ -2421,16 +2417,21 @@ ORIG-FUN is the original function, ARGS are its arguments."
         :g "C-<down>" #'org-tree-slide-display-header-toggle
         :g "C-<return>" #'org-tree-slide-content))
 
-(defun +ivy--rg-org (initial-directory rg-prompt)
-  (counsel-rg nil initial-directory "--glob '*.org'" rg-prompt))
+(defun +consult--ripgrep-org (dir)
+  "Run `consult-ripgrep' under DIR, restricted to Org files."
+  (require 'consult)
+  (let ((consult-ripgrep-args
+         (append (ensure-list consult-ripgrep-args) '("--glob=*.org"))))
+    (consult-ripgrep dir)))
 
-(defun +ivy/rg-org-getml ()
+(defun +consult/ripgrep-org-getml ()
+  "Search the getML Org notes."
   (interactive)
-  (+ivy--rg-org "~/getML/" "Search getML notes: "))
+  (+consult--ripgrep-org "~/getML/"))
 
 (map! (:leader
        (:prefix "n"
-        :desc "Search in getML org files" :n "g" #'+ivy/rg-org-getml)))
+        :desc "Search in getML org files" :n "g" #'+consult/ripgrep-org-getml)))
 
 (map! :after evil-org
       :map evil-org-mode-map
@@ -2453,18 +2454,13 @@ ORIG-FUN is the original function, ARGS are its arguments."
 ;; Key bindings
 (map! :after evil-org
       ;; :map (evil-org-mode-map poly-org-mode-map)
-      ;; ;; Jumping with counsel
-      ;; :desc "Jump: Heading" :nv "C-/ h" (λ! (counsel-org-goto))
-      ;; :desc "Jump: SRC block" :nv "C-/ s" #'org-babel-goto-named-src-block
-      ;; :desc "Jump: Imenu" :nv "C-/ i" #'counsel-imenu
       ;; Folding and zzzparse trees
       :desc "Sparse tree: SRC blocks" :nv "z s" (λ! (org-occur "^#\\+BEGIN_SRC"))
       :desc "Close all blocks" :nv "z B" #'org-hide-block-all
       :desc "Show all blocks" :nv "z b" #'org-show-block-all
       :nv "[c" #'org-src-block-heading-or-org-previous-visible-heading
       :niv "C-§" #'ess-switch-to-inferior-or-script-buffer
-      ;; Set TAGS with counsel
-      :niv "C-c C-q" #'counsel-org-tag
+      :niv "C-c C-q" #'org-set-tags-command
       :niv "C-c C-*" #'org-ctrl-c-star)
 
 ;; Let overlays persist revert buffer
