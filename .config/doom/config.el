@@ -1807,6 +1807,8 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
 
 (use-package! limen-hooks
   :after limen-herdr
+  :custom
+  (limen-hooks-review-edits t)
   :config
   (limen-hooks-mode 1))
 
