@@ -1789,10 +1789,11 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
 (use-package! tropos-herdr
   :after herdr-status)
 
-(use-package! limen-herdr
-  :after herdr-agent
+(use-package! limen-herdr-claude
+  :defer 1
   :config
-  (limen-herdr-mode 1))
+  (limen-herdr-mode 1)
+  (limen-herdr-claude-auto-adopt-mode 1))
 
 (use-package! limen
   :custom
