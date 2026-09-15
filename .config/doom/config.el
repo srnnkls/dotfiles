@@ -1735,28 +1735,44 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
 
 (use-package! herdr-status
   :commands (herdr-status herdr-project-status herdr-status-filter
-                          herdr-status-toggle-project)
+                          herdr-status-switch herdr-status-toggle-project)
   :init
   (setq herdr-status-attached-glyph nil)
   :config
   (load! "lisp/+herdr-peers")
+  (add-to-list 'evil-snipe-disabled-modes 'herdr-status-mode)
+  (transient-suffix-put 'herdr-status-dispatch "g" :key "gr")
+  (transient-suffix-put 'herdr-status-dispatch "S" :key "m")
+  (transient-remove-suffix 'herdr-status-dispatch "s")
+  (transient-append-suffix 'herdr-status-dispatch 'herdr-status-visit-other-window
+    '("s" "switch" herdr-status-switch))
+  (transient-append-suffix 'herdr-status-dispatch 'herdr-status-visit-other-window
+    '("V" "terminal" +herdr/status-visit-with-terminal))
   (map! :map herdr-status-mode-map
         :n "c"   #'+herdr-peers/close-round
         :n "RET" #'herdr-status-visit
         :n [S-return] #'+ws-pin/herdr-attach-in-project-workspace
         :n "o"   #'herdr-status-visit-other-window
         :n "s"   #'herdr-status-switch
+        :n "m"   #'herdr-memex-dispatch
         :n "P"   #'herdr-status-prompt
         :n "R"   #'herdr-status-rename
         :n "x"   #'herdr-status-stop
+        :n "d"   #'herdr-status-detach
         :n "D"   #'herdr-status-detach
         :n "f"   #'herdr-status-filter
+        :n "O"   #'herdr-status-sort
+        :n "h"   #'herdr-herd-dispatch
         :n "p"   #'herdr-status-toggle-project
+        :n "t"   #'herdr-status-toggle-details
         :n "gr"  #'herdr-status-refresh
-        :n "t"   #'+herdr/status-visit-with-terminal
+        :n "V"   #'+herdr/status-visit-with-terminal
         :n "n"   #'limen-herd-dispatch
+        :n "N"   (cmd! (require 'herdr-transient)
+                       (call-interactively #'herdr-transient--start))
+        :n ","   #'herdr-transient
         :n "q"   #'quit-window
-        :n "?"   #'herdr-transient))
+        :n "?"   #'herdr-status-dispatch))
 
 (use-package! tropos-status
   :commands (tropos-status)
