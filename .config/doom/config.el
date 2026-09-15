@@ -213,6 +213,7 @@ daemon serving only terminal clients has to ask the defaults database instead."
   :load-path "~/projects/scholia/.worktrees/feat-scholia"
   :commands (scholia-mode
              scholia-annotate
+             scholia-edit-annotation
              scholia-delete-annotation
              scholia-reply-to
              scholia-goto-next-annotation
@@ -235,6 +236,7 @@ daemon serving only terminal clients has to ask the defaults database instead."
         :desc "Toggle mode" "m" #'scholia-mode
         :desc "Status" "a" #'scholia-status
         :desc "Annotate" "i" #'scholia-annotate
+        :desc "Edit annotation" "e" #'scholia-edit-annotation
         :desc "Delete annotation" "d" #'scholia-delete-annotation
         :desc "Reply" "r" #'scholia-reply-to
         :desc "Next annotation" "n" #'scholia-goto-next-annotation
@@ -244,8 +246,8 @@ daemon serving only terminal clients has to ask the defaults database instead."
         :desc "Import session" "s i" #'scholia-session-import
         :desc "Search annotations" "f" #'scholia-search
         :desc "Search sends" "F" #'scholia-search-sends
-        :desc "Export buffer" "e b" #'scholia-export
-        :desc "Export sessions" "e s" #'scholia-export-session
+        :desc "Export buffer" "E b" #'scholia-export
+        :desc "Export sessions" "E s" #'scholia-export-session
         :desc "Send annotation" "h a" #'scholia-herdr-send
         :desc "Send region" "h r" #'scholia-herdr-send-region
         :desc "Send file" "h f" #'scholia-herdr-send-file
@@ -1797,11 +1799,10 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
 
 (use-package! limen
   :custom
-  (limen-readable-virtual-buffer-condition t))
+  (limen-readable-virtual-buffer-condition t)
+  (limen-confine-to-project nil))
 
 (use-package! limen-trail
-  :custom
-  (limen-trail-confine-to-project nil)
   :config
   (limen-trail-mode 1))
 
