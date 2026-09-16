@@ -1768,6 +1768,7 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
         :n "f"   #'herdr-status-filter
         :n "O"   #'herdr-status-sort
         :n "h"   #'herdr-herd-dispatch
+        :n "e"   #'herdr-status-toggle-expanded
         :n "p"   #'herdr-status-toggle-project
         :n "t"   #'herdr-status-toggle-details
         :n "gr"  #'herdr-status-refresh
