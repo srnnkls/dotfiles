@@ -1772,8 +1772,8 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
         :n "D"   #'herdr-status-detach
         :n "f"   #'herdr-status-filter
         :n "O"   #'herdr-status-sort
-        :n "G"   #'herdr-status-toggle-grouping
-        :n "u"   #'herdr-status-group-by
+        :n "u"   #'herdr-status-toggle-grouping
+        :n "U"   #'herdr-status-group-by
         :n "h"   #'herdr-herd-dispatch
         :n "e"   #'herdr-status-toggle-expanded
         :n "p"   #'herdr-status-toggle-project
