@@ -1804,6 +1804,8 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
 
 (use-package! limen-herdr-claude
   :defer 1
+  :custom
+  (limen-herdr-claude-auto-adopt-predicate #'limen-herdr-claude-known-project-p)
   :config
   (limen-herdr-mode 1)
   (limen-herdr-claude-auto-adopt-mode 1))
