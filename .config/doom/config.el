@@ -21,6 +21,11 @@
       treesit-auto-install-grammar 'always
       use-package-compute-statistics (getenv "DOOM_PROFILE_STARTUP"))
 
+;; The 1px right fringe cannot draw the truncation arrow, so this glyph is used.
+(unless standard-display-table
+  (setq standard-display-table (make-display-table)))
+(set-display-table-slot standard-display-table 0 ?…)
+
 (let ((feature-directory
        (expand-file-name
         "~/projects/herdr.el/.worktrees/feat-herdr-native-claude-code-ide")))
@@ -1767,6 +1772,8 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
         :n "D"   #'herdr-status-detach
         :n "f"   #'herdr-status-filter
         :n "O"   #'herdr-status-sort
+        :n "G"   #'herdr-status-toggle-grouping
+        :n "u"   #'herdr-status-group-by
         :n "h"   #'herdr-herd-dispatch
         :n "e"   #'herdr-status-toggle-expanded
         :n "p"   #'herdr-status-toggle-project
@@ -1817,10 +1824,19 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
   :config
   (limen-hooks-mode 1))
 
+(use-package! cera
+  :load-path "~/projects/cera"
+  :defer t)
+
+(use-package! evil-cera
+  :after (evil cera)
+  :demand t)
+
 (use-package! limen-inbox
   :after limen-hooks
   :custom
   (limen-inbox-answer t)
+  (limen-inbox-inline-notes t)
   (limen-inbox-answer-submit-eagerly t)
   :config
   (limen-inbox-mode 1))
