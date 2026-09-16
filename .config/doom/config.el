@@ -163,6 +163,9 @@ daemon serving only terminal clients has to ask the defaults database instead."
 (map!
  :nivg "s-<return>" #'embark-dwim
  :nivg "s-S-<return>" #'embark-act
+ :nivg [C-return] #'embark-dwim
+ :nivg [C-S-return] #'embark-act
+ :nivg [C-M-return] #'embark-act
  :nivg "s-<mouse-1>" #'+dwim-at-point
  :nivg "s-S-<mouse-1>" #'browse-url-at-mouse
  :g "s-=" #'doom/increase-font-size
@@ -1254,6 +1257,13 @@ goes through `cooked--start' the way `cooked--start-session' does."
 (define-and-bind-text-object "$" "\\$" "\\$")
 
 ;; Completion
+;; Corfu
+(map! :after corfu
+      :map corfu-map
+      "C-;" #'+corfu/move-to-minibuffer
+      "C-:" #'+corfu/smart-sep-toggle-escape
+      "C-M-;" #'+corfu/smart-sep-toggle-escape)
+
 ;; Vertico/Consult
 (defvar +vertico-fd-project-commands
   '(projectile-find-file
@@ -1325,30 +1335,23 @@ file completion it is the project root. Elsewhere, transpose characters."
         (abort-recursive-edit))
     (call-interactively #'transpose-chars)))
 
+(defun +vertico/switch-to-corfu ()
+  "Return a Corfu-originated completion session to Corfu.
+In other Vertico sessions, invoke `embark-act'."
+  (interactive)
+  (if (eq +vertico--minibuffer-command #'+corfu/move-to-minibuffer)
+      (vertico-exit-input)
+    (call-interactively #'embark-act)))
+
 (map! :after vertico
       :map vertico-map
       "C-t" #'+vertico/switch-to-consult-fd
+      "C-;" #'+vertico/switch-to-corfu
       "C-n" #'vertico-next
       "C-p" #'vertico-previous
       "C-S-n" #'vertico-scroll-up
       "C-S-p" #'vertico-scroll-down
-      "C-o" #'embark-act
-      [C-return] #'embark-select)
-
-;; Company
-(after! company
-  (setq company-idle-delay 0.5
-        company-minimum-prefix-length 5)
-  (map! :map company-active-map
-        "C-h" #'backward-delete-char
-        "C-?" #'company-show-doc-buffer
-        "C-l" #'company-complete-selection
-        "C-SPC" #'company-complete-selection
-        "C-;" #'company-filter-candidates
-        "C-'" #'company-search-candidates))
-
-(after! company-box
-  (setq company-box-doc-enable nil))
+      "C-o" #'embark-act)
 
 ;; Vertico
 (after! vertico
