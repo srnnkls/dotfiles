@@ -597,10 +597,14 @@ Stylistic guidelines:
           gptel-prompt-prefix-alist
           '((markdown-mode . "# ")
             (org-mode . "* ")
-            (text-mode . "# "))))
+            (text-mode . "# ")))
+  (load! "lisp/+gptel"))
 
 (use-package! gptel-magit
-  :hook (magit-mode . gptel-magit-install))
+  :hook (magit-mode . gptel-magit-install)
+  :config
+  (setopt gptel-magit-backend +gptel-claude-code-magit-backend
+          gptel-magit-model 'sonnet))
 
 (after! magit-section
   (defun +magit-section-cycle-subsection (section)
