@@ -1813,12 +1813,12 @@ again."
 
 (use-package! herdr-agent
   :commands (herdr-toggle-agent herdr-switch-agent
-             herdr-message-foreground-session herdr-message-session)
+             herdr-message-send herdr-message-send-session)
   :init
   (setq herdr-message-read-function #'herdr-message-read-field)
   (map! :g "s-a" #'herdr-toggle-agent
-        :g "s-m" #'herdr-message-foreground-session
-        :g "s-M" #'herdr-message-session)
+        :g "s-m" #'herdr-message-send
+        :g "s-M" #'herdr-message-send-session)
   :config
   ;; Landing in an agent's prompt means landing in the state that types at it.
   (add-hook 'herdr-terminal-focus-functions #'evil-insert-state))
