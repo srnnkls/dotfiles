@@ -1912,13 +1912,38 @@ again."
   :config
   (limen-hooks-mode 1))
 
+(use-package! limen-message
+  :after limen-herdr
+  :demand t
+  :custom
+  (limen-message-context t)
+  (limen-message-summary t)
+  :config
+  (limen-message-enable))
+
+(use-package! limen-model
+  :after limen-hooks
+  :config
+  (limen-model-mode 1))
+
 (use-package! cera
   :load-path "~/projects/cera"
-  :defer t)
+  :defer t
+  :init
+  (setq cera-input-fontifier #'cera-fontify-input-as-markdown))
 
 (use-package! evil-cera
   :after (evil cera)
   :demand t)
+
+(use-package! corfu-cera
+  :after (corfu cera)
+  :demand t)
+
+(use-package! limen-complete
+  :after limen-hooks
+  :config
+  (limen-complete-mode 1))
 
 (use-package! limen-inbox
   :after limen-hooks
@@ -1932,7 +1957,10 @@ again."
 (use-package! limen-herd
   :after limen-hooks
   :config
-  (limen-herd-mode 1))
+  (limen-herd-mode 1)
+  (with-eval-after-load 'herdr-herd
+    (transient-append-suffix 'herdr-herd-dispatch '(0 -1 -1)
+      '("n" "notices" limen-herd-dispatch))))
 
 (use-package! limen-herdr-claude
   :after limen-herdr
