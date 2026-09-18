@@ -1780,6 +1780,23 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
   (interactive (list (+herdr-read-terminal-provider)))
   (+herdr-call-with-terminal provider #'herdr-status-visit))
 
+(defun +herdr/status ()
+  "Show the herdr dashboard on the project the current workspace holds.
+A workspace pinned to a project opens scoped to it, wherever point
+happens to be; the session workspaces hold no project and open the
+dashboard across all of them.  `herdr-status-toggle-project' switches an
+open dashboard either way, and reopening it starts from the workspace
+again."
+  (interactive)
+  (if-let* (((bound-and-true-p persp-mode))
+            ((+workspace-pinned-p))
+            (root (+workspace-project-root)))
+      (let ((default-directory (file-name-as-directory root)))
+        (condition-case nil
+            (herdr-project-status)
+          (user-error (herdr-status))))
+    (herdr-status)))
+
 (use-package! herdr
   :commands (herdr-attach-agent herdr-attach-pane herdr-attach-session
                                 herdr-assign-project-session herdr-jump)
@@ -1794,6 +1811,18 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
   (with-eval-after-load 'cooked
     (advice-add 'cooked--report-focus :around #'+herdr-cooked-report-focus)))
 
+(use-package! herdr-agent
+  :commands (herdr-toggle-agent herdr-switch-agent
+             herdr-message-foreground-session herdr-message-session)
+  :init
+  (setq herdr-message-read-function #'herdr-message-read-field)
+  (map! :g "s-a" #'herdr-toggle-agent
+        :g "s-m" #'herdr-message-foreground-session
+        :g "s-M" #'herdr-message-session)
+  :config
+  ;; Landing in an agent's prompt means landing in the state that types at it.
+  (add-hook 'herdr-terminal-focus-functions #'evil-insert-state))
+
 (use-package! herdr-transient
   :commands herdr-transient)
 
@@ -1801,7 +1830,8 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
   :commands (herdr-status herdr-project-status herdr-status-filter
                           herdr-status-switch herdr-status-toggle-project)
   :init
-  (setq herdr-status-attached-glyph nil)
+  (setq herdr-status-attached-glyph nil
+        herdr-status-buffer-name-function #'herdr-status-workspace-buffer-name)
   :config
   (load! "lisp/+herdr-peers")
   (add-to-list 'evil-snipe-disabled-modes 'herdr-status-mode)
@@ -1812,6 +1842,7 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
     '("s" "switch" herdr-status-switch))
   (transient-append-suffix 'herdr-status-dispatch 'herdr-status-visit-other-window
     '("V" "terminal" +herdr/status-visit-with-terminal))
+  (transient-suffix-put 'herdr-status-dispatch "h" :key "H")
   (map! :map herdr-status-mode-map
         :n "c"   #'+herdr-peers/close-round
         :n "RET" #'herdr-status-visit
@@ -1828,15 +1859,16 @@ cooked is the one `+herdr-terminal-exec-cooked' adds."
         :n "O"   #'herdr-status-sort
         :n "u"   #'herdr-status-toggle-grouping
         :n "U"   #'herdr-status-group-by
-        :n "h"   #'herdr-herd-dispatch
+        :n "h"   #'evil-backward-char
+        :n "l"   #'evil-forward-char
+        :n "H"   #'herdr-herd-dispatch
         :n "e"   #'herdr-status-toggle-expanded
         :n "p"   #'herdr-status-toggle-project
         :n "t"   #'herdr-status-toggle-details
         :n "gr"  #'herdr-status-refresh
         :n "V"   #'+herdr/status-visit-with-terminal
-        :n "n"   #'limen-herd-dispatch
-        :n "N"   (cmd! (require 'herdr-transient)
-                       (call-interactively #'herdr-transient--start))
+        :n "n"   #'herdr-status-new-agent
+        :n "N"   #'herdr-status-new-agent-of-harness
         :n ","   #'herdr-transient
         :n "q"   #'quit-window
         :n "?"   #'herdr-status-dispatch))
