@@ -2085,7 +2085,10 @@ file in the GUI window instead."
   (setq-local default-directory +dashboard-pwd-policy))
 
 ;; workspace pins
-(setq +workspaces-on-switch-project-behavior t)
+(setq +workspaces-on-switch-project-behavior t
+      doom-scratch-initial-major-mode 'org-mode)
+(map! :g "s-s" #'+workspace/toggle-scratch-buffer
+      :leader :desc "Toggle scratch buffer" "x" #'+workspace/toggle-scratch-buffer)
 (map! :leader
       (:prefix-map ("TAB" . "workspace")
        :desc "New unpinned workspace" "n" #'+workspace/new

@@ -371,16 +371,36 @@ This is the only way a workspace changes the project it belongs to."
     (message "Workspace '%s' pinned to %s"
              (+workspace-current-name) (abbreviate-file-name root))))
 
-(defun +workspace-pins-root-buffer (&optional workspace)
+(defun +workspace-pins-root-buffer (&optional workspace dont-restore)
   "Return WORKSPACE's own scratch buffer, rooted at the project it holds.
 A workspace that holds no project has none: the fallback buffer serves
-it, and that one belongs to the session rather than to any workspace."
+it, and that one belongs to the session rather than to any workspace.
+It starts in the mode `doom-scratch-initial-major-mode' names, the way
+the session's own scratch does.  DONT-RESTORE opens it empty instead of
+restoring what was left in it."
   (when-let* ((name (or workspace (+workspace-current-name)))
               ((+workspace-pinnable-p name))
               (root (+workspace-project-root name)))
-    (let ((buffer (doom-scratch-buffer nil nil (file-name-as-directory root) name)))
+    (let ((buffer (doom-scratch-buffer dont-restore
+                                       (doom--scratch-buffer-initial-mode)
+                                       (file-name-as-directory root) name)))
       (+ws-pin-buffer buffer name)
       buffer)))
+
+;;;###autoload
+(defun +workspace/toggle-scratch-buffer (&optional arg)
+  "Toggle the scratch buffer the current workspace owns.
+A workspace holding a project has one of its own, kept on disk under the
+workspace's name, so notes about one project stay out of the next.  The
+session workspaces hold no project and toggle the one Doom shares.  ARG
+opens the buffer empty rather than restoring what was left in it."
+  (interactive "P")
+  (if-let* (((bound-and-true-p persp-mode))
+            (buffer (+workspace-pins-root-buffer nil arg)))
+      (if-let* ((window (get-buffer-window buffer)))
+          (delete-window window)
+        (pop-to-buffer buffer))
+    (doom/toggle-scratch-buffer arg)))
 
 (defun +workspace-pins-show-root-buffer ()
   "Show the current workspace's root buffer when nothing real is on screen."
