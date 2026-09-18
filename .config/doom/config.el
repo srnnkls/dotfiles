@@ -2096,21 +2096,24 @@ file in the GUI window instead."
        :desc "Pin workspace to project" "P" #'+workspace/pin-project
        :desc "Terminal in project" "t" #'+ghostel/start-in-project)
       (:prefix ("r" . "herdr")
-       :desc "Status dashboard"           "r" #'herdr-status
+       :desc "Status dashboard"           "r" #'+herdr/status
        :desc "Project status dashboard"   "P" #'herdr-project-status
+       :desc "Global status dashboard"    "G" #'herdr-status
        :desc "Herdr menu"                 "R" #'herdr-transient
        :desc "Limen integration"          "e" #'limen-herdr-transient
        :desc "Jump to agent session"      "j" #'herdr-jump
        :desc "Jump in chosen terminal"    "t" #'+herdr/jump-with-terminal
-       :desc "Attach agent"               "a" #'herdr-attach-agent
+       :desc "Switch agent in workspace"  "a" #'herdr-switch-agent
+       :desc "Switch agent anywhere"      "A" (cmd! (herdr-switch-agent t))
        :desc "Attach pane"                "p" #'herdr-attach-pane
-       :desc "Attach whole Herdr session" "A" #'herdr-attach-session
        :desc "Route project to session"   "s" #'herdr-assign-project-session
        (:prefix ("m" . "memex")
         :desc "Search"         "s" #'memex-search
         :desc "Search messages" "m" #'memex-search-messages
         :desc "Search sessions" "S" #'memex-search-sessions
         :desc "View session"   "v" #'memex-view-session
+        :desc "Transcript of agent here" "a" #'memex-herdr-switch-session
+        :desc "Transcript of any agent"  "A" (cmd! (memex-herdr-switch-session t))
         :desc "Usage"          "u" #'memex-usage
         :desc "Resume record"  "r" #'memex-herdr-resume
         :desc "Show in agent"  "a" #'memex-anchor-show
@@ -2139,7 +2142,6 @@ file in the GUI window instead."
   (map! :leader
         (:prefix "o"
          :desc "Agent shell" "a" #'agent-shell))
-  (map! :g "s-a" #'+agent-shell/toggle)
   :config
   (setq agent-shell-anthropic-authentication
         (agent-shell-anthropic-make-authentication :login t)))
