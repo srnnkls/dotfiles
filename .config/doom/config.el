@@ -1110,6 +1110,37 @@ the ghostel buffer."
   "Side-window slot every agent terminal shares.
 One workspace shows one of them at a time, next to the window you work in.")
 
+(defun +terminal-work-window ()
+  "Return the window on this frame a file from a terminal belongs in.
+Terminals sit in popups, and a file opened from one lands on top of the
+agent you were reading unless it is sent somewhere you work."
+  (seq-find (lambda (window)
+              (not (or (+popup-window-p window)
+                       (window-dedicated-p window)
+                       (window-parameter window 'window-side))))
+            (window-list nil 'nomini)))
+
+(defun +terminal-display-in-selected-window (buffer alist)
+  "Show BUFFER in the selected window, whatever ALIST says about splitting.
+`find-file-other-window' asks for another window by putting
+`inhibit-same-window' in ALIST, which every same-window action honours by
+declining; a file opened from a terminal has already been sent to the
+window it belongs in, and splitting that one is the thing to avoid."
+  (display-buffer-same-window
+   buffer (remq (assq 'inhibit-same-window alist) alist)))
+
+(defun +ghostel-open-link-in-work-window-a (fn url)
+  "Open URL from a terminal in the window you work in.
+FN is `ghostel--open-link', which hands a file reference to
+`find-file-other-window' and takes whichever window that lands on -
+another popup as readily as anything else."
+  (if-let* (((derived-mode-p 'ghostel-mode))
+            (window (+terminal-work-window)))
+      (let ((display-buffer-overriding-action
+             (list #'+terminal-display-in-selected-window)))
+        (with-selected-window window (funcall fn url)))
+    (funcall fn url)))
+
 (use-package! ghostel
   :commands (ghostel ghostel-project)
   :init
@@ -1125,8 +1156,22 @@ One workspace shows one of them at a time, next to the window you work in.")
          :desc "Ghostel here"      "G" #'+ghostel/here))
   :config
   (add-hook 'ghostel-mode-hook #'+terminal/setup-fonts)
+  (advice-add 'ghostel--open-link :around #'+ghostel-open-link-in-work-window-a)
   ;; Unforwarded, C-g stays `keyboard-quit'; Claude Code binds ^G to its external editor.
   (setopt ghostel-keymap-exceptions (cons "C-g" ghostel-keymap-exceptions)))
+
+(defun +herdr/send-ctrl-b ()
+  "Send one C-b to the program in a herdr pane, or pass it through elsewhere.
+The client Emacs attaches a herdr terminal through keeps C-b as its own
+detach escape, hardcoded and deaf to the configured prefix, and holds
+the first of every pair back.  Sending the byte twice is how that client
+is told to let exactly one through; `C-b q' is the detach it would read
+instead, so the pair is the only safe spelling."
+  (interactive)
+  (if (and (bound-and-true-p herdr-terminal-id)
+           (evil-ghostel--terminal-live-p))
+      (ghostel-send-string "\x02\x02")
+    (evil-ghostel--passthrough-ctrl "b")))
 
 (use-package! evil-ghostel
   :after (ghostel evil)
