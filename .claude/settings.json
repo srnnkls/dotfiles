@@ -19,7 +19,19 @@
   "permissions": {
     "defaultMode": "auto"
   },
+  "model": "deepseek-flash[1m]",
   "hooks": {
+    "PostModelSwitch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/srnnkls/.local/bin/limen hook claude",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "CwdChanged": [
       {
         "hooks": [
@@ -235,7 +247,7 @@
   "effortLevel": "medium",
   "modelSettings": {
     "claude-fable-5-1": {
-      "effortLevel": "xhigh"
+      "effortLevel": "medium"
     },
     "gpt-6-astra": {
       "effortLevel": "medium"
