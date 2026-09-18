@@ -1,5 +1,23 @@
 {
   "aliasProvider": "anthropic",
   "bindAddress": "127.0.0.1",
-  "port": 18765
+  "port": 18765,
+  "deepseek": {
+    "models": [
+      "deepseek-flash",
+      "deepseek-v4-pro",
+      "deepseek-v4-flash",
+      "deepseek-v4-flash-vision-exp"
+    ],
+    "aliases": {
+      "deepseek-flash": "deepseek-flash",
+      "deepseek-v4-pro": "deepseek-v4-pro",
+      "deepseek-v4-flash": "deepseek-v4-flash",
+      "deepseek-v4-flash-vision-exp": "deepseek-v4-flash-vision-exp",
+      "ds-flash": "deepseek-flash",
+      "ds-v4-pro": "deepseek-v4-pro",
+      "ds-v4-flash": "deepseek-v4-flash",
+      "ds-v4-flash-vision-exp": "deepseek-v4-flash-vision-exp"
+    }
+  }
 }

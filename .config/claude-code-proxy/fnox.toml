@@ -1,0 +1,2 @@
+[secrets]
+DEEPSEEK_API_KEY = { provider = "getml-onepass", value = "op://Employee/DeepSeek/api_key" }

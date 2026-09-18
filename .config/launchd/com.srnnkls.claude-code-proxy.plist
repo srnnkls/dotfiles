@@ -6,12 +6,22 @@
   <string>com.srnnkls.claude-code-proxy</string>
   <key>ProgramArguments</key>
   <array>
+    <string>/Users/srnnkls/.local/bin/mise</string>
+    <string>exec</string>
+    <string>--</string>
+    <string>fnox</string>
+    <string>--non-interactive</string>
+    <string>--if-missing</string>
+    <string>error</string>
+    <string>exec</string>
+    <string>--replace</string>
+    <string>--</string>
     <string>/Users/srnnkls/.local/bin/claude-code-proxy</string>
     <string>serve</string>
     <string>--no-monitor</string>
   </array>
   <key>WorkingDirectory</key>
-  <string>/Users/srnnkls</string>
+  <string>/Users/srnnkls/.config/claude-code-proxy</string>
   <key>EnvironmentVariables</key>
   <dict>
     <key>HOME</key>

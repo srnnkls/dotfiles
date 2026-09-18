@@ -1,9 +1,8 @@
 # Local proxy
 
-The installed build combines upstream PRs [#133](https://github.com/raine/claude-code-proxy/pull/133)
-and [#134](https://github.com/raine/claude-code-proxy/pull/134), at commit
-`a912eb85d6a16ed576681d4ad67606c30b2e8bf3` on `srnnkls/claude-code-proxy`'s
-`local/anthropic-dashboard` branch.
+The installed build is commit `a301945` on `srnnkls/claude-code-proxy`'s
+`feat/deepseek-aliases` branch. It adds opt-in Anthropic passthrough, direct
+DeepSeek access, and config-defined DeepSeek model aliases on current upstream.
 
 ```sh
 mise run claude-proxy:start    # start now and enable at login
@@ -23,10 +22,25 @@ and explicit GPT/Kimi/etc. models route to their providers. Authentication stays
 in the existing client/provider stores. No wrapper, terminal multiplexer or
 dashboard is required to keep the proxy alive.
 
-Rebuild this exact version:
+## DeepSeek credentials
+
+launchd starts the proxy through `fnox --non-interactive`. The tracked
+`fnox.toml` points at `op://Employee/DeepSeek/api_key`; the machine-local
+`fnox.local.toml` holds its age-encrypted snapshot. Service startup reads only
+the local snapshot and fails instead of prompting when it is unavailable.
+
+Refresh the snapshot after changing the 1Password item:
+
+```sh
+fnox -c ~/.config/claude-code-proxy/fnox.toml sync \
+  --provider age-local --local-file --force DEEPSEEK_API_KEY
+mise run claude-proxy:restart
+```
+
+## Rebuild
 
 ```sh
 cargo install --git https://github.com/srnnkls/claude-code-proxy \
-  --rev a912eb85d6a16ed576681d4ad67606c30b2e8bf3 --locked --root "$HOME/.local"
+  --rev a301945 --locked --root "$HOME/.local"
 mise run claude-proxy:restart
 ```

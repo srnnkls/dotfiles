@@ -71,6 +71,7 @@
 
 [claude.files]
 ".config/claude-code-proxy/config.json" = { target = "~/.config/claude-code-proxy/config.json", type = "symbolic" }
+".config/claude-code-proxy/fnox.toml" = { target = "~/.config/claude-code-proxy/fnox.toml", type = "symbolic" }
 ".claude/mise.toml" = { target = "~/.claude/mise.toml", type = "symbolic" }
 ".claude/settings.json" = { target = "~/.claude/settings.json", type = "symbolic" }
 ".claude/hooks/herdr-cwd.py" = { target = "~/.claude/hooks/herdr-cwd.py", type = "symbolic" }
