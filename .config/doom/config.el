@@ -1180,7 +1180,9 @@ instead, so the pair is the only safe spelling."
   (setq evil-ghostel-escape 'evil)
   (map! :map evil-ghostel-mode-map
         "C-c <escape>" (cmd! (ghostel-send-key "escape"))
+        "C-c C-t" #'memex-herdr-open-agent-session
         :i "C-h" (cmd! (ghostel-send-key "backspace"))
+        :i "C-b" #'+herdr/send-ctrl-b
         :i "S-<return>" (cmd! (ghostel-send-key "return" "shift"))))
 
 ;; cooked
