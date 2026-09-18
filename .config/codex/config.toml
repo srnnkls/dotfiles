@@ -1,6 +1,6 @@
-model = "gpt-5.6-luna"
+model = "gpt-5.6-sol"
 personality = "pragmatic"
-model_reasoning_effort = "low"
+model_reasoning_effort = "medium"
 plan_mode_reasoning_effort = "xhigh"
 service_tier = "default"
 approvals_reviewer = "auto_review"
@@ -28,6 +28,7 @@ enabled = true
 
 [hooks.state."/Users/srnnkls/.codex/hooks.json:post_tool_use:0:0"]
 trusted_hash = "sha256:8bb2fb06c8609cc1c0c2212768c2fdaad156c0a512fc324e689ba4c62516b135"
+enabled = true
 
 [hooks.state."/Users/srnnkls/.codex/hooks.json:user_prompt_submit:0:0"]
 trusted_hash = "sha256:3803a804630e856a6435e97833a823b462ee4a220add9b91abbb506d4710ba34"
@@ -49,6 +50,10 @@ trusted_hash = "sha256:78d85b89c22f2cdd852d579b5291bf3665cd10f4aa4cf99b90b7a6040
 
 [hooks.state."/Users/srnnkls/.codex/hooks.json:pre_tool_use:1:0"]
 trusted_hash = "sha256:5e82da8ca8c91177c964958125a335e69b2e6e9e2f98120f6f3e279769832122"
+
+[hooks.state."/Users/srnnkls/.codex/hooks.json:post_tool_use:1:0"]
+trusted_hash = "sha256:37d96d555dc8d2de106fa6f7b27a35cd06c69cee51084b24911ee7e5b823e501"
+enabled = true
 
 [features]
 hooks = true
