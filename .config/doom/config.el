@@ -715,6 +715,9 @@ branch name with the start-point's name (sans remote prefix)."
                                       (magit--expand-worktree dir) start-point))
             (magit-diff-visit-directory dir))))))))
 
+;; Read by evil-collection-magit at load time; `after!' would be too late.
+(setq evil-collection-magit-want-horizontal-movement t)
+
 (after! (magit evil-collection-magit)
   (dolist (change evil-collection-magit-popup-changes)
     (ignore-errors
