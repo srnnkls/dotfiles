@@ -1975,7 +1975,9 @@ again."
   :commands (memex-search memex-search-messages memex-search-sessions
                           memex-view-session memex-usage)
   :init
-  (setq memex-view-display-action '(display-buffer-same-window))
+  (set-popup-rule! "^\\*memex session " :quit nil :ttl nil :side 'right :width 120
+    :slot +agent-window-slot)
+  (setq memex-view-display-action nil)
   :config
   (map! :map memex-search-map
         "M-s m" #'memex-search-cycle-mode
@@ -1984,7 +1986,8 @@ again."
 
 (use-package! memex-herdr
   :load-path "~/projects/memex.el"
-  :commands (memex-herdr-resume memex-herdr-open-agent-session))
+  :commands (memex-herdr-resume memex-herdr-open-agent-session
+                                memex-herdr-switch-session))
 
 (use-package! memex-anchor
   :load-path "~/projects/memex.el"
