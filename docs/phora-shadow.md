@@ -1,14 +1,17 @@
 # Phora shadow deployment
 
-`bin/phora-shadow` evaluates the active Dotter deployment through Phora without changing the live home. `phora.toml` is generated from the selected packages, machine-local mappings, and hook-created links. Until cutover, Dotter remains the mapping source of truth.
+`phora.toml` is the hand-maintained Phora expression of the Dotter packages. It uses six shared sources, named package bindings and seven destination roots. File renames use native `take` mappings; directory links use `collapse`. All paths point inside the local probe home.
+
+`bin/phora-shadow` compares this manifest against the active Dotter deployment in a fresh, isolated directory. Dotter supplies the expected inventory independently; the test does not generate or rewrite the Phora configuration.
 
 Run from the migration worktree:
 
 ```sh
 export UV_CACHE_DIR=/private/tmp/phora-shadow-tools
-uv run --script bin/phora-shadow manifest --reference "$HOME/dotfiles" > phora.toml
 uv run --script bin/phora-shadow run --reference "$HOME/dotfiles"
 ```
+
+Edit `phora.toml` directly when a package mapping changes. The probe writes only its source snapshots, path overrides and evidence into ignored temporary output.
 
 The runner prints the retained shadow root and report path. A nonzero exit means a projection difference, changed reference, or failed lifecycle check; inspect `report.md` and `comparison.json`. Do not use bare `phora sync` for validation: it lacks the runner's snapshots and filesystem confinement.
 

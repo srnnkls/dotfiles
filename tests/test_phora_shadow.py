@@ -109,7 +109,7 @@ def test_comparison_detects_drift():
         assert shadow.inventory(original, roots) == before
 
 
-def test_manifest_projection_contract():
+def test_probe_overlay_keeps_shared_source_bindings():
     with tempfile.TemporaryDirectory(
         prefix="phora-shadow-", dir="/private/tmp"
     ) as directory:
@@ -118,35 +118,29 @@ def test_manifest_projection_contract():
         source.mkdir()
         (source / ".zshrc").write_text("shell\n")
         (source / "agents").mkdir()
-        items = [
-            shadow.Mapping(
-                name="shell",
-                package="zsh",
-                source=source / ".zshrc",
-                destination=".zshrc",
-                directory_link=False,
-                origin="dotter",
-            ),
-            shadow.Mapping(
-                name="agents",
-                package="tropos",
-                source=source / "agents",
-                destination=".claude/agents",
-                directory_link=True,
-                origin="dotter",
-            ),
-        ]
-        manifest = tomllib.loads(shadow.configuration(items, {"dotfiles": source}))
-        assert manifest["targets"]["shell"]["path"] == ".phora-shadow/home/."
-        assert manifest["targets"]["agents"]["sources"]["agents"]["collapse"] is True
+        manifest = tomllib.loads("""
+version = 1
+[sources.dotfiles]
+path = "."
+deploy = "link"
+[targets.home]
+path = ".phora-shadow/home"
+sources.shell = { source = "dotfiles", take = [".zshrc"], collapse = false }
+[targets.claude]
+path = ".phora-shadow/home/.claude"
+sources.agents = { source = "dotfiles", take = ["agents/**"], collapse = true }
+""")
         override = tomllib.loads(
             shadow.overlay(
                 manifest, root, {"dotfiles": source}, {"dotfiles": root / "snapshot"}
             )
         )
-        assert override["version"] == 1
-        assert override["targets"]["agents"]["path"] == str(root / "home/.claude")
-        assert override["sources"]["shell"]["path"] == str(root / "snapshot")
+        assert override["targets"]["home"]["path"] == str(root / "home")
+        assert override["targets"]["claude"]["path"] == str(root / "home/.claude")
+        assert override["sources"]["dotfiles"]["path"] == str(root / "snapshot")
+        assert all("sources" not in t for t in override["targets"].values())
+        assert manifest["targets"]["home"]["sources"]["shell"]["take"] == [".zshrc"]
+
 
 
 if __name__ == "__main__":
