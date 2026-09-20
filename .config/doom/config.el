@@ -278,38 +278,9 @@ daemon serving only terminal clients has to ask the defaults database instead."
 ;; embark
 
 (after! embark
-
   (setq embark-indicators-bak embark-indicators)
   (setq embark-prompter #'embark-completing-read-prompter)
-  (setq embark-indicators '(embark-highlight-indicator embark-isearch-highlight-indicator embark-minimal-indicator))
-
-  (defun +embark/restart-after-buffer-kill (&rest _)
-    (let* ((session (vertico-repeat--current))
-           (session-with-index (+vertico-repeat/add-candidate-index session))
-           (vertico-repeat-history session-with-index)
-           (vertico-repeat-previous 1))
-      (message "His: %s" vertico-repeat-history)))
-
-  (cl-defun +embark/restart-vertico (&rest rest &key run target &allow-other-keys)
-    "Similar to `embark--restart', but aware of the currently selected candidate
-     in Vertico."
-    (message "Target: %s" target)
-    (message "Cands: %s" (minibuffer-contents))
-    (when run
-      (let* ((session (vertico-repeat--current))
-             (history (+vertico-repeat/add-candidate-index session))
-             (vertico-repeat-history history))
-        (apply run rest))))
-
-  (setf (alist-get 'kill-buffer embark-target-injection-hooks) '((lambda (&rest _) (message "Sess: %s" (vertico-repeat--current)))))
-  (setf (alist-get 'kill-buffer embark-pre-action-hooks) nil)
-  (setf (alist-get 'kill-buffer embark-post-action-hooks) nil)
-  (setf (alist-get 'kill-buffer embark-around-action-hooks) '(+embark/restart-vertico))
-
-  (defun +vertico-embark/kill-buffer (&optional arg)
-    (interactive "P")
-    (let ((embark-default-action-overrides '((buffer . kill-buffer))))
-      (embark-dwim arg))))
+  (setq embark-indicators '(embark-highlight-indicator embark-isearch-highlight-indicator embark-minimal-indicator)))
 
 (after! vertico-repeat
   (defun +vertico-repeat/get-candidate-from-session (session)
@@ -329,23 +300,41 @@ daemon serving only terminal clients has to ask the defaults database instead."
 
 (after! vertico
   (map! :map vertico-map
-        "S-<return>" #'vertico-exit-input)
+        "S-<return>" #'vertico-exit-input
+        "C-k" #'+vertico/kill-buffer
+        "C-t" #'embark-select)
 
-  (defvar +vertico-buffer-map
-    (let ((map (make-sparse-keymap)))
-      (keymap-set map "C-k" #'+vertico-embark/kill-buffer)
-      map))
+  (defun +vertico--candidate-buffer (cand)
+    "Return the buffer named by CAND, a completion candidate string.
+Consult names the buffer or file in CAND's `multi-category' property; Embark
+wraps a candidate one level deeper when it stores a selection."
+    (pcase (get-text-property 0 'multi-category cand)
+      (`(buffer . ,name) (get-buffer name))
+      (`(file . ,path) (get-file-buffer path))
+      (`(,_ . ,inner) (and (stringp inner) (+vertico--candidate-buffer inner)))
+      (_ (and (eq 'buffer (vertico--metadata-get 'category))
+              (get-buffer cand)))))
 
-  (defun +consult-buffer-keymap-a (orig-fun &rest args)
-    "Advice to use a custom keymap during a Vertico session."
-    (let ((original-map vertico-map))
-      (unwind-protect
-          (progn
-            (setq vertico-map (make-composed-keymap +vertico-buffer-map vertico-map))
-            (apply orig-fun args))
-        (setq vertico-map original-map))))
+  (defun +vertico--selected-buffers ()
+    "Return the buffers of the candidates selected with `embark-select'."
+    (delq nil (mapcar (lambda (item) (+vertico--candidate-buffer (car item)))
+                      embark--selection)))
 
-  (advice-add '+vertico/switch-workspace-buffer :around #'+consult-buffer-keymap-a)
+  (defun +vertico/kill-buffer (&optional arg)
+    "Kill the buffer at the current Vertico candidate, then refresh the list.
+Kill every candidate selected with `embark-select' when there is a selection.
+Falls back to `vertico-previous' when the candidate names no buffer."
+    (interactive "P")
+    (let ((buffers (or (+vertico--selected-buffers)
+                       (when-let* ((cand (vertico--candidate))
+                                   (buf (+vertico--candidate-buffer cand)))
+                         (list buf)))))
+      (if (null buffers)
+          (vertico-previous arg)
+        (dolist (buf buffers)
+          (kill-buffer buf))
+        (setq embark--selection nil)
+        (embark--restart))))
 
   (defun +vertico/repeat--restore (session)
     "Restore Vertico SESSION for `vertico-repeat'."
@@ -1930,7 +1919,8 @@ again."
   :load-path "~/projects/cera"
   :defer t
   :init
-  (setq cera-input-fontifier #'cera-fontify-input-as-markdown))
+  (setq cera-input-fontifier #'cera-fontify-input-as-markdown
+        cera-space-below 16))
 
 (use-package! evil-cera
   :after (evil cera)

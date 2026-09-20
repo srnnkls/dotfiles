@@ -334,12 +334,14 @@ loaded, so this loads them rather than offering an empty picker."
           (expand-file-name choice)))))
 
 ;;;###autoload
-(defun +workspace/new-pinned-project (root &optional another)
+(defun +workspace/new-pinned-project (root &optional another find-file)
   "Switch to the workspace of project ROOT, creating it when there is none.
 The workspace is named after the project.  A project that already has
 one is reused; ANOTHER, which a prefix argument asks for, offers to add
-a second workspace for the same directory instead."
-  (interactive (list (+workspace--read-project) current-prefix-arg))
+a second workspace for the same directory instead.  FIND-FILE goes on to
+ask for a file in the project, and leaves the workspace on its scratch
+buffer when that prompt is dismissed."
+  (interactive (list (+workspace--read-project) current-prefix-arg t))
   (let* ((root (file-truename (expand-file-name root)))
          (existing (+workspace-for-project root))
          (name (cond
@@ -353,7 +355,18 @@ a second workspace for the same directory instead."
     (+workspace-pins-show-root-buffer)
     (+workspace-message (format "Workspace '%s' on %s" name (abbreviate-file-name root))
                         'success)
+    (when find-file
+      (+workspace-pins--find-file root))
     name))
+
+(defun +workspace-pins--find-file (root)
+  "Ask for a file in project ROOT, or stay on the workspace's root buffer.
+Dismissing the prompt leaves the scratch buffer the workspace opened on."
+  (require 'projectile)
+  (let ((default-directory (file-name-as-directory (expand-file-name root))))
+    (condition-case nil
+        (call-interactively #'projectile-find-file)
+      (quit (+workspace-pins-show-root-buffer)))))
 
 ;;;###autoload
 (defun +workspace/pin-project (root)
