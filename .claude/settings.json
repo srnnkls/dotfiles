@@ -19,7 +19,7 @@
   "permissions": {
     "defaultMode": "auto"
   },
-  "model": "deepseek-flash[1m]",
+  "model": "opus[1m]",
   "hooks": {
     "PostModelSwitch": [
       {
