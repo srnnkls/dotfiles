@@ -35,3 +35,7 @@ The runner does not load launch agents, execute shell startup files, install wor
 Shadow roots contain private configuration snapshots. Keep them private; use `trash <shadow-root>` when they are no longer needed. Do not publish their contents.
 
 Native projection semantics: [Phora](https://github.com/srnnkls/phora).
+
+## Canonical Tropos packages
+
+Use the separate [Tropos probe](tropos-phora.md) to deploy the Henia migration and its transitive Loqui dependency for all four harnesses. It has independent state and a dedicated probe home.

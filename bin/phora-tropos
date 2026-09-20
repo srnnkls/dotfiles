@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Deploy the canonical Tropos migration into this branch's Phora probe home."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import tomllib
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--tropos",
+        type=Path,
+        default=Path.home() / "projects/tropos/.worktrees/henia-phora",
+    )
+    parser.add_argument("--loqui", type=Path, default=Path.home() / "projects/loqui")
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[1]
+    config = root / ".phora/tropos"
+    tropos = args.tropos.expanduser().resolve(strict=True)
+    loqui = args.loqui.expanduser().resolve(strict=True)
+    manifest = tomllib.loads((config / "phora.toml").read_text())
+    probe = root / ".phora-shadow/tropos"
+    for name, target in manifest["targets"].items():
+        destination = (config / target["path"]).resolve()
+        if not destination.is_relative_to(probe / "home"):
+            raise ValueError(f"Target {name} escapes the probe home: {destination}")
+    for name in ("cache", "state"):
+        destination = (config / manifest["paths"][name]).resolve()
+        if not destination.is_relative_to(probe):
+            raise ValueError(f"{name} escapes the probe tree: {destination}")
+    # Compiling first leaves the installed bundle untouched on validation errors.
+    subprocess.run(
+        ["python3", str(tropos / "scripts/build-harnesses.py"), "--loqui", str(loqui)],
+        cwd=tropos,
+        check=True,
+    )
+    overlay = ["version = 1"]
+    for name in manifest["sources"]:
+        overlay += ["", f"[sources.{name}]"]
+        if name == "tropos-dependencies":
+            source = tropos / ".henia/packages/dependencies"
+            key = "git"
+        elif name == "helper-scripts":
+            overlay += ["path = " + json.dumps(str(tropos))]
+            continue
+        else:
+            harness = (
+                "codex" if name == "codex-entrypoint" else name.removeprefix("tropos-")
+            )
+            source = tropos / ".henia/build" / harness
+            key = "path"
+        revision = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=source, text=True
+        ).strip()
+        overlay += [
+            key + " = " + json.dumps(str(source)),
+            "rev = " + json.dumps(revision),
+        ]
+    for name, target in manifest["targets"].items():
+        overlay += [
+            "",
+            f"[targets.{name}]",
+            "path = " + json.dumps(str((config / target["path"]).resolve())),
+        ]
+    local = config / "phora.local.toml"
+    local.write_text("\n".join(overlay) + "\n")
+    subprocess.run(
+        ["phora", "sync", "--fast-forward", "--prune", "--no-progress"],
+        cwd=config,
+        check=True,
+    )
+    # Phora persists the lock after post_sync, so check composition pins here.
+    subprocess.run(
+        ["python3", str(root / "tests/scrut/check-tropos.py"), str(root), "--lock"],
+        check=True,
+    )
+    print(f"Tropos deployed and checked: {probe / 'home'}")
+
+
+if __name__ == "__main__":
+    main()

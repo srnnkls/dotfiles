@@ -2,6 +2,8 @@
 
 Personal configuration files managed with [dotter](https://github.com/SuperCuber/dotter).
 
+The Phora branch also provides the [complete Tropos deployment probe](docs/tropos-phora.md), including its transitive Loqui dependency.
+
 ## Contents
 
 | Config          | Description                                                                                           |
