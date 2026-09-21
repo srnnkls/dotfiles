@@ -1,6 +1,8 @@
 # Phora shadow deployment
 
-`phora.toml` is the hand-maintained Phora expression of the Dotter packages. It uses six shared sources, named package bindings and seven destination roots. File renames use native `take` mappings; directory links use `collapse`. All paths point inside the local probe home.
+`phora.toml` is the hand-maintained Phora expression of the Dotter packages. Its six sources select configuration trees recursively with `directory/` patterns. The home binding takes those trees and lists only the path renames. All seven destination roots stay inside the local probe home.
+
+Flat layout and Tropos directory collapse use Phora defaults. `collapse = false` is explicit only for the four bindings that must preserve Dotter's individual file links: home, FAS, OpenCode and Pi. `deploy = "link"` remains explicit because Phora defaults to copies.
 
 `bin/phora-shadow` compares this manifest against the active Dotter deployment in a fresh, isolated directory. Dotter supplies the expected inventory independently; the test does not generate or rewrite the Phora configuration.
 

@@ -1,4 +1,4 @@
-# Dotter-equivalent packages. All destinations stay inside the local probe home.
+# Local-only expression of the Dotter deployment.
 version = 1
 
 [defaults]
@@ -12,27 +12,37 @@ state = ".phora-shadow/state"
 path = "."
 deploy = "link"
 allow_symlinks = true
-include = [".cargo/**", ".config/**", ".claude/**", ".zshrc", ".zshenv", ".zfunc/**", "bin/**"]
+include = [
+  ".config/amethyst/", ".config/anax/", ".config/fnox/", ".config/herdr/",
+  ".cargo/config.toml", ".config/kache/", ".config/mise/",
+  ".config/doom/", ".config/doom-legacy/", ".config/zellij/", ".config/ripgrep/",
+  ".zshrc", ".zshenv", ".zfunc/",
+  ".config/claude-code-proxy/config.json", ".config/claude-code-proxy/fnox.toml",
+  ".claude/mise.toml", ".claude/settings.json", ".claude/hooks/herdr-cwd.py",
+  ".claude/file-suggestion.sh", ".claude/keybindings.json", ".claude/commands/", ".claude/output-styles/",
+  ".config/codex/config.toml", ".config/codex/hooks.json",
+  "bin/emacsclient-server-edit", "bin/emacs-server-up", "bin/e", "bin/limen", "bin/doom-legacy", "bin/emacs-legacy",
+  ".config/launchd/io.code17.colorterm.plist", ".config/launchd/com.srnnkls.claude-code-proxy.plist",
+  ".config/iterm2/autolaunch/iterm_cwd.py",
+]
 
 [sources.opencode]
 path = "."
 root = ".opencode"
 deploy = "link"
-allow_symlinks = true
-include = ["opencode.json", "opencode.local.json", "plugin/**"]
+include = ["opencode.json", "opencode.local.json", "plugin/"]
 
 [sources.pi]
 path = "."
 root = ".pi"
 deploy = "link"
-allow_symlinks = true
-include = ["extensions/**", "settings/pi-vertex.json", "fnox.toml"]
+include = ["extensions/", "settings/pi-vertex.json", "fnox.toml"]
 
 [sources.tropos]
 path = ".cache/tropos"
 deploy = "link"
 allow_symlinks = true
-include = ["agents/**", "skills/**", "instructions/AGENTS.md"]
+include = ["agents/", "skills/", "instructions/AGENTS.md"]
 
 [sources.tropos-skills]
 path = ".cache/tropos"
@@ -44,88 +54,29 @@ allow_symlinks = true
 path = ".cache/tropos"
 root = "rules/fas"
 deploy = "link"
-allow_symlinks = true
 
 [targets.home]
 path = ".phora-shadow/home"
-layout = "flat"
 
-[targets.home.sources]
-amethyst = { source = "dotfiles", collapse = false, take = [".config/amethyst/amethyst.yml"] }
-anax = { source = "dotfiles", collapse = false, take = [".config/anax/config.toml"] }
-fnox = { source = "dotfiles", collapse = false, take = [".config/fnox/config.toml"] }
-herdr = { source = "dotfiles", collapse = false, take = [".config/herdr/config.toml"] }
-cargo = { source = "dotfiles", collapse = false, take = [".cargo/config.toml", ".config/kache/config.toml"] }
-mise = { source = "dotfiles", collapse = false, take = [".config/mise/config.toml", ".config/mise/tasks/**"] }
-zsh = { source = "dotfiles", collapse = false, take = [".zshrc", ".zshenv", ".zfunc/**"] }
-zellij = { source = "dotfiles", collapse = false, take = [".config/zellij/config.kdl", ".config/zellij/themes/**", ".config/zellij/layouts/**"] }
-ripgrep = { source = "dotfiles", collapse = false, take = [".config/ripgrep/config"] }
-local = { source = "dotfiles", collapse = false, take = [".config/mise/config.local.toml"] }
-
-[targets.home.sources.doom]
-source = "dotfiles"
+[targets.home.sources.dotfiles]
 collapse = false
 take = [
-  ".config/doom/init.el", ".config/doom/cli.el", ".config/doom/config.el",
-  ".config/doom/packages.el", ".config/doom/custom.el",
-  ".config/doom/themes/**", ".config/doom/snippets/**", ".config/doom/lisp/**",
-]
-
-[targets.home.sources.doom-legacy]
-source = "dotfiles"
-collapse = false
-take = [
-  ".config/doom-legacy/init.el", ".config/doom-legacy/cli.el", ".config/doom-legacy/config.el",
-  ".config/doom-legacy/packages.el", ".config/doom-legacy/custom.el",
-  ".config/doom-legacy/themes/**", ".config/doom-legacy/snippets/**", ".config/doom-legacy/lisp/**",
-]
-
-[targets.home.sources.claude]
-source = "dotfiles"
-collapse = false
-take = [
-  ".config/claude-code-proxy/config.json", ".config/claude-code-proxy/fnox.toml",
-  ".claude/mise.toml", ".claude/settings.json", ".claude/hooks/herdr-cwd.py",
-  ".claude/file-suggestion.sh", ".claude/keybindings.json",
-  ".claude/commands/**", ".claude/output-styles/**",
-]
-
-[targets.home.sources.codex]
-source = "dotfiles"
-collapse = false
-take = [
+  "**",
   { ".config/codex/config.toml" = ".codex/config.toml" },
   { ".config/codex/hooks.json" = ".codex/hooks.json" },
-]
-
-[targets.home.sources.bin]
-source = "dotfiles"
-collapse = false
-take = [
   { "bin/emacsclient-server-edit" = ".local/bin/emacsclient-server-edit" },
   { "bin/emacs-server-up" = ".local/bin/emacs-server-up" },
   { "bin/e" = ".local/bin/e" },
   { "bin/limen" = ".local/bin/limen" },
   { "bin/doom-legacy" = ".local/bin/doom-legacy" },
   { "bin/emacs-legacy" = ".local/bin/emacs-legacy" },
-]
-
-[targets.home.sources.launchd]
-source = "dotfiles"
-collapse = false
-take = [
   { ".config/launchd/io.code17.colorterm.plist" = "Library/LaunchAgents/io.code17.colorterm.plist" },
   { ".config/launchd/com.srnnkls.claude-code-proxy.plist" = "Library/LaunchAgents/com.srnnkls.claude-code-proxy.plist" },
+  { ".config/iterm2/autolaunch/iterm_cwd.py" = ".config/iterm2/AppSupport/Scripts/AutoLaunch/iterm_cwd.py" },
 ]
-
-[targets.home.sources.iterm]
-source = "dotfiles"
-collapse = false
-take = [{ ".config/iterm2/autolaunch/iterm_cwd.py" = ".config/iterm2/AppSupport/Scripts/AutoLaunch/iterm_cwd.py" }]
 
 [targets.home.sources.helpers]
 source = "tropos"
-collapse = false
 take = [
   { "skills/peer/scripts/peer" = ".local/bin/peer" },
   { "skills/issue/scripts/issue" = ".local/bin/issue" },
@@ -137,24 +88,24 @@ sources.fas = { collapse = false }
 
 [targets.claude]
 path = ".phora-shadow/home/.claude"
-sources.tropos = { take = ["agents/**", "skills/**"], collapse = true }
-sources.instructions = { source = "tropos", take = [{ "instructions/AGENTS.md" = "CLAUDE.md" }], collapse = false }
+sources.tropos = { take = ["agents/", "skills/"] }
+sources.instructions = { source = "tropos", take = [{ "instructions/AGENTS.md" = "CLAUDE.md" }] }
 
 [targets.codex]
 path = ".phora-shadow/home/.codex"
-sources.tropos = { take = ["agents/**"], collapse = true }
+sources.tropos = { take = ["agents/"] }
 
 [targets.codex-skills]
 path = ".phora-shadow/home/.codex/skills"
-sources.tropos-skills = { collapse = true }
+sources = ["tropos-skills"]
 
 [targets.opencode]
 path = ".phora-shadow/home/.config/opencode"
 sources.opencode = { collapse = false }
-sources.instructions = { source = "tropos", take = [{ "instructions/AGENTS.md" = "AGENTS.md" }], collapse = false }
+sources.instructions = { source = "tropos", take = [{ "instructions/AGENTS.md" = "AGENTS.md" }] }
 
 [targets.pi]
 path = ".phora-shadow/home/.pi/agent"
 sources.pi = { collapse = false }
-sources.tropos = { take = ["agents/**", "skills/**"], collapse = true }
-sources.instructions = { source = "tropos", take = [{ "instructions/AGENTS.md" = "AGENTS.md" }], collapse = false }
+sources.tropos = { take = ["agents/", "skills/"] }
+sources.instructions = { source = "tropos", take = [{ "instructions/AGENTS.md" = "AGENTS.md" }] }
