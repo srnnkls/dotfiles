@@ -34,19 +34,19 @@ deploy = "link"
 include = ["extensions/", "settings/pi-vertex.json", "fnox.toml"]
 
 [sources.tropos]
-path = "/Users/srnnkls/projects/tropos"
+path = "~/projects/tropos"
 deploy = "link"
 allow_symlinks = true
 include = ["agents/", "skills/", "instructions/AGENTS.md"]
 
 [sources.tropos-skills]
-path = "/Users/srnnkls/projects/tropos"
+path = "~/projects/tropos"
 root = "skills"
 deploy = "link"
 allow_symlinks = true
 
 [sources.fas]
-path = "/Users/srnnkls/projects/tropos"
+path = "~/projects/tropos"
 root = "rules/fas"
 deploy = "link"
 
