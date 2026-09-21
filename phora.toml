@@ -1,3 +1,7 @@
+[hooks]
+pre_sync = "bin/phora-tropos --build-only"
+post_sync = "scrut test tests/scrut/tropos.md"
+
 [sources]
 amethyst = { path = ".", root = ".config/amethyst", deploy = "link" }
 anax = { path = ".", root = ".config/anax", deploy = "link" }
@@ -11,12 +15,15 @@ doom-legacy = { path = ".", root = ".config/doom-legacy", deploy = "link" }
 fas = { repo = "srnnkls/tropos", root = "rules/fas" }
 fnox = { path = ".", root = ".config/fnox", deploy = "link" }
 herdr = { path = ".", root = ".config/herdr", deploy = "link" }
+issue = { path = ".phora-shadow/tropos/source/.henia/build/claude", root = "skills/issue/scripts", deploy = "link", include = ["issue"] }
 iterm2 = { path = ".", root = ".config/iterm2", deploy = "link", exclude = ["**/__pycache__/", "**/.DS_Store"] }
 kache = { path = ".", root = ".config/kache", deploy = "link" }
 launchd = { path = ".", root = ".config/launchd", deploy = "link" }
 mise = { path = ".", root = ".config/mise", deploy = "link" }
 opencode = { path = ".", root = ".opencode", deploy = "link", include = ["opencode.json", "opencode.local.json", "plugin/"] }
+peer = { path = ".phora-shadow/tropos/source/.henia/build/claude", root = "skills/peer/scripts", deploy = "link", include = ["peer"] }
 pi = { path = ".", root = ".pi", deploy = "link", include = ["extensions/", "settings/pi-vertex.json", "fnox.toml"] }
 ripgrep = { path = ".", root = ".config/ripgrep", deploy = "link" }
+tropos = { path = ".phora-shadow/tropos/source/.henia/packages/tropos", transitive = true, exclude = ["phora.toml"] }
 zellij = { path = ".", root = ".config/zellij", deploy = "link" }
-zsh = { path = ".", deploy = "link", include = [".zshrc", ".zshenv", ".zfunc/"] }
+zsh = { path = ".", deploy = "link", include = ["/.zshrc", "/.zshenv", "/.zfunc/"] }

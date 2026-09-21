@@ -2,7 +2,7 @@
 
 Shared sources have no active targets. The local deployment selects programs.
 XDG configuration directories keep their repository paths, with no leaf aliases.
-Tropos has its separate probe.
+One Tropos source supplies Claude, Codex and Pi; OMP reads Claude in the same local home.
 
 ```scrut
 $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - "$TESTDIR/../.." <<'PY'
@@ -13,17 +13,25 @@ $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - 
 > local = tomllib.loads((root / "phora.local.example.toml").read_text())
 > assert "targets" not in config and "paths" not in config
 > assert "include" not in config["sources"]["claude"]
-> assert config["sources"].keys() == local["targets"].keys()
-> assert "home" not in local["targets"]
+> assert "home" not in local["targets"] and "omp" not in local["targets"]
+> assert config["sources"]["tropos"]["transitive"] is True
+> assert not any(name.startswith("tropos-") for name in config["sources"])
 > for name, source in config["sources"].items():
+>     if name in {"tropos", "peer", "issue"}:
+>         continue
 >     target = local["targets"][name]
->     assert list(target["sources"]) == [name]
+>     assert name in target["sources"]
 >     if isinstance(target["sources"], dict):
 >         assert "take" not in target["sources"][name]
 >     root = source.get("root", "")
 >     if root.startswith(".config/"):
 >         assert root == f".config/{name}"
 >         assert target["path"] == f".phora-shadow/home/{root}"
+> for harness, name, path in [("claude", "claude", ".claude"), ("codex", "codex-skills", ".codex"), ("pi", "pi", ".pi/agent")]:
+>     target = local["targets"][name]
+>     assert target["path"] == f".phora-shadow/home/{path}"
+>     assert target["sources"]["tropos"]["branch"] == harness
+>     assert not target.get("imports")
 > print("shared sources, local program targets and identity config paths OK")
 > PY
 shared sources, local program targets and identity config paths OK

@@ -237,5 +237,37 @@ sources = ["shell"]
     assert manifest["sources"]["fas"]["root"] == "rules/fas"
 
 
+def test_dotter_comparison_keeps_local_bindings_in_combined_targets():
+    manifest = {
+        "sources": {name: {} for name in ("claude", "tropos", "peer", "issue")},
+        "targets": {
+            "claude": {
+                "path": ".phora-shadow/home/.claude",
+                "sources": {
+                    "claude": {"collapse": False},
+                    "tropos": {"branch": "claude"},
+                },
+            },
+            "codex-skills": {
+                "path": ".phora-shadow/home/.codex",
+                "sources": {"tropos": {"branch": "codex"}},
+            },
+        },
+    }
+    projection = shadow.dotfiles_projection(manifest)
+    assert set(projection["sources"]) == {"claude"}
+    assert projection["targets"] == {
+        "claude": {
+            "path": ".phora-shadow/home/.claude",
+            "sources": {"claude": {"collapse": False}},
+        }
+    }
+    assert "tropos" in manifest["targets"]["claude"]["sources"]
+    with pytest.raises(ValueError, match="Unexpected hooks"):
+        shadow.dotfiles_projection(
+            manifest | {"hooks": {"pre_sync": "unexpected-command"}}
+        )
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

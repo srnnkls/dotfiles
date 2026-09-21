@@ -1,6 +1,6 @@
 # Phora shadow deployment
 
-`phora.toml` is the shared source catalog, with one source per program and no deployment targets. The ignored `phora.local.toml` selects programs and supplies this machine's target paths, cache/state locations and checkout overrides. Keep or remove target entries to choose programs; Phora merges the two files natively.
+`phora.toml` is the shared source catalog and Henia build hook, with no machine deployment targets. The ignored `phora.local.toml` selects programs and supplies this machine's target paths, cache/state locations and checkout overrides. Keep or remove target entries to choose programs; Phora merges the two files natively.
 
 Start with the committed example, whose destinations are all inside the probe home:
 
@@ -29,7 +29,7 @@ The runner prints the retained shadow root and report path. A nonzero exit means
 
 ## Evidence
 
-The comparison covers logical destinations, resolved source identities, content hashes, file modes, directory-link boundaries, the Dotter cache's managed artifacts for these programs and the complete Claude source tree. Legacy Tropos skills, agents, instructions and helpers are excluded: the separate canonical probe owns them. Unmanaged entries within mapped directories and Codex's `.system` skills are copied into the shadow and checked for preservation.
+The comparison covers logical destinations, resolved source identities, content hashes, file modes, directory-link boundaries, the Dotter cache's managed artifacts for these programs and the complete Claude source tree. The Dotter comparison selects the local configuration bindings; the combined-home Tropos smoke checks verify skills, agents, instructions and helpers. Unmanaged entries within mapped directories and Codex's `.system` skills are copied into the shadow and checked for preservation.
 
 A second sync checks both target contents and Phora's ownership listing. Separate fixture repositories exercise link/copy updates, executable modes, removals, drift, and foreign-file conflicts. Linked sources are hashed by the comparator because native `phora verify` skips their contents.
 
@@ -59,4 +59,4 @@ Native projection semantics: [Phora](https://github.com/srnnkls/phora).
 
 ## Canonical Tropos packages
 
-Use the separate [Tropos probe](tropos-phora.md) to deploy the Henia migration and its transitive Loqui dependency for all four harnesses. It has independent state and a dedicated probe home.
+The [Tropos deployment](tropos-phora.md) builds the canonical source with Henia and deploys it alongside these dotfiles in `.phora-shadow/home`. Loqui follows the single transitive Tropos source; OMP reuses Claude.

@@ -17,6 +17,7 @@ __pycache__
 /.worktrees/
 /.phora-shadow/
 /phora.local.lock
+/phora.lock
 
 # Local pins for the canonical Tropos deployment probe
 /.phora/tropos/*.lock

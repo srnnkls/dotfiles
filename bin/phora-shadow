@@ -46,6 +46,42 @@ def load_manifest(path: Path, deployment: Path) -> dict:
     return base | local | {"sources": sources}
 
 
+def dotfiles_projection(manifest: dict) -> dict:
+    """Select local configuration for the independent Dotter comparison."""
+    packages = {"tropos", "peer", "issue"}
+    sources = {
+        name: value
+        for name, value in manifest["sources"].items()
+        if name not in packages
+    }
+    hooks = manifest.get("hooks", {})
+    if hooks and hooks != {
+        "pre_sync": "bin/phora-tropos --build-only",
+        "post_sync": "scrut test tests/scrut/tropos.md",
+    }:
+        raise ValueError("Unexpected hooks in dotfiles comparison")
+    targets = {}
+    for name, target in manifest["targets"].items():
+        if target.get("imports"):
+            raise ValueError("Unexpected imports in dotfiles comparison")
+        bindings = target.get("sources", {})
+        if isinstance(bindings, list):
+            bindings = {name: {} for name in bindings}
+        bindings = {
+            name: binding
+            for name, binding in bindings.items()
+            if binding.get("source", name) not in packages
+        }
+        if bindings:
+            targets[name] = {
+                key: value for key, value in target.items() if key != "imports"
+            } | {"sources": bindings}
+    return {key: value for key, value in manifest.items() if key != "hooks"} | {
+        "sources": sources,
+        "targets": targets,
+    }
+
+
 def toml_value(value: object) -> str:
     if isinstance(value, dict):
         return (
@@ -598,7 +634,7 @@ def execute_shadow(
     require_sandbox(root)
     logs = root / "logs"
     logs.mkdir()
-    manifest = load_manifest(manifest_path, deployment_path)
+    manifest = dotfiles_projection(load_manifest(manifest_path, deployment_path))
     input_paths = [
         roots["dotfiles"] / ".dotter" / name
         for name in (
@@ -631,7 +667,7 @@ def execute_shadow(
     cached_paths = {
         str(Path(value).relative_to(home)) for value in cache["symlinks"].values()
     }
-    # Tropos skills and helpers are covered by the separate compiled probe.
+    # The combined-home Scrut checks own Tropos skills and helpers.
     managed = {
         source: str(Path(destination).relative_to(home))
         for source, destination in cache["symlinks"].items()
@@ -677,7 +713,7 @@ def execute_shadow(
             snapshot(offered, roots, copies, visited)
         else:
             for pattern in source["include"]:
-                for path in offered.glob(pattern):
+                for path in offered.glob(pattern.removeprefix("/")):
                     snapshot(path, roots, copies, visited)
     for name, directory in copies.items():
         run_command(
@@ -691,7 +727,12 @@ def execute_shadow(
             directory,
             logs / f"{name}-commit.log",
         )
-    shutil.copy2(manifest_path, root / "phora.toml")
+    catalog = {
+        name: source
+        for name, source in load_toml(manifest_path)["sources"].items()
+        if name in manifest["sources"]
+    }
+    (root / "phora.toml").write_text("sources = " + toml_value(catalog) + "\n")
     (root / "phora.local.toml").write_text(overlay(manifest, root, roots, copies))
     prepared_directories = prepare_target_roots(items, root, home)
     foreign_copies = {
