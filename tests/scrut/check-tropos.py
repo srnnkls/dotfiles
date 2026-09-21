@@ -26,6 +26,14 @@ def check(root: Path) -> None:
         "Generated Phora state must not be deployed into the home",
     )
     provenance = json.loads((tropos.parent / "source.json").read_text())
+    declared = tomllib.loads((root / "phora.toml").read_text())["sources"]["tropos"]
+    require(
+        Path(provenance["repository"]) == Path(declared["path"]).expanduser().resolve()
+        and provenance["ref"] == f"refs/heads/{declared['branch']}"
+        and (root / declared["build"]["output"]).resolve()
+        == (tropos / ".henia/packages/tropos").resolve(),
+        "Tropos build must use the source and branch declared in phora.toml",
+    )
     canonical = subprocess.check_output(
         ["git", "show", provenance["commit"] + ":skills/code/SKILL.md"],
         cwd=provenance["repository"],

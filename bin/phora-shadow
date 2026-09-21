@@ -56,7 +56,6 @@ def dotfiles_projection(manifest: dict) -> dict:
     }
     hooks = manifest.get("hooks", {})
     if hooks and hooks != {
-        "pre_sync": "bin/phora-tropos --build-only",
         "post_sync": "scrut test tests/scrut/tropos.md",
     }:
         raise ValueError("Unexpected hooks in dotfiles comparison")

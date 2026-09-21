@@ -1,8 +1,19 @@
 # Tropos in the shared Phora home
 
 Tropos's `phora.toml` advertises canonical sources and its Loqui dependency.
-Dotfiles's `phora.toml` owns the Henia pre-sync build and one `tropos` source
-with `transitive = true`. `phora.local.toml` explicitly imports it into each
+Dotfiles's `phora.toml` declares one `tropos` source at `~/projects/tropos`,
+selects `prototype/henia-phora`, and associates its Henia build with that source:
+
+```toml
+[sources.tropos]
+path = "~/projects/tropos"
+branch = "prototype/henia-phora"
+transitive = true
+build = { run = "bin/phora-tropos --build-only", output = ".phora-shadow/tropos/source/.henia/packages/tropos" }
+```
+
+Phora passes the declared source and ref to the build command, then resolves the
+compiled package. `phora.local.toml` explicitly imports it into each
 selected target and sets the destination.
 
 ```sh
@@ -11,12 +22,12 @@ bin/phora-tropos
 scrut test tests/scrut/dotfiles.md
 ```
 
-The defaults read `prototype/henia-phora` from `~/projects/tropos` and committed
-Loqui guides from `~/projects/loqui`. The selected Tropos commit is exported to
+The manifest selects the Tropos input; the builder reads committed Loqui guides
+from `~/projects/loqui`. The selected Tropos commit is exported to
 `.phora-shadow/tropos/source` and built there; source checkouts retain their
 branches and local edits. The command runs Phora, artifact smoke checks, and a
 frozen replay with integrity verification. `phora update tropos --fast-forward`
-builds through the pre-sync hook and updates the package pin. Use `phora sync --frozen --no-hooks` to replay pins.
+runs the declared source build before resolving imports and updates the package pin. Use `phora sync --frozen --no-hooks` to replay pins.
 
 | Consumer | Location in `.phora-shadow/home` |
 | --- | --- |
@@ -40,6 +51,6 @@ local Claude skills and Pi settings. Configuration paths retain their identity,
 including `.config/codex`. There is one deployment home and one Phora state.
 
 Requires Python 3.12+, Git, Scrut, `yq` v4, Henia on PATH (or
-`.phora-shadow/tropos/bin/henia`), and Phora with explicit local package imports and import ref selection.
+`.phora-shadow/tropos/bin/henia`), and Phora with source builds, explicit local package imports and import ref selection.
 The first sync may fetch the public Loqui pin. No live-home deployment, service
 activation or model session is performed.

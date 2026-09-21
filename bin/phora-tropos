@@ -16,16 +16,6 @@ import tomllib
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--tropos",
-        type=Path,
-        default=Path(
-            os.environ.get("TROPOS_SOURCE", str(Path.home() / "projects/tropos"))
-        ),
-    )
-    parser.add_argument(
-        "--ref", default=os.environ.get("TROPOS_REF", "prototype/henia-phora")
-    )
-    parser.add_argument(
         "--loqui",
         type=Path,
         default=Path(
@@ -39,7 +29,6 @@ def main() -> None:
     )
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    repository = args.tropos.expanduser().resolve(strict=True)
     loqui = args.loqui.expanduser().resolve(strict=True)
     manifest = tomllib.loads((root / "phora.local.toml").read_text())
     shadow = root / ".phora-shadow"
@@ -58,8 +47,6 @@ def main() -> None:
             cwd=root,
             env={
                 **os.environ,
-                "TROPOS_SOURCE": str(repository),
-                "TROPOS_REF": args.ref,
                 "TROPOS_LOQUI_SOURCE": str(loqui),
             },
             check=True,
@@ -69,9 +56,17 @@ def main() -> None:
         )
         print(f"Dotfiles and Tropos deployed and checked: {shadow / 'home'}")
         return
-    # Read the prototype branch from the requested repository, preserving its checkout.
+    if os.environ.get("PHORA_SOURCE") != "tropos":
+        parser.error("--build-only must be invoked by Phora's Tropos source build")
+    repository = Path(os.environ["PHORA_SOURCE_PATH"]).resolve(strict=True)
+    reference = os.environ["PHORA_SOURCE_REF"]
+    output = (root / Path(os.environ["PHORA_BUILD_OUTPUT"]).expanduser()).resolve()
+    expected = (probe / "source/.henia/packages/tropos").resolve()
+    if output != expected:
+        raise ValueError(f"Tropos build output must be {expected}: {output}")
+    # Read the declared source ref, preserving its checkout and local edits.
     revision = subprocess.check_output(
-        ["git", "rev-parse", "--verify", "--end-of-options", args.ref + "^{commit}"],
+        ["git", "rev-parse", "--verify", "--end-of-options", reference + "^{commit}"],
         cwd=repository,
         text=True,
     ).strip()
@@ -115,10 +110,10 @@ def main() -> None:
                 previous.rename(tropos)
             raise
     (probe / "source.json").write_text(
-        json.dumps({"repository": str(repository), "ref": args.ref, "commit": revision})
+        json.dumps({"repository": str(repository), "ref": reference, "commit": revision})
         + "\n"
     )
-    print(f"Tropos source: {repository} @ {args.ref} ({revision[:12]})", flush=True)
+    print(f"Tropos source: {repository} @ {reference} ({revision[:12]})", flush=True)
 
 
 if __name__ == "__main__":

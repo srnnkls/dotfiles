@@ -1,5 +1,4 @@
 [hooks]
-pre_sync = "bin/phora-tropos --build-only"
 post_sync = "scrut test tests/scrut/tropos.md"
 
 [sources]
@@ -24,6 +23,11 @@ opencode = { path = ".", root = ".opencode", deploy = "link", include = ["openco
 peer = { path = ".phora-shadow/tropos/source/.henia/build/claude", root = "skills/peer/scripts", deploy = "link", include = ["peer"] }
 pi = { path = ".", root = ".pi", deploy = "link", include = ["extensions/", "settings/pi-vertex.json", "fnox.toml"] }
 ripgrep = { path = ".", root = ".config/ripgrep", deploy = "link" }
-tropos = { path = ".phora-shadow/tropos/source/.henia/packages/tropos", transitive = true }
 zellij = { path = ".", root = ".config/zellij", deploy = "link" }
 zsh = { path = ".", deploy = "link", include = ["/.zshrc", "/.zshenv", "/.zfunc/"] }
+
+[sources.tropos]
+path = "~/projects/tropos"
+branch = "prototype/henia-phora"
+transitive = true
+build = { run = "bin/phora-tropos --build-only", output = ".phora-shadow/tropos/source/.henia/packages/tropos" }
