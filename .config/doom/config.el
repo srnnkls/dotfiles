@@ -34,7 +34,6 @@
                    feature-directory
                  (expand-file-name "~/projects/herdr.el"))))
 (add-to-list 'load-path (expand-file-name "~/projects/limen"))
-(add-to-list 'load-path (expand-file-name "~/projects/lectio.el"))
 (add-to-list 'load-path (expand-file-name "~/projects/tropos.el"))
 
 (setq use-default-font-for-symbols nil)
@@ -1913,6 +1912,11 @@ again."
   :config
   (limen-model-mode 1))
 
+(use-package! limen-usage
+  :after limen-hooks
+  :config
+  (limen-usage-mode 1))
+
 (use-package! cera
   :load-path "~/projects/cera"
   :defer t
@@ -1939,6 +1943,7 @@ again."
   (limen-inbox-answer t)
   (limen-inbox-inline-notes t)
   (limen-inbox-answer-submit-eagerly t)
+  (limen-inbox-attached-only nil)
   :config
   (limen-inbox-mode 1))
 
@@ -1958,6 +1963,10 @@ again."
   :commands limen-herdr-transient)
 
 ;; memex
+(use-package! lectio
+  :load-path "~/projects/lectio"
+  :defer t)
+
 (use-package! memex
   :load-path "~/projects/memex.el"
   :commands (memex-search memex-search-messages memex-search-sessions
