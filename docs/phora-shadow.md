@@ -1,11 +1,12 @@
 # Phora shadow deployment
 
-`phora.toml` is the shared source catalog and Henia build hook, with no machine deployment targets. The ignored `phora.local.toml` selects programs and supplies this machine's target paths, cache/state locations and checkout overrides. Keep or remove target entries to choose programs; Phora merges the two files natively.
+`phora.toml` declares the canonical Tropos source and the native Henia/deployment hook. Its local overlay selects the shadow staging directory. Program sources live in `.phora/deploy/phora.toml`; the ignored local overlay there selects program destinations and checkout overrides. Phora merges each pair natively.
 
 Start with the committed example, whose destinations are all inside the probe home:
 
 ```sh
 cp phora.local.example.toml phora.local.toml
+cp .phora/deploy/phora.local.example.toml .phora/deploy/phora.local.toml
 ```
 
 Each `.config/<program>` source deploys directly to `.phora-shadow/home/.config/<program>`. There are no path aliases or generic `home` target. The example overrides the shared FAS repository with `~/projects/tropos`; machine-specific checkout paths stay local.
@@ -14,7 +15,7 @@ Source contents, recursive selection, flat layout and collapse use Phora default
 
 Codex configuration now lands under `.config/codex`, launchd definitions under `.config/launchd`, and the iTerm script under `.config/iterm2/autolaunch`. These are intentional changes from Dotter's destinations. This probe checks deployment; it does not configure Codex's runtime home, load launch agents, or activate iTerm automation.
 
-`bin/phora-shadow` tests the shared catalog with `phora.local.example.toml` in a fresh, isolated directory; it does not depend on a user's private deployment selection. Dotter supplies the expected inventory independently for existing programs. Its `.config/` sources keep their repository-relative paths in the expected deployment; the report lists these destination changes. Claude is checked against its entire repository source tree. The test does not generate or rewrite the checked-in configuration.
+`bin/phora-shadow` tests `.phora/deploy/phora.toml` with its adjacent `phora.local.example.toml` in a fresh, isolated directory; it does not depend on a user's private deployment selection. Dotter supplies the expected inventory independently for existing programs. Its `.config/` sources keep their repository-relative paths in the expected deployment; the report lists these destination changes. Claude is checked against its entire repository source tree. The test does not generate or rewrite the checked-in configuration.
 
 Run from the migration worktree:
 
@@ -23,7 +24,7 @@ export UV_CACHE_DIR=/private/tmp/phora-shadow-tools
 uv run --script bin/phora-shadow run --reference "$HOME/dotfiles"
 ```
 
-Edit `phora.toml` when a source changes and `phora.local.toml` for this machine's deployment. Update `phora.local.example.toml` when changing the tested shadow layout. The probe writes only its source snapshots, local bindings, path overrides and evidence into ignored temporary output.
+Edit the source catalog and local deployment files in `.phora/deploy/` when changing programs. Update the adjacent local example when changing the tested shadow layout. The probe writes only its source snapshots, local bindings, path overrides and evidence into ignored temporary output.
 
 The runner prints the retained shadow root and report path. A nonzero exit means a projection difference, changed reference, or failed lifecycle check; inspect `report.md` and `comparison.json`. Do not use bare `phora sync` for validation: it lacks the runner's snapshots and filesystem confinement.
 

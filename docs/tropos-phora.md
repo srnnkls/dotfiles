@@ -1,56 +1,53 @@
-# Tropos in the shared Phora home
+# Tropos through native Phora hooks
 
-Tropos's `phora.toml` advertises canonical sources and its Loqui dependency.
-Dotfiles's `phora.toml` declares one `tropos` source at `~/projects/tropos`,
-selects `prototype/henia-phora`, and associates its Henia build with that source:
+[phora.toml](../phora.toml) declares the canonical source directly:
 
 ```toml
 [sources.tropos]
 path = "~/projects/tropos"
 branch = "prototype/henia-phora"
 transitive = true
-build = { run = "bin/phora-tropos --build-only", output = ".phora-shadow/tropos/source/.henia/packages/tropos" }
 ```
 
-Phora passes the declared source and ref to the build command, then resolves the
-compiled package. `phora.local.toml` explicitly imports it into each
-selected target and sets the destination.
+[The local staging config](../phora.local.example.toml) imports that source into
+`.phora-shadow/tropos/source`. Phora reads the selected committed branch and
+resolves Loqui transitively from Tropos's manifest. It leaves the real Tropos
+checkout and its uncommitted edits alone.
 
-```sh
+The existing `post_sync` hook calls `henia build`, runs the native
+[deployment config](../.phora/deploy/phora.toml), then runs Scrut. There is no Phora
+`build` setting, helper wrapper, or generated Git package. Henia's `clean = true`
+removes stale generated files and preserves the old output on compiler failure.
+
+## Shadow deployment
+
+With the matching Henia and Phora binaries, Scrut and yq on PATH:
+
+```bash
 cp phora.local.example.toml phora.local.toml
-bin/phora-tropos
-scrut test tests/scrut/dotfiles.md
+cp .phora/deploy/phora.local.example.toml .phora/deploy/phora.local.toml
+phora update --fast-forward
+scrut test tests/scrut/tropos-lifecycle.md
 ```
 
-The manifest selects the Tropos input; the builder reads committed Loqui guides
-from `~/projects/loqui`. The selected Tropos commit is exported to
-`.phora-shadow/tropos/source` and built there; source checkouts retain their
-branches and local edits. The command runs Phora, artifact smoke checks, and a
-frozen replay with integrity verification. `phora update tropos --fast-forward`
-runs the declared source build before resolving imports and updates the package pin. Use `phora sync --frozen --no-hooks` to replay pins.
+Both example local configs are confined to `.phora-shadow`. Source declarations
+live in shared `phora.toml` files; ignored local files select staging and program
+destinations. The two configurations express acquisition and deployment as native
+Phora phases. Existing local selections should be edited in place instead of
+recopying the examples.
 
-| Consumer | Location in `.phora-shadow/home` |
-| --- | --- |
-| Claude Code | `.claude/skills`, `.claude/agents`, `.claude/CLAUDE.md` |
-| Codex | `.codex/skills`, `.codex/agents`, `.codex/AGENTS.md` |
-| Pi | `.pi/agent/skills`, `.pi/agent/agents`, `.pi/agent/AGENTS.md` |
-| OMP | Uses the Claude deployment through its configured native provider |
-| Helpers | `.local/bin/peer`, `.local/bin/issue` |
+The deployment phase links generated Claude, Codex and Pi artifacts beside local
+configuration in `.phora-shadow/home`. Codex skills go to `.codex`, Codex settings
+retain `.config/codex`, and Pi uses `.pi/agent`. OMP reads Claude natively and has
+no duplicate installation. `peer` and `issue` helpers link to compiled resources.
 
-Henia produces different native text for each harness. One compiled Git package
-holds those variants as refs. Claude imports `["tropos"]`; Codex and Pi use
-`imports = [{ source = "tropos", branch = "codex" }]` (or `"pi"`). Each ref
-exports its own files and its Loqui dependency through relative targets.
-Phora installs Loqui transitively under
-`skills/loqui/reference/loqui`, with no Loqui or dependency-export source in
-dotfiles. Build directories, caches, state and lock files remain local.
+`phora sync` preserves source pins. `phora update --fast-forward` advances Tropos
+and its transitive dependency. Loqui is acquired once and copied by Henia into
+each harness output. A compiler or dependency failure prevents deployment.
 
-Scrut checks all 25 skills per deployed harness, every compiled byte and mode,
-Loqui hashes and pins, helper links, native instructions, and coexistence with
-local Claude skills and Pi settings. Configuration paths retain their identity,
-including `.config/codex`. There is one deployment home and one Phora state.
-
-Requires Python 3.12+, Git, Scrut, `yq` v4, Henia on PATH (or
-`.phora-shadow/tropos/bin/henia`), and Phora with source builds, explicit local package imports and import ref selection.
-The first sync may fetch the public Loqui pin. No live-home deployment, service
-activation or model session is performed.
+Scrut checks every generated file and executable mode, native metadata and
+instruction entrypoints, helper links, local configuration coexistence, the
+Tropos commit and Loqui inventory. `phora verify` checks copied canonical inputs;
+Phora skips linked outputs, so their content checks belong to Scrut. Frozen
+replay can reuse cached canonical pins; deployed links still need the generated
+build directory. No models are invoked by these artifact tests.

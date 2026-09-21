@@ -1,0 +1,27 @@
+[sources]
+amethyst = { path = "../..", root = ".config/amethyst", deploy = "link" }
+anax = { path = "../..", root = ".config/anax", deploy = "link" }
+bin = { path = "../..", root = "bin", deploy = "link", include = ["emacsclient-server-edit", "emacs-server-up", "e", "limen", "doom-legacy", "emacs-legacy"] }
+cargo = { path = "../..", root = ".cargo", deploy = "link" }
+claude = { path = "../..", root = ".claude", deploy = "link" }
+claude-code-proxy = { path = "../..", root = ".config/claude-code-proxy", deploy = "link", exclude = ["README.md"] }
+codex = { path = "../..", root = ".config/codex", deploy = "link" }
+doom = { path = "../..", root = ".config/doom", deploy = "link" }
+doom-legacy = { path = "../..", root = ".config/doom-legacy", deploy = "link" }
+fas = { repo = "srnnkls/tropos", root = "rules/fas" }
+fnox = { path = "../..", root = ".config/fnox", deploy = "link" }
+herdr = { path = "../..", root = ".config/herdr", deploy = "link" }
+issue = { path = "../../.phora-shadow/tropos/build/claude", root = "skills/issue/scripts", deploy = "link", include = ["issue"] }
+iterm2 = { path = "../..", root = ".config/iterm2", deploy = "link", exclude = ["**/__pycache__/", "**/.DS_Store"] }
+kache = { path = "../..", root = ".config/kache", deploy = "link" }
+launchd = { path = "../..", root = ".config/launchd", deploy = "link" }
+mise = { path = "../..", root = ".config/mise", deploy = "link" }
+opencode = { path = "../..", root = ".opencode", deploy = "link", include = ["opencode.json", "opencode.local.json", "plugin/"] }
+peer = { path = "../../.phora-shadow/tropos/build/claude", root = "skills/peer/scripts", deploy = "link", include = ["peer"] }
+pi = { path = "../..", root = ".pi", deploy = "link", include = ["extensions/", "settings/pi-vertex.json", "fnox.toml"] }
+ripgrep = { path = "../..", root = ".config/ripgrep", deploy = "link" }
+zellij = { path = "../..", root = ".config/zellij", deploy = "link" }
+zsh = { path = "../..", deploy = "link", include = ["/.zshrc", "/.zshenv", "/.zfunc/"] }
+tropos-claude = { path = "../../.phora-shadow/tropos/build/claude", deploy = "link" }
+tropos-codex = { path = "../../.phora-shadow/tropos/build/codex", deploy = "link" }
+tropos-pi = { path = "../../.phora-shadow/tropos/build/pi", deploy = "link" }

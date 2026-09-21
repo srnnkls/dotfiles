@@ -18,48 +18,26 @@ def require(condition: bool, message: str) -> None:
 
 
 def check(root: Path) -> None:
-    overlay = tomllib.loads((root / "phora.local.toml").read_text())
+    overlay = tomllib.loads((root / ".phora/deploy/phora.local.toml").read_text())
     tropos = root / ".phora-shadow/tropos/source"
     probe = root / ".phora-shadow/home"
     require(
         not (probe / ".phora-shadow").exists(),
         "Generated Phora state must not be deployed into the home",
     )
-    provenance = json.loads((tropos.parent / "source.json").read_text())
-    declared = tomllib.loads((root / "phora.toml").read_text())["sources"]["tropos"]
-    require(
-        Path(provenance["repository"]) == Path(declared["path"]).expanduser().resolve()
-        and provenance["ref"] == f"refs/heads/{declared['branch']}"
-        and (root / declared["build"]["output"]).resolve()
-        == (tropos / ".henia/packages/tropos").resolve(),
-        "Tropos build must use the source and branch declared in phora.toml",
-    )
-    canonical = subprocess.check_output(
-        ["git", "show", provenance["commit"] + ":skills/code/SKILL.md"],
-        cwd=provenance["repository"],
-    )
-    require(
-        (tropos / "skills/code/SKILL.md").read_bytes() == canonical,
-        "Tropos source differs from the selected repository commit",
-    )
-    print("Tropos source: selected repository commit verified")
     for harness, directory in (
         ("claude", ".claude"),
         ("codex", ".codex"),
         ("pi", ".pi/agent"),
     ):
-        source = tropos / ".henia/build" / harness
+        source = tropos.parent / "build" / harness
         target = probe / directory
         name = "codex-skills" if harness == "codex" else harness
         binding = overlay["targets"][name]
         require(
-            (root / binding["path"]).resolve() == target.resolve()
-            and binding.get("imports") == (
-                ["tropos"] if harness == "claude"
-                else [{"source": "tropos", "branch": harness}]
-            )
-            and "tropos" not in binding.get("sources", {}),
-            f"{harness}: the shared local deployment must explicitly import Tropos and its dependency",
+            (root / ".phora/deploy" / binding["path"]).resolve() == target.resolve()
+            and f"tropos-{harness}" in binding["sources"],
+            f"{harness}: deployment must select the native Henia output",
         )
         expected = {
             str(p.relative_to(source))
@@ -81,33 +59,18 @@ def check(root: Path) -> None:
             ]
             local = {str(p.relative_to(root / ".pi")): p for p in paths if p.is_file()}
         actual = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-        dependency = json.loads((source / "loqui-manifest.json").read_text())
-        prefix = "skills/loqui/reference/loqui/"
-        require(
-            actual == expected | {prefix + p for p in dependency} | local.keys(),
-            f"{harness}: deployed inventory differs",
-        )
+        require(actual == expected | local.keys(), f"{harness}: deployed inventory differs")
         for relative, original in local.items():
             path = target / relative
             require(
                 path.is_symlink() and path.resolve() == original.resolve(),
                 f"{path}: local configuration link differs",
             )
-        for relative, digest in dependency.items():
-            path = target / prefix / relative
-            require(
-                path.is_file() and not path.is_symlink(),
-                f"{path}: transitive dependency must be materialized",
-            )
-            require(
-                hashlib.sha256(path.read_bytes()).hexdigest() == digest,
-                f"{path}: transitive dependency bytes differ",
-            )
         for relative in sorted(expected):
             path = target / relative
             original = source / relative
             require(
-                not path.is_symlink(), f"{path}: compiled package must be materialized"
+                path.is_symlink() and path.resolve() == original.resolve(), f"{path}: expected native output link"
             )
             require(path.read_bytes() == original.read_bytes(), f"{path}: bytes differ")
             require(
@@ -125,7 +88,7 @@ def check(root: Path) -> None:
         print(f"{harness}: 25 skills and transitive Loqui deployed in shared home")
     for name in ("peer", "issue"):
         target = probe / ".local/bin" / name
-        source = tropos / ".henia/build/claude/skills" / name / "scripts" / name
+        source = tropos.parent / "build/claude/skills" / name / "scripts" / name
         require(
             target.is_symlink() and target.resolve() == source.resolve(),
             f"{name}: helper link differs",
@@ -137,30 +100,36 @@ def check(root: Path) -> None:
         "Codex configuration must retain its identity path",
     )
     require(not (probe / ".omp").exists(), "OMP must use the shared Claude deployment")
+    guides = tropos / "skills/loqui/reference/loqui"
+    for language in ("bash", "elisp", "go", "python", "rust", "zig"):
+        for directory in (".claude", ".codex", ".pi/agent"):
+            relative = f"languages/{language}/README.md"
+            require((probe / directory / "skills/loqui/reference/loqui" / relative).read_bytes() == (guides / relative).read_bytes(), f"{directory}: missing or changed {language} guide")
     print("local configuration, helpers and native instruction entrypoints OK")
     print("OMP: uses the Claude deployment; no duplicate tree")
 
 
 def check_lock(root: Path) -> None:
     tropos = root / ".phora-shadow/tropos/source"
-    export = tomllib.loads((tropos / ".henia/build/claude/phora.toml").read_text())
+    export = tomllib.loads((tropos / "phora.toml").read_text())
     lock = tomllib.loads((root / "phora.lock").read_text())
-    dependencies = [
-        source
-        for source in lock["sources"]
-        if source.get("instance") and source["git"] == export["sources"]["loqui"]["git"]
-    ]
-    require(
-        len(dependencies) == 3
-        and len({source["instance"] for source in dependencies}) == 3,
-        "expected three transitive Loqui instances in the Phora lock",
-    )
-    require(
-        {source["commit"] for source in dependencies}
-        == {export["sources"]["loqui"]["rev"]},
-        "transitive Loqui pin differs from Tropos export",
-    )
-    print("transitive Loqui: three distinct instances pinned to Tropos export")
+    declared = tomllib.loads((root / "phora.toml").read_text())["sources"]["tropos"]
+    selected = next(entry for entry in lock["sources"] if entry["name"] == "tropos" and not entry.get("instance"))
+    require(declared.get("transitive") is True and "build" not in declared, "Tropos must use native imports and hooks")
+    require(selected["git"] == str(Path(declared["path"]).expanduser().resolve()) and selected["resolved"] == declared["branch"], "Tropos must use the declared repository and branch")
+    canonical = subprocess.check_output(["git", "show", selected["commit"] + ":skills/code/SKILL.md"], cwd=Path(declared["path"]).expanduser())
+    require((tropos / "skills/code/SKILL.md").read_bytes() == canonical, "Tropos source differs from its pinned repository commit")
+    print("Tropos source: selected repository commit verified")
+    dependencies = [entry for entry in lock["sources"] if entry.get("instance") and entry["git"] == export["sources"]["loqui"]["git"]]
+    require(len(dependencies) == 1 and bool(dependencies[0]["commit"]), "Loqui must be pinned once as a transitive Tropos dependency")
+    guides = tropos / "skills/loqui/reference/loqui"
+    expected = {str(p.relative_to(guides)): hashlib.sha256(p.read_bytes()).hexdigest() for p in guides.rglob("*") if p.is_file()}
+    require(bool(expected), "Loqui staging is empty")
+    for directory in (".claude", ".codex", ".pi/agent"):
+        deployed = root / ".phora-shadow/home" / directory / "skills/loqui/reference/loqui"
+        actual = {str(p.relative_to(deployed)): hashlib.sha256(p.read_bytes()).hexdigest() for p in deployed.rglob("*") if p.is_file()}
+        require(actual == expected, f"{directory}: transitive Loqui inventory or bytes differ")
+    print("transitive Loqui: one pinned input shared by all three deployments")
 
 
 if __name__ == "__main__":
