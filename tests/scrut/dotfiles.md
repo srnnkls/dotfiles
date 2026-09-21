@@ -14,11 +14,12 @@ $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - 
 > assert "targets" not in config and "paths" not in config
 > assert "include" not in config["sources"]["claude"]
 > assert "home" not in local["targets"] and "omp" not in local["targets"]
-> inputs = tomllib.loads((root / ".phora/tropos/phora.toml").read_text())
-> assert inputs["sources"]["tropos"]["transitive"] is True
-> assert "henia" in config["hooks"]["pre_sync"] and "cd " not in config["hooks"]["pre_sync"]
+> assert config["sources"]["tropos"]["transitive"] is True
+> assert local["targets"]["tropos"]["phase"] == "prepare"
+> assert local["targets"]["tropos"]["imports"] == ["tropos"]
+> assert "henia" in config["hooks"]["post_prepare"] and "cd " not in config["hooks"]["post_prepare"]
 > for name, source in config["sources"].items():
->     if name in {"peer", "issue"} or name.startswith("tropos-"):
+>     if name in {"tropos", "peer", "issue"} or name.startswith("tropos-"):
 >         continue
 >     target = local["targets"][name]
 >     assert name in target["sources"]

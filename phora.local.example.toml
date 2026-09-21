@@ -9,6 +9,7 @@ path = "~/projects/tropos"
 deploy = "link"
 
 [targets]
+tropos = { phase = "prepare", path = ".phora-shadow/tropos/source", imports = ["tropos"] }
 amethyst = { path = ".phora-shadow/home/.config/amethyst", sources = ["amethyst"] }
 anax = { path = ".phora-shadow/home/.config/anax", sources = ["anax"] }
 bin = { path = ".phora-shadow/home/.local/bin", sources = ["bin", "peer", "issue"] }

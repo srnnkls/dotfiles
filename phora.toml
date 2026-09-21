@@ -1,11 +1,11 @@
 [hooks]
-pre_sync = """
-phora -C .phora/tropos sync --fast-forward &&
+post_prepare = """
 henia --config .phora-shadow/tropos/source/henia.toml build .phora-shadow/tropos/source --output .henia
 """
 post_sync = "scrut test tests/scrut/tropos.md"
 
 [sources]
+tropos = { path = "~/projects/tropos", branch = "prototype/henia-phora", transitive = true }
 amethyst = { path = ".", root = ".config/amethyst", deploy = "link" }
 anax = { path = ".", root = ".config/anax", deploy = "link" }
 bin = { path = ".", root = "bin", deploy = "link", include = ["emacsclient-server-edit", "emacs-server-up", "e", "limen", "doom-legacy", "emacs-legacy"] }

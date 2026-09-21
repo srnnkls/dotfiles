@@ -1,4 +1,0 @@
-[sources.tropos]
-path = "~/projects/tropos"
-branch = "prototype/henia-phora"
-transitive = true

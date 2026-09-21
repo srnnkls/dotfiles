@@ -112,8 +112,8 @@ def check(root: Path) -> None:
 def check_lock(root: Path) -> None:
     tropos = root / ".phora-shadow/tropos/source"
     export = tomllib.loads((tropos / "phora.toml").read_text())
-    lock = tomllib.loads((root / ".phora/tropos/phora.lock").read_text())
-    declared = tomllib.loads((root / ".phora/tropos/phora.toml").read_text())["sources"]["tropos"]
+    lock = tomllib.loads((root / "phora.lock").read_text())
+    declared = tomllib.loads((root / "phora.toml").read_text())["sources"]["tropos"]
     selected = next(entry for entry in lock["sources"] if entry["name"] == "tropos" and not entry.get("instance"))
     require(declared.get("transitive") is True and "build" not in declared, "Tropos must use native imports and hooks")
     require(selected["git"] == str(Path(declared["path"]).expanduser().resolve()) and selected["resolved"] == declared["branch"], "Tropos must use the declared repository and branch")

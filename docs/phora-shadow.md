@@ -1,12 +1,11 @@
 # Phora shadow deployment
 
-`phora.toml` declares program sources and `.henia/<harness>` outputs. Its `pre_sync` hook acquires Tropos through `.phora/tropos` and runs Henia before deployment; `post_sync` runs Scrut. The ignored root local overlay selects program destinations. The input config selects the committed Tropos branch and its transitive Loqui dependency. Phora merges each shared/local pair natively.
+`phora.toml` advertises program sources, the selected Tropos branch, and `.henia/<harness>` outputs. The adjacent local file chooses program destinations and marks the Tropos input target `phase = "prepare"`. Phora stages Tropos with transitive Loqui, runs Henia through `post_prepare`, then deploys generated files and runs Scrut through `post_sync`. There is one root config pair and one set of pins.
 
 Start with the committed example, whose destinations are all inside the probe home:
 
 ```sh
 cp phora.local.example.toml phora.local.toml
-cp .phora/tropos/phora.local.example.toml .phora/tropos/phora.local.toml
 ```
 
 Each `.config/<program>` source deploys directly to `.phora-shadow/home/.config/<program>`. There are no path aliases or generic `home` target. The example overrides the shared FAS repository with `~/projects/tropos`; machine-specific checkout paths stay local.

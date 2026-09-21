@@ -1,57 +1,63 @@
 # Build before deployment
 
-The root [phora.toml](../phora.toml) declares program sources and generated
-`.henia/claude`, `.henia/codex`, and `.henia/pi` sources. Its `pre_sync` hook
-acquires canonical inputs and runs Henia before Phora resolves the generated
-sources. The same sync then deploys them; `post_sync` runs Scrut.
+The root [phora.toml](../phora.toml) advertises program sources, Tropos from
+`~/projects/tropos` at `prototype/henia-phora`, and `.henia/<harness>` outputs.
+The adjacent local file chooses every destination, including the preparation target:
+
+```toml
+[targets.tropos]
+phase = "prepare"
+path = ".phora-shadow/tropos/source"
+imports = ["tropos"]
+```
+
+Phora stages the selected Tropos commit and its transitive Loqui dependency,
+then runs the root hook before resolving generated sources:
 
 ```toml
 [hooks]
-pre_sync = """
-phora -C .phora/tropos sync --fast-forward &&
-henia --config .phora-shadow/tropos/source/henia.toml build .phora-shadow/tropos/source --output .henia
-"""
+post_prepare = "henia --config .phora-shadow/tropos/source/henia.toml build .phora-shadow/tropos/source --output .henia"
 post_sync = "scrut test tests/scrut/tropos.md"
 ```
 
-The [input source](../.phora/tropos/phora.toml) selects `~/projects/tropos` at
-`prototype/henia-phora`, with `transitive = true`. Its local overlay imports
-Tropos into `.phora-shadow/tropos/source`. Phora reads the committed branch and
-acquires Loqui once through Tropos's manifest. The real checkout retains its
-branch and uncommitted edits. There is no nested deployment call or shell `cd`.
+One sync owns preparation, generation, deployment and smoke testing. All config
+stays in the root shared/local pair, with one registry and one set of pins.
+The selected Tropos branch is read without switching its checkout or changing
+local edits. OMP uses Claude's deployed skills; Pi uses `.pi/agent`.
 
 ## Shadow deployment
 
-With Henia, Phora with `-C` support, Scrut and yq on PATH:
+Use Phora with `phase = "prepare"` / `post_prepare` support, Henia, Scrut and yq:
 
 ```bash
 cp phora.local.example.toml phora.local.toml
-cp .phora/tropos/phora.local.example.toml .phora/tropos/phora.local.toml
-phora sync --prune --fast-forward
+phora sync --prune
 scrut test tests/scrut/tropos-lifecycle.md
 ```
 
-Shared configs advertise sources. Ignored local configs choose the input staging
-location and program destinations. Both examples deploy only inside this repo.
-Edit existing local selections in place instead of recopying the examples.
+Every destination in the example is inside this repository. Edit an existing
+local selection in place instead of recopying the example. Validation must run
+under filesystem confinement to the shadow trees; do not target the real home.
 
-Henia's `clean = true` publishes `.henia/<harness>` only after a successful build
-and removes stale artifacts. Input acquisition or compilation failure stops the
-outer sync before deployment or pruning. Deployment links the generated files
-beside local configuration in `.phora-shadow/home`. Codex settings retain
-`.config/codex`; its skills use `.codex`. Pi uses `.pi/agent`. OMP reads Claude
-natively and needs no duplicate installation. Helpers link to compiled resources.
+Henia's `clean = true` publishes `.henia/<harness>` after a successful build and
+removes stale output. Canonical inputs stay outside that clean output directory.
+Incomplete preparation or a failing compiler prevents the deployment phase.
+Prepared inputs and their new pins remain available for retry; unvisited output
+pins remain unchanged. Hook side effects are not rolled back.
 
-Ordinary sync preserves the canonical pins. To advance Tropos and Loqui:
+Deployment links generated files beside local program configuration in
+`.phora-shadow/home`. Codex settings retain `.config/codex`; its skills use
+`.codex`. Helpers link directly to compiled skill resources.
+
+Ordinary sync preserves canonical pins. To advance Tropos and remove dropped
+inputs and generated links in one run:
 
 ```bash
-phora -C .phora/tropos update --fast-forward
-phora sync --prune --fast-forward
+phora update tropos --fast-forward --prune
 ```
 
-Scrut checks every compiled file and executable mode, native metadata and
-instructions, helper links, local configuration coexistence, Tropos's selected
-commit and the single transitive Loqui pin. Frozen replay uses cached canonical
-pins and skips hooks; linked outputs still require `.henia`. `phora verify`
-checks copied inputs, while Scrut checks linked output contents. These tests do
-not start models or deploy to the real home.
+Scrut checks the complete deployed inventory, executable modes, helper links,
+local configuration coexistence, the selected Tropos commit and one transitive
+Loqui pin. Frozen replay uses the cache and skips hooks; linked outputs still
+require `.henia`. `phora verify` checks staged copies, while Scrut checks output
+links and their contents. These checks do not start models or deploy to the real home.
