@@ -1,21 +1,14 @@
-[defaults]
-auto_target = false
-
-[paths]
-cache = ".phora-shadow/cache"
-state = ".phora-shadow/state"
-
 [sources]
 amethyst = { path = ".", root = ".config/amethyst", deploy = "link" }
 anax = { path = ".", root = ".config/anax", deploy = "link" }
 bin = { path = ".", root = "bin", deploy = "link", include = ["emacsclient-server-edit", "emacs-server-up", "e", "limen", "doom-legacy", "emacs-legacy"] }
 cargo = { path = ".", root = ".cargo", deploy = "link" }
-claude = { path = ".", root = ".claude", deploy = "link", include = ["mise.toml", "settings.json", "hooks/herdr-cwd.py", "file-suggestion.sh", "keybindings.json", "commands/", "output-styles/"] }
+claude = { path = ".", root = ".claude", deploy = "link" }
 claude-code-proxy = { path = ".", root = ".config/claude-code-proxy", deploy = "link", exclude = ["README.md"] }
 codex = { path = ".", root = ".config/codex", deploy = "link" }
 doom = { path = ".", root = ".config/doom", deploy = "link" }
 doom-legacy = { path = ".", root = ".config/doom-legacy", deploy = "link" }
-fas = { path = "~/projects/tropos", root = "rules/fas", deploy = "link" }
+fas = { repo = "srnnkls/tropos", root = "rules/fas" }
 fnox = { path = ".", root = ".config/fnox", deploy = "link" }
 herdr = { path = ".", root = ".config/herdr", deploy = "link" }
 iterm2 = { path = ".", root = ".config/iterm2", deploy = "link", exclude = ["**/__pycache__/", "**/.DS_Store"] }
@@ -27,26 +20,3 @@ pi = { path = ".", root = ".pi", deploy = "link", include = ["extensions/", "set
 ripgrep = { path = ".", root = ".config/ripgrep", deploy = "link" }
 zellij = { path = ".", root = ".config/zellij", deploy = "link" }
 zsh = { path = ".", deploy = "link", include = [".zshrc", ".zshenv", ".zfunc/"] }
-
-[targets]
-amethyst = { path = ".phora-shadow/home/.config/amethyst", sources = ["amethyst"] }
-anax = { path = ".phora-shadow/home/.config/anax", sources = ["anax"] }
-bin = { path = ".phora-shadow/home/.local/bin", sources = ["bin"] }
-cargo = { path = ".phora-shadow/home/.cargo", sources = ["cargo"] }
-claude = { path = ".phora-shadow/home/.claude", sources.claude = { collapse = false } }
-claude-code-proxy = { path = ".phora-shadow/home/.config/claude-code-proxy", sources = ["claude-code-proxy"] }
-codex = { path = ".phora-shadow/home/.config/codex", sources = ["codex"] }
-doom = { path = ".phora-shadow/home/.config/doom", sources.doom = { collapse = false } }
-doom-legacy = { path = ".phora-shadow/home/.config/doom-legacy", sources.doom-legacy = { collapse = false } }
-fas = { path = ".phora-shadow/home/.config/fas/rules", sources.fas = { collapse = false } }
-fnox = { path = ".phora-shadow/home/.config/fnox", sources = ["fnox"] }
-herdr = { path = ".phora-shadow/home/.config/herdr", sources = ["herdr"] }
-iterm2 = { path = ".phora-shadow/home/.config/iterm2", sources = ["iterm2"] }
-kache = { path = ".phora-shadow/home/.config/kache", sources = ["kache"] }
-launchd = { path = ".phora-shadow/home/.config/launchd", sources = ["launchd"] }
-mise = { path = ".phora-shadow/home/.config/mise", sources.mise = { collapse = false } }
-opencode = { path = ".phora-shadow/home/.config/opencode", sources.opencode = { collapse = false } }
-pi = { path = ".phora-shadow/home/.pi/agent", sources.pi = { collapse = false } }
-ripgrep = { path = ".phora-shadow/home/.config/ripgrep", sources = ["ripgrep"] }
-zellij = { path = ".phora-shadow/home/.config/zellij", sources.zellij = { collapse = false } }
-zsh = { path = ".phora-shadow/home", sources.zsh = { collapse = false } }

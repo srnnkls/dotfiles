@@ -109,7 +109,7 @@ def test_comparison_detects_drift():
         assert shadow.inventory(original, roots) == before
 
 
-def test_probe_overlay_keeps_shared_source_bindings():
+def test_probe_overlay_preserves_deployment_bindings():
     with tempfile.TemporaryDirectory(
         prefix="phora-shadow-", dir="/private/tmp"
     ) as directory:
@@ -145,7 +145,9 @@ sources.agents = { source = "tropos", take = ["agents/**"], collapse = true }
         assert override["targets"]["claude"]["path"] == str(root / "home/.claude")
         assert override["sources"]["dotfiles"]["path"] == str(root / "snapshot")
         assert override["sources"]["tropos"]["path"] == str(root / "tropos")
-        assert all("sources" not in t for t in override["targets"].values())
+        assert override["sources"]["tropos"]["deploy"] == "link"
+        for name, target in manifest["targets"].items():
+            assert override["targets"][name]["sources"] == target["sources"]
         assert manifest["targets"]["home"]["sources"]["shell"]["take"] == [".zshrc"]
 
 
@@ -184,6 +186,55 @@ def test_program_mappings_keep_live_paths_separate(tmp_path):
         ".local/bin/e",
     ]
     assert all(item.package == "programs" for item in items)
+
+
+def test_whole_claude_source_includes_files_beyond_dotter(tmp_path):
+    reference = tmp_path / "dotfiles"
+    (reference / ".dotter").mkdir(parents=True)
+    (reference / ".dotter/global.toml").write_text(
+        '[claude.files]\n".claude/settings.json" = "~/.claude/settings.json"\n'
+    )
+    (reference / ".dotter/local.toml").write_text('packages = ["claude"]\n')
+    paths = [
+        "settings.json",
+        "constitution.md",
+        "rules/language.md",
+        "skills/local/SKILL.md",
+    ]
+    for name in paths:
+        source = reference / ".claude" / name
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("fixture\n")
+
+    items = shadow.mappings(reference, tmp_path / "home")
+
+    assert {item.destination for item in items} == {f".claude/{name}" for name in paths}
+    assert all(item.origin == "source" for item in items)
+
+
+def test_local_deployment_selects_targets_and_overrides_checkout(tmp_path):
+    shared = tmp_path / "phora.toml"
+    local = tmp_path / "phora.local.toml"
+    shared.write_text("""
+[sources]
+shell = { path = ".", include = [".zshrc"], deploy = "link" }
+editor = { path = ".", root = ".config/editor", deploy = "link" }
+fas = { repo = "example/rules", root = "rules/fas", deploy = "link" }
+""")
+    local.write_text("""
+[sources.fas]
+path = "~/projects/rules"
+[targets.shell]
+path = ".phora-shadow/home"
+sources = ["shell"]
+""")
+
+    manifest = shadow.load_manifest(shared, local)
+
+    assert "targets" not in shadow.load_toml(shared)
+    assert list(manifest["targets"]) == ["shell"]
+    assert manifest["sources"]["fas"]["path"] == "~/projects/rules"
+    assert manifest["sources"]["fas"]["root"] == "rules/fas"
 
 
 if __name__ == "__main__":

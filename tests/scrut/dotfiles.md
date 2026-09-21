@@ -1,17 +1,22 @@
 # Program targets in the local Phora home
 
-Each program has its own source and target. XDG configuration directories keep
-their repository paths, with no leaf aliases. Tropos has its separate probe.
+Shared sources have no active targets. The local deployment selects programs.
+XDG configuration directories keep their repository paths, with no leaf aliases.
+Tropos has its separate probe.
 
 ```scrut
-$ uv run --offline --python 3.12 - "$TESTDIR/../../phora.toml" <<'PY'
+$ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - "$TESTDIR/../.." <<'PY'
 > from pathlib import Path
 > import sys, tomllib
-> config = tomllib.loads(Path(sys.argv[1]).read_text())
-> assert config["sources"].keys() == config["targets"].keys()
-> assert "home" not in config["targets"]
+> root = Path(sys.argv[1])
+> config = tomllib.loads((root / "phora.toml").read_text())
+> local = tomllib.loads((root / "phora.local.example.toml").read_text())
+> assert "targets" not in config and "paths" not in config
+> assert "include" not in config["sources"]["claude"]
+> assert config["sources"].keys() == local["targets"].keys()
+> assert "home" not in local["targets"]
 > for name, source in config["sources"].items():
->     target = config["targets"][name]
+>     target = local["targets"][name]
 >     assert list(target["sources"]) == [name]
 >     if isinstance(target["sources"], dict):
 >         assert "take" not in target["sources"][name]
@@ -19,9 +24,9 @@ $ uv run --offline --python 3.12 - "$TESTDIR/../../phora.toml" <<'PY'
 >     if root.startswith(".config/"):
 >         assert root == f".config/{name}"
 >         assert target["path"] == f".phora-shadow/home/{root}"
-> print("program source/target pairs and identity config paths OK")
+> print("shared sources, local program targets and identity config paths OK")
 > PY
-program source/target pairs and identity config paths OK
+shared sources, local program targets and identity config paths OK
 ```
 
 The deployment runs under `sandbox-exec`, confined to a fresh temporary home.

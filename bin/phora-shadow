@@ -38,6 +38,26 @@ def load_toml(path: Path) -> dict:
     return tomllib.loads(path.read_text())
 
 
+def load_manifest(path: Path, deployment: Path) -> dict:
+    base, local = load_toml(path), load_toml(deployment)
+    sources = base.get("sources", {}).copy()
+    for name, source in local.get("sources", {}).items():
+        sources[name] = sources.get(name, {}) | source
+    return base | local | {"sources": sources}
+
+
+def toml_value(value: object) -> str:
+    if isinstance(value, dict):
+        return (
+            "{ "
+            + ", ".join(f"{json.dumps(k)} = {toml_value(v)}" for k, v in value.items())
+            + " }"
+        )
+    if isinstance(value, list):
+        return "[" + ", ".join(toml_value(item) for item in value) + "]"
+    return json.dumps(value)
+
+
 def home_path(value: str, home: Path) -> Path:
     if value.startswith("~/"):
         return home / value[2:]
@@ -63,6 +83,8 @@ def mappings(reference: Path, home: Path) -> list[Mapping]:
     result = []
     for package, files in groups:
         for source, value in files.items():
+            if source.startswith(".claude/"):
+                continue
             options = value if isinstance(value, dict) else {"target": value}
             path = (reference / source).resolve(strict=True)
             destination = (
@@ -77,6 +99,21 @@ def mappings(reference: Path, home: Path) -> list[Mapping]:
                     reference_destination=destination,
                     directory_link=path.is_dir() and not options.get("recurse", True),
                     origin="dotter",
+                )
+            )
+    # The Claude source publishes its whole repository tree, beyond Dotter's old selection.
+    for source in sorted((reference / ".claude").rglob("*")):
+        if source.is_file():
+            destination = source.relative_to(reference).as_posix()
+            result.append(
+                Mapping(
+                    name=f"claude:{destination}",
+                    package="claude",
+                    source=source,
+                    destination=destination,
+                    reference_destination=destination,
+                    directory_link=False,
+                    origin="source",
                 )
             )
     return result
@@ -219,14 +256,24 @@ def overlay(
     for name, source in manifest["sources"].items():
         checkout = (roots["dotfiles"] / Path(source["path"]).expanduser()).resolve()
         repository = next(k for k, v in roots.items() if v == checkout)
+        local_source = {
+            key: value
+            for key, value in source.items()
+            if key not in {"path", "git", "host", "repo", "url"}
+        } | {"path": str(copies[repository])}
+        lines.extend(["", f"[sources.{name}]"])
         lines.extend(
-            ["", f"[sources.{name}]", f"path = {json.dumps(str(copies[repository]))}"]
+            f"{key} = {toml_value(value)}" for key, value in local_source.items()
         )
     for name, target in manifest["targets"].items():
         relative = Path(target["path"]).relative_to(".phora-shadow/home")
         path = root / "home" / relative
         confined(path, root)
-        lines.extend(["", f"[targets.{name}]", f"path = {json.dumps(str(path))}"])
+        lines.extend(["", f"[targets.{name}]"])
+        lines.extend(
+            f"{key} = {toml_value(value)}"
+            for key, value in (target | {"path": str(path)}).items()
+        )
     return "\n".join(lines) + "\n"
 
 
@@ -270,10 +317,14 @@ def main() -> int:
         type=Path,
         default=Path(__file__).resolve().parent.parent / "phora.toml",
     )
+    parser.add_argument("--deployment", type=Path)
     parser.add_argument("--root", type=Path)
     parser.add_argument("--confined", action="store_true")
     args = parser.parse_args()
     reference, home = args.reference.resolve(), args.live_home.resolve()
+    deployment = (
+        args.deployment or args.manifest.with_name("phora.local.example.toml")
+    ).resolve()
     roots = {
         "dotfiles": reference,
         "tropos": (reference / ".cache/tropos").resolve(),
@@ -349,11 +400,13 @@ def main() -> int:
             str(root),
             "--manifest",
             str(args.manifest.resolve()),
+            "--deployment",
+            str(deployment),
             "--confined",
         ]
         print(f"Shadow root: {root}", flush=True)
         return subprocess.run(command, env=env).returncode
-    return execute_shadow(args.manifest.resolve(), root, roots, items, home)
+    return execute_shadow(args.manifest.resolve(), deployment, root, roots, items, home)
 
 
 def prepare_target_roots(items: list[Mapping], root: Path, home: Path) -> list[str]:
@@ -536,6 +589,7 @@ def exercise_native_lifecycle(root: Path, phora: str) -> dict:
 
 def execute_shadow(
     manifest_path: Path,
+    deployment_path: Path,
     root: Path,
     roots: dict[str, Path],
     items: list[Mapping],
@@ -544,7 +598,7 @@ def execute_shadow(
     require_sandbox(root)
     logs = root / "logs"
     logs.mkdir()
-    manifest = load_toml(manifest_path)
+    manifest = load_manifest(manifest_path, deployment_path)
     input_paths = [
         roots["dotfiles"] / ".dotter" / name
         for name in (
@@ -593,6 +647,7 @@ def execute_shadow(
         native_destination(source, destination)
         for source, destination in managed.items()
     }
+    expected_paths.update(item.destination for item in items if item.origin == "source")
     foreign_paths = unmanaged_paths(items, cached_paths, home)
     foreign_roots = {f"unmanaged-{i}": path for i, path in enumerate(foreign_paths)}
     baseline_roots = roots | foreign_roots
@@ -600,6 +655,15 @@ def execute_shadow(
         item.name: inventory(home / item.reference_destination, baseline_roots)
         for item in items
     }
+    expected = live.copy()
+    for item in items:
+        if item.origin == "source":
+            name, relative = source_identity(item.source, roots)
+            expected[item.name] = {
+                "kind": "symlink",
+                "target": [name, relative.as_posix()],
+                "value": inventory(item.source, roots),
+            }
     (root / "baseline.json").write_text(json.dumps(live, indent=2))
     copies = {name: root / "sources" / name for name in roots}
     for path in copies.values():
@@ -656,7 +720,9 @@ def execute_shadow(
     mismatch = [
         finding
         for item in items
-        for finding in differences(live[item.name], actual[item.name], item.destination)
+        for finding in differences(
+            expected[item.name], actual[item.name], item.destination
+        )
     ]
     foreign_relative = [path.relative_to(home).as_posix() for path in foreign_paths]
     deployed_paths = {
