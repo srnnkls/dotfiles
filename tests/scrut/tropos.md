@@ -5,6 +5,7 @@ compiled inventory, including dependency resources and executable helpers.
 
 ```scrut
 $ python3 "$TESTDIR/check-tropos.py" "$TESTDIR/../.."
+Tropos source: selected repository commit verified
 claude: 25 skills and transitive Loqui deployed in probe home
 codex: 25 skills and transitive Loqui deployed in probe home
 pi: 25 skills and transitive Loqui deployed in probe home

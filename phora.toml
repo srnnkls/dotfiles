@@ -13,18 +13,13 @@ path = "."
 deploy = "link"
 allow_symlinks = true
 include = [
-  ".config/amethyst/", ".config/anax/", ".config/fnox/", ".config/herdr/",
-  ".cargo/config.toml", ".config/kache/", ".config/mise/",
-  ".config/doom/", ".config/doom-legacy/", ".config/zellij/", ".config/ripgrep/",
+  ".config/", ".cargo/config.toml",
   ".zshrc", ".zshenv", ".zfunc/",
-  ".config/claude-code-proxy/config.json", ".config/claude-code-proxy/fnox.toml",
   ".claude/mise.toml", ".claude/settings.json", ".claude/hooks/herdr-cwd.py",
   ".claude/file-suggestion.sh", ".claude/keybindings.json", ".claude/commands/", ".claude/output-styles/",
-  ".config/codex/config.toml", ".config/codex/hooks.json",
   "bin/emacsclient-server-edit", "bin/emacs-server-up", "bin/e", "bin/limen", "bin/doom-legacy", "bin/emacs-legacy",
-  ".config/launchd/io.code17.colorterm.plist", ".config/launchd/com.srnnkls.claude-code-proxy.plist",
-  ".config/iterm2/autolaunch/iterm_cwd.py",
 ]
+exclude = ["**/__pycache__/", "**/.DS_Store", ".config/claude-code-proxy/README.md"]
 
 [sources.opencode]
 path = "."
@@ -39,19 +34,19 @@ deploy = "link"
 include = ["extensions/", "settings/pi-vertex.json", "fnox.toml"]
 
 [sources.tropos]
-path = ".cache/tropos"
+path = "/Users/srnnkls/projects/tropos"
 deploy = "link"
 allow_symlinks = true
 include = ["agents/", "skills/", "instructions/AGENTS.md"]
 
 [sources.tropos-skills]
-path = ".cache/tropos"
+path = "/Users/srnnkls/projects/tropos"
 root = "skills"
 deploy = "link"
 allow_symlinks = true
 
 [sources.fas]
-path = ".cache/tropos"
+path = "/Users/srnnkls/projects/tropos"
 root = "rules/fas"
 deploy = "link"
 

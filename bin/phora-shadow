@@ -233,7 +233,7 @@ def overlay(
         f"state = {json.dumps(str(root / 'state'))}",
     ]
     for name, source in manifest["sources"].items():
-        checkout = (roots["dotfiles"] / source["path"]).resolve()
+        checkout = (roots["dotfiles"] / Path(source["path"]).expanduser()).resolve()
         repository = next(k for k, v in roots.items() if v == checkout)
         lines.extend(
             ["", f"[sources.{name}]", f"path = {json.dumps(str(copies[repository]))}"]
@@ -609,7 +609,7 @@ def execute_shadow(
     visited: set[Path] = set()
     # Snapshot source offers independently so extra selections remain observable.
     for source in manifest["sources"].values():
-        checkout = (roots["dotfiles"] / source["path"]).resolve()
+        checkout = (roots["dotfiles"] / Path(source["path"]).expanduser()).resolve()
         offered = checkout / source.get("root", ".")
         if "include" not in source:
             snapshot(offered, roots, copies, visited)

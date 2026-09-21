@@ -8,6 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import subprocess
 import tomllib
 
 
@@ -21,6 +22,17 @@ def check(root: Path) -> None:
     overlay = tomllib.loads((config / "phora.local.toml").read_text())
     tropos = Path(overlay["sources"]["helper-scripts"]["path"])
     probe = root / ".phora-shadow/tropos/home"
+    provenance = json.loads((probe.parent / "source.json").read_text())
+    require(tropos == probe.parent / "source", "build escaped the local probe tree")
+    canonical = subprocess.check_output(
+        ["git", "show", provenance["commit"] + ":skills/code/SKILL.md"],
+        cwd=provenance["repository"],
+    )
+    require(
+        (tropos / "skills/code/SKILL.md").read_bytes() == canonical,
+        "Tropos source differs from the selected repository commit",
+    )
+    print("Tropos source: selected repository commit verified")
     for harness, directory in (
         ("claude", ".claude"),
         ("codex", ".agents"),

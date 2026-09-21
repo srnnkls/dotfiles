@@ -1,6 +1,6 @@
 # Phora shadow deployment
 
-`phora.toml` is the hand-maintained Phora expression of the Dotter packages. Its six sources select configuration trees recursively with `directory/` patterns. The home binding takes those trees and lists only the path renames. All seven destination roots stay inside the local probe home.
+`phora.toml` is the hand-maintained Phora expression of the Dotter packages. Its six sources select configuration trees recursively with `directory/` patterns. `.config/` is selected as a whole, excluding Python bytecode, macOS metadata and the proxy README; only Codex, launchd and iTerm need destination renames. Tropos sources point directly to `~/projects/tropos`. The home binding takes those trees and lists only the path renames. All seven destination roots stay inside the local probe home.
 
 Flat layout and Tropos directory collapse use Phora defaults. `collapse = false` is explicit only for the four bindings that must preserve Dotter's individual file links: home, FAS, OpenCode and Pi. `deploy = "link"` remains explicit because Phora defaults to copies.
 

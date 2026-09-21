@@ -8,13 +8,17 @@ From this worktree:
 
 ```sh
 bin/phora-tropos \
-  --tropos "$HOME/projects/tropos/.worktrees/henia-phora" \
+  --tropos "$HOME/projects/tropos" --ref prototype/henia-phora \
   --loqui "$HOME/projects/loqui"
 scrut test tests/scrut/tropos.md tests/scrut/tropos-lifecycle.md
 ```
 
-Those checkout paths are the defaults. Requires Python 3.11+, Git, Phora, Scrut,
-Mike Farah's `yq` v4, and a built Henia binary in Tropos's `.henia/bin` or on PATH.
+Those paths and that branch are the defaults. The runner exports the selected
+commit from `~/projects/tropos` into `.phora-shadow/tropos/source`, compiles there,
+and records the repository, ref and commit in `source.json`. The checkout branch
+and uncommitted edits stay intact. Requires Python 3.12+, Git, Phora, Scrut,
+Mike Farah's `yq` v4, and a built Henia binary (including the
+reference-after-code-fences fix) in `.phora-shadow/tropos/bin/henia` or on PATH.
 The Loqui checkout's committed HEAD must be published to its configured remote.
 The first sync may fetch the pinned public Loqui repository; no model is called.
 

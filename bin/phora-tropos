@@ -5,8 +5,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
+import tarfile
+import tempfile
 import tomllib
 
 
@@ -15,13 +18,14 @@ def main() -> None:
     parser.add_argument(
         "--tropos",
         type=Path,
-        default=Path.home() / "projects/tropos/.worktrees/henia-phora",
+        default=Path.home() / "projects/tropos",
     )
+    parser.add_argument("--ref", default="prototype/henia-phora")
     parser.add_argument("--loqui", type=Path, default=Path.home() / "projects/loqui")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     config = root / ".phora/tropos"
-    tropos = args.tropos.expanduser().resolve(strict=True)
+    repository = args.tropos.expanduser().resolve(strict=True)
     loqui = args.loqui.expanduser().resolve(strict=True)
     manifest = tomllib.loads((config / "phora.toml").read_text())
     probe = root / ".phora-shadow/tropos"
@@ -33,12 +37,56 @@ def main() -> None:
         destination = (config / manifest["paths"][name]).resolve()
         if not destination.is_relative_to(probe):
             raise ValueError(f"{name} escapes the probe tree: {destination}")
-    # Compiling first leaves the installed bundle untouched on validation errors.
-    subprocess.run(
-        ["python3", str(tropos / "scripts/build-harnesses.py"), "--loqui", str(loqui)],
-        cwd=tropos,
-        check=True,
+    # Read the prototype branch from the requested repository, preserving its checkout.
+    revision = subprocess.check_output(
+        ["git", "rev-parse", "--verify", "--end-of-options", args.ref + "^{commit}"],
+        cwd=repository,
+        text=True,
+    ).strip()
+    tropos = probe / "source"
+    if tropos.is_symlink():
+        raise ValueError(f"Tropos build source must be a real directory: {tropos}")
+    probe.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="build-", dir=probe) as directory:
+        temporary = Path(directory)
+        archive = temporary / "tropos.tar"
+        candidate = temporary / "source"
+        subprocess.run(
+            ["git", "archive", "--format=tar", "-o", str(archive), revision],
+            cwd=repository,
+            check=True,
+        )
+        with tarfile.open(archive) as bundle:
+            bundle.extractall(candidate, filter="data")
+        subprocess.run(
+            [
+                "python3",
+                str(candidate / "scripts/build-harnesses.py"),
+                "--loqui",
+                str(loqui),
+            ],
+            cwd=candidate,
+            env={
+                **os.environ,
+                "PATH": str(probe / "bin") + os.pathsep + os.environ["PATH"],
+            },
+            check=True,
+        )
+        # Publish only after the complete build and its artifact checks pass.
+        previous = temporary / "previous"
+        if tropos.exists():
+            tropos.rename(previous)
+        try:
+            candidate.rename(tropos)
+        except OSError:
+            if previous.exists():
+                previous.rename(tropos)
+            raise
+    (probe / "source.json").write_text(
+        json.dumps({"repository": str(repository), "ref": args.ref, "commit": revision})
+        + "\n"
     )
+    print(f"Tropos source: {repository} @ {args.ref} ({revision[:12]})", flush=True)
     overlay = ["version = 1"]
     for name in manifest["sources"]:
         overlay += ["", f"[sources.{name}]"]

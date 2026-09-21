@@ -123,24 +123,30 @@ version = 1
 [sources.dotfiles]
 path = "."
 deploy = "link"
+[sources.tropos]
+path = "~/projects/tropos"
+deploy = "link"
 [targets.home]
 path = ".phora-shadow/home"
 sources.shell = { source = "dotfiles", take = [".zshrc"], collapse = false }
 [targets.claude]
 path = ".phora-shadow/home/.claude"
-sources.agents = { source = "dotfiles", take = ["agents/**"], collapse = true }
+sources.agents = { source = "tropos", take = ["agents/**"], collapse = true }
 """)
         override = tomllib.loads(
             shadow.overlay(
-                manifest, root, {"dotfiles": source}, {"dotfiles": root / "snapshot"}
+                manifest,
+                root,
+                {"dotfiles": source, "tropos": Path.home() / "projects/tropos"},
+                {"dotfiles": root / "snapshot", "tropos": root / "tropos"},
             )
         )
         assert override["targets"]["home"]["path"] == str(root / "home")
         assert override["targets"]["claude"]["path"] == str(root / "home/.claude")
         assert override["sources"]["dotfiles"]["path"] == str(root / "snapshot")
+        assert override["sources"]["tropos"]["path"] == str(root / "tropos")
         assert all("sources" not in t for t in override["targets"].values())
         assert manifest["targets"]["home"]["sources"]["shell"]["take"] == [".zshrc"]
-
 
 
 if __name__ == "__main__":
