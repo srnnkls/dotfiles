@@ -2,7 +2,8 @@
 
 Tropos's `phora.toml` advertises canonical sources and its Loqui dependency.
 Dotfiles's `phora.toml` owns the Henia pre-sync build and one `tropos` source
-with `transitive = true`. `phora.local.toml` selects the targets and destinations.
+with `transitive = true`. `phora.local.toml` explicitly imports it into each
+selected target and sets the destination.
 
 ```sh
 cp phora.local.example.toml phora.local.toml
@@ -26,8 +27,10 @@ builds through the pre-sync hook and updates the package pin. Use `phora sync --
 | Helpers | `.local/bin/peer`, `.local/bin/issue` |
 
 Henia produces different native text for each harness. One compiled Git package
-holds those variants as refs; each local target selects its ref. Every ref
-carries Tropos's Loqui manifest. Phora installs Loqui transitively under
+holds those variants as refs. Claude imports `["tropos"]`; Codex and Pi use
+`imports = [{ source = "tropos", branch = "codex" }]` (or `"pi"`). Each ref
+exports its own files and its Loqui dependency through relative targets.
+Phora installs Loqui transitively under
 `skills/loqui/reference/loqui`, with no Loqui or dependency-export source in
 dotfiles. Build directories, caches, state and lock files remain local.
 
@@ -37,6 +40,6 @@ local Claude skills and Pi settings. Configuration paths retain their identity,
 including `.config/codex`. There is one deployment home and one Phora state.
 
 Requires Python 3.12+, Git, Scrut, `yq` v4, Henia on PATH (or
-`.phora-shadow/tropos/bin/henia`), and Phora with bound transitive sources.
+`.phora-shadow/tropos/bin/henia`), and Phora with explicit local package imports and import ref selection.
 The first sync may fetch the public Loqui pin. No live-home deployment, service
 activation or model session is performed.

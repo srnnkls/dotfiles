@@ -30,8 +30,8 @@ $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - 
 > for harness, name, path in [("claude", "claude", ".claude"), ("codex", "codex-skills", ".codex"), ("pi", "pi", ".pi/agent")]:
 >     target = local["targets"][name]
 >     assert target["path"] == f".phora-shadow/home/{path}"
->     assert target["sources"]["tropos"]["branch"] == harness
->     assert not target.get("imports")
+>     assert target["imports"] == (["tropos"] if harness == "claude" else [{"source": "tropos", "branch": harness}])
+>     assert "tropos" not in target.get("sources", {})
 > print("shared sources, local program targets and identity config paths OK")
 > PY
 shared sources, local program targets and identity config paths OK

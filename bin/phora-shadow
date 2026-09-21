@@ -62,8 +62,10 @@ def dotfiles_projection(manifest: dict) -> dict:
         raise ValueError("Unexpected hooks in dotfiles comparison")
     targets = {}
     for name, target in manifest["targets"].items():
-        if target.get("imports"):
-            raise ValueError("Unexpected imports in dotfiles comparison")
+        for imported in target.get("imports", []):
+            source = imported if isinstance(imported, str) else imported["source"]
+            if source != "tropos":
+                raise ValueError("Unexpected imports in dotfiles comparison")
         bindings = target.get("sources", {})
         if isinstance(bindings, list):
             bindings = {name: {} for name in bindings}

@@ -243,14 +243,14 @@ def test_dotter_comparison_keeps_local_bindings_in_combined_targets():
         "targets": {
             "claude": {
                 "path": ".phora-shadow/home/.claude",
+                "imports": ["tropos"],
                 "sources": {
                     "claude": {"collapse": False},
-                    "tropos": {"branch": "claude"},
                 },
             },
             "codex-skills": {
                 "path": ".phora-shadow/home/.codex",
-                "sources": {"tropos": {"branch": "codex"}},
+                "imports": [{"source": "tropos", "branch": "codex"}],
             },
         },
     }
@@ -262,7 +262,7 @@ def test_dotter_comparison_keeps_local_bindings_in_combined_targets():
             "sources": {"claude": {"collapse": False}},
         }
     }
-    assert "tropos" in manifest["targets"]["claude"]["sources"]
+    assert manifest["targets"]["claude"]["imports"] == ["tropos"]
     with pytest.raises(ValueError, match="Unexpected hooks"):
         shadow.dotfiles_projection(
             manifest | {"hooks": {"pre_sync": "unexpected-command"}}

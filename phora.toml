@@ -24,6 +24,6 @@ opencode = { path = ".", root = ".opencode", deploy = "link", include = ["openco
 peer = { path = ".phora-shadow/tropos/source/.henia/build/claude", root = "skills/peer/scripts", deploy = "link", include = ["peer"] }
 pi = { path = ".", root = ".pi", deploy = "link", include = ["extensions/", "settings/pi-vertex.json", "fnox.toml"] }
 ripgrep = { path = ".", root = ".config/ripgrep", deploy = "link" }
-tropos = { path = ".phora-shadow/tropos/source/.henia/packages/tropos", transitive = true, exclude = ["phora.toml"] }
+tropos = { path = ".phora-shadow/tropos/source/.henia/packages/tropos", transitive = true }
 zellij = { path = ".", root = ".config/zellij", deploy = "link" }
 zsh = { path = ".", deploy = "link", include = ["/.zshrc", "/.zshenv", "/.zfunc/"] }

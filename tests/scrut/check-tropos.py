@@ -46,9 +46,12 @@ def check(root: Path) -> None:
         binding = overlay["targets"][name]
         require(
             (root / binding["path"]).resolve() == target.resolve()
-            and binding["sources"]["tropos"]["branch"] == harness
-            and not binding.get("imports"),
-            f"{harness}: the shared local deployment must bind Tropos and its dependency",
+            and binding.get("imports") == (
+                ["tropos"] if harness == "claude"
+                else [{"source": "tropos", "branch": harness}]
+            )
+            and "tropos" not in binding.get("sources", {}),
+            f"{harness}: the shared local deployment must explicitly import Tropos and its dependency",
         )
         expected = {
             str(p.relative_to(source))

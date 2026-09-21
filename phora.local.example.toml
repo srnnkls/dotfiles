@@ -13,10 +13,10 @@ amethyst = { path = ".phora-shadow/home/.config/amethyst", sources = ["amethyst"
 anax = { path = ".phora-shadow/home/.config/anax", sources = ["anax"] }
 bin = { path = ".phora-shadow/home/.local/bin", sources = ["bin", "peer", "issue"] }
 cargo = { path = ".phora-shadow/home/.cargo", sources = ["cargo"] }
-claude = { path = ".phora-shadow/home/.claude", sources.claude = { collapse = false }, sources.tropos = { branch = "claude", collapse = false } }
+claude = { path = ".phora-shadow/home/.claude", sources.claude = { collapse = false }, imports = ["tropos"] }
 claude-code-proxy = { path = ".phora-shadow/home/.config/claude-code-proxy", sources = ["claude-code-proxy"] }
 codex = { path = ".phora-shadow/home/.config/codex", sources = ["codex"] }
-codex-skills = { path = ".phora-shadow/home/.codex", sources.tropos = { branch = "codex", collapse = false } }
+codex-skills = { path = ".phora-shadow/home/.codex", imports = [{ source = "tropos", branch = "codex" }] }
 doom = { path = ".phora-shadow/home/.config/doom", sources.doom = { collapse = false } }
 doom-legacy = { path = ".phora-shadow/home/.config/doom-legacy", sources.doom-legacy = { collapse = false } }
 fas = { path = ".phora-shadow/home/.config/fas/rules", sources.fas = { collapse = false } }
@@ -27,7 +27,7 @@ kache = { path = ".phora-shadow/home/.config/kache", sources = ["kache"] }
 launchd = { path = ".phora-shadow/home/.config/launchd", sources = ["launchd"] }
 mise = { path = ".phora-shadow/home/.config/mise", sources.mise = { collapse = false } }
 opencode = { path = ".phora-shadow/home/.config/opencode", sources.opencode = { collapse = false } }
-pi = { path = ".phora-shadow/home/.pi/agent", sources.pi = { collapse = false }, sources.tropos = { branch = "pi", collapse = false } }
+pi = { path = ".phora-shadow/home/.pi/agent", sources.pi = { collapse = false }, imports = [{ source = "tropos", branch = "pi" }] }
 ripgrep = { path = ".phora-shadow/home/.config/ripgrep", sources = ["ripgrep"] }
 zellij = { path = ".phora-shadow/home/.config/zellij", sources.zellij = { collapse = false } }
 zsh = { path = ".phora-shadow/home", sources.zsh = { collapse = false } }
