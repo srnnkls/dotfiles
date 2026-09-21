@@ -63,6 +63,16 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|edit|write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/srnnkls/.local/bin/limen hook codex",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [

@@ -91,6 +91,16 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|edit|write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/srnnkls/.local/bin/limen hook claude",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PreCompact": [
@@ -161,16 +171,6 @@
         ]
       },
       {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash '/Users/srnnkls/.claude/hooks/herdr-agent-state.sh' session",
-            "timeout": 10
-          }
-        ]
-      },
-      {
         "hooks": [
           {
             "type": "command",
@@ -185,6 +185,16 @@
             "type": "command",
             "command": "/Users/srnnkls/.local/bin/limen hook claude",
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^(startup|resume|clear|compact|fork)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash '/Users/srnnkls/.claude/hooks/herdr-agent-state.sh' session",
+            "timeout": 10
           }
         ]
       }
