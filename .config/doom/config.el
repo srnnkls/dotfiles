@@ -192,8 +192,6 @@ daemon serving only terminal clients has to ask the defaults database instead."
  :g "s-k"   #'+select-previous-window
  :g "s-<backspace>" #'+fit-window-to-content
  :g "s-w"   #'ace-window
- :g "s-."   #'embark-act
- :g "s-,"   #'embark-dwim
  (:when (modulep! :ui workspaces)
    :g "s-1"   (λ! (+workspace/switch-to 0))
    :g "s-2"   (λ! (+workspace/switch-to 1))
@@ -2079,12 +2077,16 @@ file in the GUI window instead."
       doom-scratch-initial-major-mode 'org-mode)
 (map! :g "s-s" #'+workspace/toggle-scratch-buffer
       :leader :desc "Toggle scratch buffer" "x" #'+workspace/toggle-scratch-buffer)
+(map! :g "s-," #'+workspace/lift-buffer)
 (map! :leader
       (:prefix-map ("TAB" . "workspace")
        :desc "New unpinned workspace" "n" #'+workspace/new
        :desc "New pinned project workspace" "N" #'+workspace/new-pinned-project
+       :desc "Lift buffer into its workspace" "L" #'+workspace/lift-buffer
        :desc "Pin workspace to project" "P" #'+workspace/pin-project
        :desc "Terminal in project" "t" #'+ghostel/start-in-project)
+      (:prefix "b"
+       :desc "Lift buffer into its workspace" "L" #'+workspace/lift-buffer)
       (:prefix ("r" . "herdr")
        :desc "Status dashboard"           "r" #'+herdr/status
        :desc "Project status dashboard"   "P" #'herdr-project-status

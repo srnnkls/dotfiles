@@ -44,6 +44,10 @@
 (defun set-persp-parameter (key value persp)
   (setf (pins-persp-params persp) (plist-put (pins-persp-params persp) key value)))
 (defun persp-add-buffer (buffer persp &rest _) (list buffer persp))
+(defvar pins-test--removed nil)
+(defun persp-remove-buffer (buffer persp &rest _)
+  (push (cons buffer (pins-persp-name persp)) pins-test--removed)
+  buffer)
 (defun doom-fallback-buffer () (get-buffer-create "*scratch*"))
 (defun doom-project-root (&optional dir)
   (let ((dir (file-name-as-directory (expand-file-name (or dir default-directory)))))
@@ -97,7 +101,8 @@
 (defun pins-test--reset ()
   (setq pins-test--workspaces nil
         pins-test--current "main"
-        pins-test--prompts 0)
+        pins-test--prompts 0
+        pins-test--removed nil)
   (+workspace-new "main"))
 
 (defun pins-test--attach-session (layout)
@@ -154,36 +159,13 @@
   (should (equal (+ws-pin-open-herdr-workspace '((label . "elsewhere")) nil) "main"))
   (should (equal (+workspace-list-names) '("main"))))
 
-(defvar pins-test--offered nil)
-
-(defun pins-test--answer (key root)
-  "Answer the destination prompt for ROOT with KEY."
-  (cl-letf (((symbol-function 'read-multiple-choice)
-             (lambda (_prompt choices &rest _)
-               (setq pins-test--offered (mapcar #'car choices))
-               (or (assq key choices)
-                   (error "No %c among %S" key pins-test--offered)))))
-    (+workspace--read-destination root)))
-
-(ert-deftest pins-one-prompt-offers-new-here-and-main ()
-  (pins-test--reset)
-  (+workspace-new "notes")
-  (+workspace-switch "notes")
-  (should (equal (pins-test--answer ?n pins-test--repo) "phora"))
-  (should (equal pins-test--offered '(?n ?h ?m)))
-  (should (null (pins-test--answer ?h pins-test--repo)))
-  (should (equal (pins-test--answer ?m pins-test--repo) "main"))
-  (+workspace-switch "main")
-  (should (null (pins-test--answer ?h pins-test--repo)))
-  (should (equal pins-test--offered '(?n ?h))))
-
 (defun pins-test--destination (directory)
   "Return where a file in DIRECTORY routes, counting any prompt as a failure."
   (cl-letf (((symbol-function 'read-multiple-choice)
              (lambda (&rest _) (error "Asked from '%s'" (+workspace-current-name)))))
     (+workspace--destination-for (+workspace-project-of directory))))
 
-(ert-deftest pins-only-a-pinned-workspace-asks-where-a-project-goes ()
+(ert-deftest pins-a-stray-project-lands-in-main-without-asking ()
   (pins-test--reset)
   (+workspace-new "term")
   (+workspace-new "notes")
@@ -193,11 +175,113 @@
   (+workspace-switch "notes")
   (+workspace/pin-project pins-test--repo)
   (should (equal (pins-test--destination pins-test--worktree) "notes"))
-  (should-error (pins-test--destination pins-test--other))
+  (should (equal (pins-test--destination pins-test--other) "main"))
   (dolist (name '("main" "term"))
     (+workspace-switch name)
     (should (null (pins-test--destination pins-test--other)))
     (should (equal (pins-test--destination pins-test--repo) "notes"))))
+
+(defvar pins-test--visited nil)
+
+(defun pins-test--client-visit (files)
+  "Visit FILES the way a server client does, counting any prompt as a failure.
+Returns the workspace they were opened in."
+  (setq pins-test--visited nil)
+  (cl-letf (((symbol-function 'read-multiple-choice)
+             (lambda (&rest _) (error "Asked from '%s'" (+workspace-current-name)))))
+    (+workspace-route--server-visit-a
+     (lambda (&rest _)
+       (setq pins-test--visited (+workspace-current-name))
+       nil)
+     files))
+  pins-test--visited)
+
+(ert-deftest pins-a-client-file-opens-in-the-workspace-it-belongs-to ()
+  (pins-test--reset)
+  (+workspace-switch (+workspace-create-for-project pins-test--repo))
+  ;; A project with no workspace is a stray, and strays open in main.
+  (should (equal (pins-test--client-visit
+                  (list (cons (expand-file-name "README" pins-test--other) nil)))
+                 "main"))
+  (should (equal (+workspace-list-names) '("main" "phora")))
+  ;; The repository's own workspace takes its worktrees from anywhere.
+  (should (equal (pins-test--client-visit
+                  (list (cons (expand-file-name "fix.el" pins-test--worktree) '(12 . 3))))
+                 "phora")))
+
+(ert-deftest pins-a-client-directory-opens-its-own-project ()
+  (pins-test--reset)
+  (+workspace-switch (+workspace-create-for-project pins-test--other))
+  (+workspace-create-for-project pins-test--repo)
+  (should (equal (pins-test--client-visit
+                  (list (cons (directory-file-name pins-test--repo) nil)))
+                 "phora")))
+
+(ert-deftest pins-a-client-temp-file-stays-where-the-edit-was-asked-for ()
+  (pins-test--reset)
+  (+workspace-switch (+workspace-create-for-project pins-test--repo))
+  (let ((server-temp-file-regexp "/claude-prompt-[^/]*\\'"))
+    (should (equal (pins-test--client-visit
+                    (list (cons (expand-file-name "claude-prompt-7" pins-test--other) nil)))
+                   "phora"))))
+
+(defun pins-test--buffer (name directory &optional file)
+  "Return a buffer NAME sitting in DIRECTORY, visiting FILE when given."
+  (let ((buffer (get-buffer-create name)))
+    (with-current-buffer buffer
+      (setq default-directory directory
+            buffer-file-name (and file (expand-file-name file directory))))
+    buffer))
+
+(ert-deftest pins-a-routed-buffer-leaves-the-workspace-it-came-from ()
+  (pins-test--reset)
+  (+workspace-switch (+workspace-create-for-project pins-test--repo))
+  (+workspace-create-for-project pins-test--other)
+  (let ((buffer (pins-test--buffer "*pins-routed*" pins-test--other "README")))
+    (cl-letf (((symbol-function 'switch-to-buffer) #'ignore))
+      (+workspace-route-buffer buffer))
+    (should (equal (+workspace-current-name) "kestrel"))
+    (should (equal pins-test--removed (list (cons buffer "phora"))))))
+
+(ert-deftest pins-lifting-a-buffer-opens-the-workspace-its-project-lacked ()
+  (pins-test--reset)
+  (let ((buffer (pins-test--buffer "*pins-lift*" pins-test--other "README")))
+    (cl-letf (((symbol-function 'switch-to-buffer) #'ignore))
+      (with-current-buffer buffer
+        (should (equal (+workspace/lift-buffer) "kestrel"))))
+    (should (equal (+workspace-current-name) "kestrel"))
+    (should (equal pins-test--removed (list (cons buffer "main"))))
+    ;; Lifting it again from the workspace it now lives in has nothing to do.
+    (with-current-buffer buffer
+      (should-error (+workspace/lift-buffer) :type 'user-error))))
+
+(ert-deftest pins-lifting-carries-a-buffer-to-the-workspace-its-project-owns ()
+  (pins-test--reset)
+  (+workspace-create-for-project pins-test--repo)
+  ;; A worktree buffer belongs to the repository's workspace, not one of its own.
+  (let ((buffer (pins-test--buffer "*pins-lift-worktree*" pins-test--worktree)))
+    (cl-letf (((symbol-function 'switch-to-buffer) #'ignore))
+      (with-current-buffer buffer
+        (should (equal (+workspace/lift-buffer) "phora"))))
+    (should (equal (+workspace-list-names) '("main" "phora")))
+    (should (equal (buffer-local-value '+ws-pin buffer) nil))))
+
+(ert-deftest pins-lifting-a-pinned-buffer-moves-its-pin ()
+  (pins-test--reset)
+  (let ((buffer (pins-test--buffer "*pins-lift-pinned*" pins-test--other)))
+    (+ws-pin-buffer buffer "main")
+    (cl-letf (((symbol-function 'switch-to-buffer) #'ignore))
+      (with-current-buffer buffer
+        (should (equal (+workspace/lift-buffer) "kestrel"))))
+    (should (equal (buffer-local-value '+ws-pin buffer) "kestrel"))))
+
+(ert-deftest pins-lifting-a-buffer-outside-a-project-is-refused ()
+  (pins-test--reset)
+  (let ((buffer (pins-test--buffer "*pins-lift-stray*"
+                                   (file-name-as-directory
+                                    (make-temp-file "pins-outside" t)))))
+    (with-current-buffer buffer
+      (should-error (+workspace/lift-buffer) :type 'user-error))))
 
 (ert-deftest pins-tabline-brackets-only-the-project-workspaces ()
   (pins-test--reset)

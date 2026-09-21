@@ -1,6 +1,7 @@
 ;;; lisp/+workspace-pins.el -*- lexical-binding: t; -*-
 
 (require 'cl-lib)
+(require 'server)
 
 ;;; Buffers pinned to a workspace
 
@@ -168,35 +169,16 @@ project is not being that project's workspace."
     (+workspace-new +workspaces-main))
   +workspaces-main)
 
-(defun +workspace--read-destination (root)
-  "Ask where something from project ROOT belongs, and return that workspace.
-Returns nil for the current workspace, which is what both callers take as
-leave it alone.  The current workspace and the main one are the same
-answer when you are already in main."
-  (let* ((current (+workspace-current-name))
-         (choices
-          (delq nil
-                (list (list ?n "new" (format "Open a workspace for %s"
-                                             (+workspace--project-name root)))
-                      (list ?h "here" (format "Keep it in %s" current))
-                      (unless (equal current +workspaces-main)
-                        (list ?m "main" (format "Send it to %s" +workspaces-main)))))))
-    (pcase (car (read-multiple-choice
-                 (format "No workspace for %s" (abbreviate-file-name root))
-                 choices))
-      (?n (+workspace-create-for-project root))
-      (?m (+workspace-main-or-create))
-      (_ nil))))
-
 (defun +workspace--destination-for (root)
   "Return the workspace something from project ROOT belongs in, or nil to stay.
-A project that already has a workspace is sent to it from anywhere.  The
-question of where else it might go only arises in a workspace that owns
-a project, since that is the only kind a stray project escapes; an
-unpinned one holds the session rather than a project and simply keeps
-what it opens.  `+workspace/new-pinned-project' is how you ask for more."
+A project that already has a workspace is sent to it from anywhere.  A
+project with none is a stray, and a workspace that owns a project is no
+place for it: it lands in main, which holds the session and takes
+anything, and `+workspace/lift-buffer' carries it on to a workspace of
+its own.  An unpinned workspace holds the session rather than a project
+and keeps what it opens."
   (or (+workspace-for-project root)
-      (and (+workspace-pinned-p) (+workspace--read-destination root))))
+      (and (+workspace-pinned-p) (+workspace-main-or-create))))
 
 (defun +workspace-for-directory (directory)
   "Return the workspace DIRECTORY's project belongs in, or nil to stay put.
@@ -241,21 +223,40 @@ Directories outside a project stay put too."
   "Whether visiting a file may move it to the workspace owning its project.")
 
 (defun +workspace-for-file (file)
-  "Return the workspace FILE belongs in, or nil to leave it where it is."
+  "Return the workspace FILE belongs in, or nil to leave it where it is.
+A directory answers for itself rather than for its parent, so `e .' on a
+project root opens that project and not whatever it sits inside."
   (when (stringp file)
-    (+workspace-for-directory (file-name-directory (expand-file-name file)))))
+    (let ((path (expand-file-name file)))
+      (+workspace-for-directory (if (file-directory-p path)
+                                    (file-name-as-directory path)
+                                  (file-name-directory path))))))
 
 (defvar +workspace-route--pending nil
   "Buffer waiting to be routed once the current command has displayed it.")
 
+(defun +workspace-move-buffer (buffer target)
+  "Move BUFFER out of the current workspace into TARGET, and show it there.
+Moving is leaving as well as arriving: a buffer left behind in the
+workspace it came from keeps showing up in its buffer list.  A buffer
+pinned to where it was is repinned, since the pin is what a pinned buffer
+is followed by."
+  (let ((source (+workspace-current-name)))
+    (unless (equal target source)
+      (if (+ws-pin-of buffer)
+          (+ws-pin-buffer buffer target)
+        (persp-add-buffer buffer (+workspace-get target)))
+      (when-let* ((persp (+workspace-get source t)))
+        (persp-remove-buffer buffer persp))
+      (+workspace-switch target)
+      (switch-to-buffer buffer)
+      target)))
+
 (defun +workspace-route-buffer (buffer)
   "Move BUFFER to the workspace that owns its file's project."
   (when-let* ((file (buffer-local-value 'buffer-file-name buffer))
-              (target (+workspace-for-file file))
-              ((not (equal target (+workspace-current-name)))))
-    (persp-add-buffer buffer (+workspace-get target))
-    (+workspace-switch target)
-    (switch-to-buffer buffer)))
+              (target (+workspace-for-file file)))
+    (+workspace-move-buffer buffer target)))
 
 (defun +workspace-route--run-h ()
   "Route the pending buffer if the finished command put it on screen."
@@ -278,6 +279,43 @@ and is left where it is."
     (add-hook 'post-command-hook #'+workspace-route--run-h)))
 
 (add-hook 'find-file-hook #'+workspace-route-file-h)
+
+;;; Routing the files a client hands over
+
+(defun +workspace-route--temp-file-p (file)
+  "Return non-nil when FILE is a temp file a client handed over to edit.
+Such a file belongs to whatever asked for the edit, wherever that was,
+and the layout it is shown in is the one restored when it finishes."
+  (and (stringp file)
+       (string-match-p server-temp-file-regexp file)))
+
+(defun +workspace-route-destination-for-files (files)
+  "Return the workspace a client's FILES belong in, or nil to stay put.
+FILES is the alist of (FILENAME . FILEPOS) `server-visit-files' takes.
+The first file that answers decides for the client, so opening several at
+once asks once."
+  (cl-some (lambda (entry)
+             (when-let* ((file (car-safe entry))
+                         ((stringp file))
+                         ((not (+workspace-route--temp-file-p file))))
+               (+workspace-for-file file)))
+           files))
+
+(defun +workspace-route--server-visit-a (fn files &rest args)
+  "Settle the workspace for a client's FILES before FN visits them.
+Routing afterwards is a race the file wins: it is on screen in whichever
+workspace happened to be current, and the answer about where it belongs
+arrives too late to be the one that opened it — a post-command answer not
+even until the next keystroke.  Asking first leaves the deferred routing
+nothing to do, so it stays out of the way for the rest of the visit."
+  (if (not (bound-and-true-p persp-mode))
+      (apply fn files args)
+    (when-let* ((target (+workspace-route-destination-for-files files)))
+      (+workspace-switch target t))
+    (let ((+workspace-route-files nil))
+      (apply fn files args))))
+
+(advice-add 'server-visit-files :around #'+workspace-route--server-visit-a)
 
 ;;; Opening workspaces by project
 
@@ -367,6 +405,40 @@ Dismissing the prompt leaves the scratch buffer the workspace opened on."
     (condition-case nil
         (call-interactively #'projectile-find-file)
       (quit (+workspace-pins-show-root-buffer)))))
+
+(defun +workspace-buffer-directory (buffer)
+  "Return the directory BUFFER sits in.
+A file buffer sits where its file is; everything else — dired, a
+terminal, a scratch — where it was opened."
+  (with-current-buffer buffer
+    (if buffer-file-name
+        (file-name-directory (expand-file-name buffer-file-name))
+      (expand-file-name default-directory))))
+
+;;;###autoload
+(defun +workspace/lift-buffer (&optional another)
+  "Move the current buffer into the workspace of the project it belongs to.
+A file from a project with no workspace opens in main rather than
+interrupting to ask, so this is how one of them gets a workspace: open
+first, sort out where it lives when you decide it has a life there.
+ANOTHER, which a prefix argument asks for, opens a second workspace for a
+project that already has one."
+  (interactive "P")
+  (unless (bound-and-true-p persp-mode)
+    (user-error "Workspaces are off"))
+  (let* ((buffer (current-buffer))
+         (root (or (+workspace-project-of (+workspace-buffer-directory buffer))
+                   (user-error "%s belongs to no project" (buffer-name buffer))))
+         (existing (+workspace-for-project root)))
+    (when (and existing (not another) (equal existing (+workspace-current-name)))
+      (user-error "'%s' already holds %s" existing (buffer-name buffer)))
+    (let ((target (if (or another (not existing))
+                      (+workspace-create-for-project root)
+                    existing)))
+      (+workspace-move-buffer buffer target)
+      (+workspace-message (format "Lifted %s into '%s'" (buffer-name buffer) target)
+                          'success)
+      target)))
 
 ;;;###autoload
 (defun +workspace/pin-project (root)
