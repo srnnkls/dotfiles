@@ -263,10 +263,9 @@ def test_dotter_comparison_keeps_local_bindings_in_combined_targets():
         }
     }
     assert manifest["targets"]["claude"]["imports"] == ["tropos"]
-    with pytest.raises(ValueError, match="Unexpected hooks"):
-        shadow.dotfiles_projection(
-            manifest | {"hooks": {"pre_sync": "unexpected-command"}}
-        )
+    assert "hooks" not in shadow.dotfiles_projection(
+        manifest | {"hooks": {"pre_sync": "generate artifacts", "post_sync": "test artifacts"}}
+    )
 
 
 if __name__ == "__main__":

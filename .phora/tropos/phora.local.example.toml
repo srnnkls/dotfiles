@@ -1,0 +1,8 @@
+# Canonical inputs stay inside the repository; copy to phora.local.toml.
+[paths]
+cache = "../../.phora-shadow/cache"
+state = "../../.phora-shadow/source-state"
+
+[targets.tropos]
+path = "../../.phora-shadow/tropos/source"
+imports = ["tropos"]

@@ -18,7 +18,7 @@ def require(condition: bool, message: str) -> None:
 
 
 def check(root: Path) -> None:
-    overlay = tomllib.loads((root / ".phora/deploy/phora.local.toml").read_text())
+    overlay = tomllib.loads((root / "phora.local.toml").read_text())
     tropos = root / ".phora-shadow/tropos/source"
     probe = root / ".phora-shadow/home"
     require(
@@ -30,12 +30,12 @@ def check(root: Path) -> None:
         ("codex", ".codex"),
         ("pi", ".pi/agent"),
     ):
-        source = tropos.parent / "build" / harness
+        source = root / ".henia" / harness
         target = probe / directory
         name = "codex-skills" if harness == "codex" else harness
         binding = overlay["targets"][name]
         require(
-            (root / ".phora/deploy" / binding["path"]).resolve() == target.resolve()
+            (root / binding["path"]).resolve() == target.resolve()
             and f"tropos-{harness}" in binding["sources"],
             f"{harness}: deployment must select the native Henia output",
         )
@@ -88,7 +88,7 @@ def check(root: Path) -> None:
         print(f"{harness}: 25 skills and transitive Loqui deployed in shared home")
     for name in ("peer", "issue"):
         target = probe / ".local/bin" / name
-        source = tropos.parent / "build/claude/skills" / name / "scripts" / name
+        source = root / ".henia/claude/skills" / name / "scripts" / name
         require(
             target.is_symlink() and target.resolve() == source.resolve(),
             f"{name}: helper link differs",
@@ -112,8 +112,8 @@ def check(root: Path) -> None:
 def check_lock(root: Path) -> None:
     tropos = root / ".phora-shadow/tropos/source"
     export = tomllib.loads((tropos / "phora.toml").read_text())
-    lock = tomllib.loads((root / "phora.lock").read_text())
-    declared = tomllib.loads((root / "phora.toml").read_text())["sources"]["tropos"]
+    lock = tomllib.loads((root / ".phora/tropos/phora.lock").read_text())
+    declared = tomllib.loads((root / ".phora/tropos/phora.toml").read_text())["sources"]["tropos"]
     selected = next(entry for entry in lock["sources"] if entry["name"] == "tropos" and not entry.get("instance"))
     require(declared.get("transitive") is True and "build" not in declared, "Tropos must use native imports and hooks")
     require(selected["git"] == str(Path(declared["path"]).expanduser().resolve()) and selected["resolved"] == declared["branch"], "Tropos must use the declared repository and branch")

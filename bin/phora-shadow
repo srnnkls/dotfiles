@@ -54,11 +54,6 @@ def dotfiles_projection(manifest: dict) -> dict:
         for name, value in manifest["sources"].items()
         if name not in packages
     }
-    hooks = manifest.get("hooks", {})
-    if hooks and hooks != {
-        "post_sync": "scrut test tests/scrut/tropos.md",
-    }:
-        raise ValueError("Unexpected hooks in dotfiles comparison")
     targets = {}
     for name, target in manifest["targets"].items():
         for imported in target.get("imports", []):
@@ -352,7 +347,7 @@ def main() -> int:
     parser.add_argument(
         "--manifest",
         type=Path,
-        default=Path(__file__).resolve().parent.parent / ".phora/deploy/phora.toml",
+        default=Path(__file__).resolve().parent.parent / "phora.toml",
     )
     parser.add_argument("--deployment", type=Path)
     parser.add_argument("--root", type=Path)
@@ -636,12 +631,6 @@ def execute_shadow(
     logs = root / "logs"
     logs.mkdir()
     manifest = dotfiles_projection(load_manifest(manifest_path, deployment_path))
-    if manifest_path.parent.name == "deploy" and manifest_path.parent.parent.name == ".phora":
-        for source in manifest["sources"].values():
-            if "path" in source and not Path(source["path"]).expanduser().is_absolute():
-                source["path"] = os.path.normpath(".phora/deploy/" + source["path"])
-        for target in manifest["targets"].values():
-            target["path"] = os.path.normpath(".phora/deploy/" + target["path"])
     input_paths = [
         roots["dotfiles"] / ".dotter" / name
         for name in (

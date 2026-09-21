@@ -14,10 +14,11 @@ $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - 
 > assert "targets" not in config and "paths" not in config
 > assert "include" not in config["sources"]["claude"]
 > assert "home" not in local["targets"] and "omp" not in local["targets"]
-> assert config["sources"]["tropos"]["transitive"] is True
-> assert not any(name.startswith("tropos-") for name in config["sources"])
+> inputs = tomllib.loads((root / ".phora/tropos/phora.toml").read_text())
+> assert inputs["sources"]["tropos"]["transitive"] is True
+> assert "henia" in config["hooks"]["pre_sync"] and "cd " not in config["hooks"]["pre_sync"]
 > for name, source in config["sources"].items():
->     if name in {"tropos", "peer", "issue"}:
+>     if name in {"peer", "issue"} or name.startswith("tropos-"):
 >         continue
 >     target = local["targets"][name]
 >     assert name in target["sources"]
@@ -30,8 +31,8 @@ $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - 
 > for harness, name, path in [("claude", "claude", ".claude"), ("codex", "codex-skills", ".codex"), ("pi", "pi", ".pi/agent")]:
 >     target = local["targets"][name]
 >     assert target["path"] == f".phora-shadow/home/{path}"
->     assert target["imports"] == (["tropos"] if harness == "claude" else [{"source": "tropos", "branch": harness}])
->     assert "tropos" not in target.get("sources", {})
+>     assert f"tropos-{harness}" in target["sources"]
+>     assert config["sources"][f"tropos-{harness}"]["path"] == f"./.henia/{harness}"
 > print("shared sources, local program targets and identity config paths OK")
 > PY
 shared sources, local program targets and identity config paths OK

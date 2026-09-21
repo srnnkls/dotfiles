@@ -22,4 +22,4 @@ __pycache__
 # Local pins for the canonical Tropos deployment probe
 /.phora/tropos/*.lock
 
-/.phora/deploy/*.lock
+/.henia/
