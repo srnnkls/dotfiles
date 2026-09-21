@@ -92,6 +92,10 @@
 ".pi/extensions" = { target = "~/.pi/agent/extensions", type = "symbolic" }
 ".pi/settings/pi-vertex.json" = { target = "~/.pi/agent/settings/pi-vertex.json", type = "symbolic" }
 ".pi/fnox.toml" = { target = "~/.pi/agent/fnox.toml", type = "symbolic" }
+".pi/keybindings.json" = { target = "~/.pi/agent/keybindings.json", type = "symbolic" }
+
+[omp.files]
+".omp/keybindings.yml" = { target = "~/.omp/agent/keybindings.yml", type = "symbolic" }
 
 [tropos.files]
 ".cache/tropos/agents" = { target = "~/.claude/agents", type = "symbolic", recurse = false }

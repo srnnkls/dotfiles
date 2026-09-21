@@ -81,6 +81,7 @@ usage = "latest"
 "npm:ntn" = "latest"
 "npm:@agentclientprotocol/codex-acp" = "latest"
 pkl = "latest"
+"github:can1357/oh-my-pi" = "latest"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"
