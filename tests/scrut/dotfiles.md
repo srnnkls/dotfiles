@@ -1,0 +1,38 @@
+# Program targets in the local Phora home
+
+Each program has its own source and target. XDG configuration directories keep
+their repository paths, with no leaf aliases. Tropos has its separate probe.
+
+```scrut
+$ uv run --offline --python 3.12 - "$TESTDIR/../../phora.toml" <<'PY'
+> from pathlib import Path
+> import sys, tomllib
+> config = tomllib.loads(Path(sys.argv[1]).read_text())
+> assert config["sources"].keys() == config["targets"].keys()
+> assert "home" not in config["targets"]
+> for name, source in config["sources"].items():
+>     target = config["targets"][name]
+>     assert list(target["sources"]) == [name]
+>     if isinstance(target["sources"], dict):
+>         assert "take" not in target["sources"][name]
+>     root = source.get("root", "")
+>     if root.startswith(".config/"):
+>         assert root == f".config/{name}"
+>         assert target["path"] == f".phora-shadow/home/{root}"
+> print("program source/target pairs and identity config paths OK")
+> PY
+program source/target pairs and identity config paths OK
+```
+
+The deployment runs under `sandbox-exec`, confined to a fresh temporary home.
+The reference checkout is read only. A failing lifecycle or preservation check
+causes the runner to exit unsuccessfully.
+
+```scrut
+$ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --script "$TESTDIR/../../bin/phora-shadow" run --reference "$HOME/dotfiles" > probe.log && sed -n '/Projection differences:/p; /Live changes:/p; /Idempotent targets/p; /Unmanaged paths preserved:/p; /Projection gate:/p' probe.log
+Projection differences: 0
+Live changes: 0
+Idempotent targets and ownership: True
+Unmanaged paths preserved: True
+Projection gate: PASS
+```

@@ -1,10 +1,12 @@
 # Phora shadow deployment
 
-`phora.toml` is the hand-maintained Phora expression of the Dotter packages. Its six sources select configuration trees recursively with `directory/` patterns. `.config/` is selected as a whole, excluding Python bytecode, macOS metadata and the proxy README; only Codex, launchd and iTerm need destination renames. Tropos sources point directly to `~/projects/tropos`. The home binding takes those trees and lists only the path renames. All seven destination roots stay inside the local probe home.
+`phora.toml` has one source and target per program. Each `.config/<program>` source is rooted at that directory and deploys directly to `.phora-shadow/home/.config/<program>`. There are no path aliases or generic `home` target. The two inline tables keep the declarations compact.
 
-Flat layout and Tropos directory collapse use Phora defaults. `collapse = false` is explicit only for the four bindings that must preserve Dotter's individual file links: home, FAS, OpenCode and Pi. `deploy = "link"` remains explicit because Phora defaults to copies.
+Source contents, recursive selection, flat layout and collapse use Phora defaults. Explicit selections limit the non-XDG programs and command directory; explicit `collapse = false` preserves file links where directories also hold unmanaged files. `deploy = "link"` is required because Phora defaults to copies. FAS reads its rules from `~/projects/tropos`.
 
-`bin/phora-shadow` compares this manifest against the active Dotter deployment in a fresh, isolated directory. Dotter supplies the expected inventory independently; the test does not generate or rewrite the Phora configuration.
+Codex configuration now lands under `.config/codex`, launchd definitions under `.config/launchd`, and the iTerm script under `.config/iterm2/autolaunch`. These are intentional changes from Dotter's destinations. This probe checks deployment; it does not configure Codex's runtime home, load launch agents, or activate iTerm automation.
+
+`bin/phora-shadow` compares this manifest against the active Dotter deployment in a fresh, isolated directory. Dotter supplies the expected inventory independently. Its `.config/` sources keep their repository-relative paths in the expected deployment; the report lists these destination changes. The test does not generate or rewrite the Phora configuration.
 
 Run from the migration worktree:
 
@@ -19,7 +21,7 @@ The runner prints the retained shadow root and report path. A nonzero exit means
 
 ## Evidence
 
-The comparison covers logical destinations, resolved source identities, content hashes, file modes, directory-link boundaries, and the Dotter cache's complete managed-artifact inventory. Unmanaged entries within mapped directories and Codex's `.system` skills are copied into the shadow and checked for preservation.
+The comparison covers logical destinations, resolved source identities, content hashes, file modes, directory-link boundaries, and the Dotter cache's managed artifacts for these programs. Legacy Tropos skills, agents, instructions and helpers are excluded: the separate canonical probe owns them. Unmanaged entries within mapped directories and Codex's `.system` skills are copied into the shadow and checked for preservation.
 
 A second sync checks both target contents and Phora's ownership listing. Separate fixture repositories exercise link/copy updates, executable modes, removals, drift, and foreign-file conflicts. Linked sources are hashed by the comparator because native `phora verify` skips their contents.
 
@@ -27,6 +29,12 @@ Function-based regression checks:
 
 ```sh
 uv run --script tests/test_phora_shadow.py
+```
+
+The Scrut smoke test checks source/target pairing, alias-free config paths and a complete isolated deployment:
+
+```sh
+scrut test tests/scrut/dotfiles.md
 ```
 
 ## Isolation and scope

@@ -1,6 +1,3 @@
-# Local-only expression of the Dotter deployment.
-version = 1
-
 [defaults]
 auto_target = false
 
@@ -8,99 +5,48 @@ auto_target = false
 cache = ".phora-shadow/cache"
 state = ".phora-shadow/state"
 
-[sources.dotfiles]
-path = "."
-deploy = "link"
-allow_symlinks = true
-include = [
-  ".config/", ".cargo/config.toml",
-  ".zshrc", ".zshenv", ".zfunc/",
-  ".claude/mise.toml", ".claude/settings.json", ".claude/hooks/herdr-cwd.py",
-  ".claude/file-suggestion.sh", ".claude/keybindings.json", ".claude/commands/", ".claude/output-styles/",
-  "bin/emacsclient-server-edit", "bin/emacs-server-up", "bin/e", "bin/limen", "bin/doom-legacy", "bin/emacs-legacy",
-]
-exclude = ["**/__pycache__/", "**/.DS_Store", ".config/claude-code-proxy/README.md"]
+[sources]
+amethyst = { path = ".", root = ".config/amethyst", deploy = "link" }
+anax = { path = ".", root = ".config/anax", deploy = "link" }
+bin = { path = ".", root = "bin", deploy = "link", include = ["emacsclient-server-edit", "emacs-server-up", "e", "limen", "doom-legacy", "emacs-legacy"] }
+cargo = { path = ".", root = ".cargo", deploy = "link" }
+claude = { path = ".", root = ".claude", deploy = "link", include = ["mise.toml", "settings.json", "hooks/herdr-cwd.py", "file-suggestion.sh", "keybindings.json", "commands/", "output-styles/"] }
+claude-code-proxy = { path = ".", root = ".config/claude-code-proxy", deploy = "link", exclude = ["README.md"] }
+codex = { path = ".", root = ".config/codex", deploy = "link" }
+doom = { path = ".", root = ".config/doom", deploy = "link" }
+doom-legacy = { path = ".", root = ".config/doom-legacy", deploy = "link" }
+fas = { path = "~/projects/tropos", root = "rules/fas", deploy = "link" }
+fnox = { path = ".", root = ".config/fnox", deploy = "link" }
+herdr = { path = ".", root = ".config/herdr", deploy = "link" }
+iterm2 = { path = ".", root = ".config/iterm2", deploy = "link", exclude = ["**/__pycache__/", "**/.DS_Store"] }
+kache = { path = ".", root = ".config/kache", deploy = "link" }
+launchd = { path = ".", root = ".config/launchd", deploy = "link" }
+mise = { path = ".", root = ".config/mise", deploy = "link" }
+opencode = { path = ".", root = ".opencode", deploy = "link", include = ["opencode.json", "opencode.local.json", "plugin/"] }
+pi = { path = ".", root = ".pi", deploy = "link", include = ["extensions/", "settings/pi-vertex.json", "fnox.toml"] }
+ripgrep = { path = ".", root = ".config/ripgrep", deploy = "link" }
+zellij = { path = ".", root = ".config/zellij", deploy = "link" }
+zsh = { path = ".", deploy = "link", include = [".zshrc", ".zshenv", ".zfunc/"] }
 
-[sources.opencode]
-path = "."
-root = ".opencode"
-deploy = "link"
-include = ["opencode.json", "opencode.local.json", "plugin/"]
-
-[sources.pi]
-path = "."
-root = ".pi"
-deploy = "link"
-include = ["extensions/", "settings/pi-vertex.json", "fnox.toml"]
-
-[sources.tropos]
-path = "~/projects/tropos"
-deploy = "link"
-allow_symlinks = true
-include = ["agents/", "skills/", "instructions/AGENTS.md"]
-
-[sources.tropos-skills]
-path = "~/projects/tropos"
-root = "skills"
-deploy = "link"
-allow_symlinks = true
-
-[sources.fas]
-path = "~/projects/tropos"
-root = "rules/fas"
-deploy = "link"
-
-[targets.home]
-path = ".phora-shadow/home"
-
-[targets.home.sources.dotfiles]
-collapse = false
-take = [
-  "**",
-  { ".config/codex/config.toml" = ".codex/config.toml" },
-  { ".config/codex/hooks.json" = ".codex/hooks.json" },
-  { "bin/emacsclient-server-edit" = ".local/bin/emacsclient-server-edit" },
-  { "bin/emacs-server-up" = ".local/bin/emacs-server-up" },
-  { "bin/e" = ".local/bin/e" },
-  { "bin/limen" = ".local/bin/limen" },
-  { "bin/doom-legacy" = ".local/bin/doom-legacy" },
-  { "bin/emacs-legacy" = ".local/bin/emacs-legacy" },
-  { ".config/launchd/io.code17.colorterm.plist" = "Library/LaunchAgents/io.code17.colorterm.plist" },
-  { ".config/launchd/com.srnnkls.claude-code-proxy.plist" = "Library/LaunchAgents/com.srnnkls.claude-code-proxy.plist" },
-  { ".config/iterm2/autolaunch/iterm_cwd.py" = ".config/iterm2/AppSupport/Scripts/AutoLaunch/iterm_cwd.py" },
-]
-
-[targets.home.sources.helpers]
-source = "tropos"
-take = [
-  { "skills/peer/scripts/peer" = ".local/bin/peer" },
-  { "skills/issue/scripts/issue" = ".local/bin/issue" },
-]
-
-[targets.fas]
-path = ".phora-shadow/home/.config/fas/rules"
-sources.fas = { collapse = false }
-
-[targets.claude]
-path = ".phora-shadow/home/.claude"
-sources.tropos = { take = ["agents/", "skills/"] }
-sources.instructions = { source = "tropos", take = [{ "instructions/AGENTS.md" = "CLAUDE.md" }] }
-
-[targets.codex]
-path = ".phora-shadow/home/.codex"
-sources.tropos = { take = ["agents/"] }
-
-[targets.codex-skills]
-path = ".phora-shadow/home/.codex/skills"
-sources = ["tropos-skills"]
-
-[targets.opencode]
-path = ".phora-shadow/home/.config/opencode"
-sources.opencode = { collapse = false }
-sources.instructions = { source = "tropos", take = [{ "instructions/AGENTS.md" = "AGENTS.md" }] }
-
-[targets.pi]
-path = ".phora-shadow/home/.pi/agent"
-sources.pi = { collapse = false }
-sources.tropos = { take = ["agents/", "skills/"] }
-sources.instructions = { source = "tropos", take = [{ "instructions/AGENTS.md" = "AGENTS.md" }] }
+[targets]
+amethyst = { path = ".phora-shadow/home/.config/amethyst", sources = ["amethyst"] }
+anax = { path = ".phora-shadow/home/.config/anax", sources = ["anax"] }
+bin = { path = ".phora-shadow/home/.local/bin", sources = ["bin"] }
+cargo = { path = ".phora-shadow/home/.cargo", sources = ["cargo"] }
+claude = { path = ".phora-shadow/home/.claude", sources.claude = { collapse = false } }
+claude-code-proxy = { path = ".phora-shadow/home/.config/claude-code-proxy", sources = ["claude-code-proxy"] }
+codex = { path = ".phora-shadow/home/.config/codex", sources = ["codex"] }
+doom = { path = ".phora-shadow/home/.config/doom", sources.doom = { collapse = false } }
+doom-legacy = { path = ".phora-shadow/home/.config/doom-legacy", sources.doom-legacy = { collapse = false } }
+fas = { path = ".phora-shadow/home/.config/fas/rules", sources.fas = { collapse = false } }
+fnox = { path = ".phora-shadow/home/.config/fnox", sources = ["fnox"] }
+herdr = { path = ".phora-shadow/home/.config/herdr", sources = ["herdr"] }
+iterm2 = { path = ".phora-shadow/home/.config/iterm2", sources = ["iterm2"] }
+kache = { path = ".phora-shadow/home/.config/kache", sources = ["kache"] }
+launchd = { path = ".phora-shadow/home/.config/launchd", sources = ["launchd"] }
+mise = { path = ".phora-shadow/home/.config/mise", sources.mise = { collapse = false } }
+opencode = { path = ".phora-shadow/home/.config/opencode", sources.opencode = { collapse = false } }
+pi = { path = ".phora-shadow/home/.pi/agent", sources.pi = { collapse = false } }
+ripgrep = { path = ".phora-shadow/home/.config/ripgrep", sources = ["ripgrep"] }
+zellij = { path = ".phora-shadow/home/.config/zellij", sources.zellij = { collapse = false } }
+zsh = { path = ".phora-shadow/home", sources.zsh = { collapse = false } }

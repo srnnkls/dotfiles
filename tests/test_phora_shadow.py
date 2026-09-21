@@ -149,5 +149,42 @@ sources.agents = { source = "tropos", take = ["agents/**"], collapse = true }
         assert manifest["targets"]["home"]["sources"]["shell"]["take"] == [".zshrc"]
 
 
+def test_program_mappings_keep_live_paths_separate(tmp_path):
+    reference = tmp_path / "dotfiles"
+    (reference / ".dotter").mkdir(parents=True)
+    cases = [
+        (".config/codex/config.toml", ".codex/config.toml"),
+        (".config/launchd/example.plist", "Library/LaunchAgents/example.plist"),
+        (
+            ".config/iterm2/autolaunch/cwd.py",
+            ".config/iterm2/AppSupport/Scripts/AutoLaunch/cwd.py",
+        ),
+        ("bin/e", ".local/bin/e"),
+    ]
+    for source, _ in cases:
+        path = reference / source
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("fixture\n")
+    (reference / ".dotter/global.toml").write_text(
+        "[programs.files]\n"
+        + "\n".join(f'"{source}" = "~/{destination}"' for source, destination in cases)
+        + '\n[tropos.files]\n"absent-legacy-source" = "~/.claude/skills"\n'
+    )
+    (reference / ".dotter/local.toml").write_text('packages = ["programs", "tropos"]\n')
+
+    items = shadow.mappings(reference, tmp_path / "home")
+
+    assert [item.reference_destination for item in items] == [
+        destination for _, destination in cases
+    ]
+    assert [item.destination for item in items] == [
+        ".config/codex/config.toml",
+        ".config/launchd/example.plist",
+        ".config/iterm2/autolaunch/cwd.py",
+        ".local/bin/e",
+    ]
+    assert all(item.package == "programs" for item in items)
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

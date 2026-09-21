@@ -29,6 +29,7 @@ class Mapping:
     package: str
     source: Path
     destination: str
+    reference_destination: str
     directory_link: bool
     origin: str
 
@@ -46,11 +47,17 @@ def home_path(value: str, home: Path) -> Path:
     return path
 
 
+def native_destination(source: str, destination: str) -> str:
+    return source if source.startswith(".config/") else destination
+
+
 def mappings(reference: Path, home: Path) -> list[Mapping]:
     config = load_toml(reference / ".dotter/global.toml")
     local = load_toml(reference / ".dotter/local.toml")
     groups = [
-        (package, config[package].get("files", {})) for package in local["packages"]
+        (package, config[package].get("files", {}))
+        for package in local["packages"]
+        if package != "tropos"
     ]
     groups.append(("local", local.get("files", {})))
     result = []
@@ -66,35 +73,12 @@ def mappings(reference: Path, home: Path) -> list[Mapping]:
                     name=f"{package}:{destination}",
                     package=package,
                     source=path,
-                    destination=destination,
+                    destination=native_destination(source, destination),
+                    reference_destination=destination,
                     directory_link=path.is_dir() and not options.get("recurse", True),
                     origin="dotter",
                 )
             )
-    tropos = (reference / ".cache/tropos").resolve(strict=True)
-    for source in sorted((tropos / "skills").iterdir()):
-        if source.is_dir() and not source.name.startswith("."):
-            result.append(
-                Mapping(
-                    name=f"codex-skill-{source.name}",
-                    package="tropos",
-                    source=source,
-                    destination=f".codex/skills/{source.name}",
-                    directory_link=True,
-                    origin="pre_deploy",
-                )
-            )
-    for name in ("peer", "issue"):
-        result.append(
-            Mapping(
-                name=f"helper-{name}",
-                package="tropos",
-                source=tropos / f"skills/{name}/scripts/{name}",
-                destination=f".local/bin/{name}",
-                directory_link=False,
-                origin="post_deploy",
-            )
-        )
     return result
 
 
@@ -406,7 +390,7 @@ def unmanaged_paths(items: list[Mapping], managed: set[str], home: Path) -> list
 
     for item in items:
         if item.source.is_dir() and not item.directory_link:
-            visit(home / item.destination)
+            visit(home / item.reference_destination)
     system = home / ".codex/skills/.system"
     if system.exists():
         result.add(system)
@@ -593,14 +577,28 @@ def execute_shadow(
     cached_paths = {
         str(Path(value).relative_to(home)) for value in cache["symlinks"].values()
     }
-    expected_paths = cached_paths | {
-        item.destination for item in items if item.origin != "dotter"
+    # Tropos skills and helpers are covered by the separate compiled probe.
+    managed = {
+        source: str(Path(destination).relative_to(home))
+        for source, destination in cache["symlinks"].items()
+        if any(
+            str(Path(destination).relative_to(home)) == item.reference_destination
+            or str(Path(destination).relative_to(home)).startswith(
+                item.reference_destination + "/"
+            )
+            for item in items
+        )
     }
-    foreign_paths = unmanaged_paths(items, expected_paths, home)
+    expected_paths = {
+        native_destination(source, destination)
+        for source, destination in managed.items()
+    }
+    foreign_paths = unmanaged_paths(items, cached_paths, home)
     foreign_roots = {f"unmanaged-{i}": path for i, path in enumerate(foreign_paths)}
     baseline_roots = roots | foreign_roots
     live = {
-        item.name: inventory(home / item.destination, baseline_roots) for item in items
+        item.name: inventory(home / item.reference_destination, baseline_roots)
+        for item in items
     }
     (root / "baseline.json").write_text(json.dumps(live, indent=2))
     copies = {name: root / "sources" / name for name in roots}
@@ -700,10 +698,13 @@ def execute_shadow(
             "error": str(error) or "Lifecycle assertion failed; inspect lifecycle/logs"
         }
     current = {
-        item.name: inventory(home / item.destination, baseline_roots) for item in items
+        item.name: inventory(home / item.reference_destination, baseline_roots)
+        for item in items
     }
     changed_live = [
-        item.destination for item in items if current[item.name] != live[item.name]
+        item.reference_destination
+        for item in items
+        if current[item.name] != live[item.name]
     ]
     changed_live.extend(
         path.relative_to(home).as_posix()
@@ -723,6 +724,11 @@ def execute_shadow(
     report = {
         "phora_version": version,
         "mappings": len(items),
+        "destination_changes": [
+            {"from": item.reference_destination, "to": item.destination}
+            for item in items
+            if item.destination != item.reference_destination
+        ],
         "managed_artifacts": len(expected_paths),
         "deployed_artifacts": len(deployed_paths),
         "differences": mismatch,
