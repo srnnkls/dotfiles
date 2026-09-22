@@ -6,7 +6,7 @@ path = "~/projects/tropos"
 deploy = "link"
 
 [targets]
-tropos = { phase = "prepare", path = "resources/tropos", imports = ["tropos"] }
+tropos = { phase = "prepare", path = "~/projects/tropos/.worktrees/henia-phora", imports = ["tropos"] }
 amethyst = { path = "~/.config/amethyst", sources = ["amethyst"] }
 anax = { path = "~/.config/anax", sources = ["anax"] }
 bin = { path = "~/.local/bin", sources = ["bin", "peer", "issue"] }

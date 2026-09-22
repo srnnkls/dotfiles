@@ -1,6 +1,6 @@
 [hooks]
 post_prepare = """
-henia --config resources/tropos/henia.toml build resources/tropos --output .henia
+henia --config ~/projects/tropos/.worktrees/henia-phora/henia.toml build ~/projects/tropos/.worktrees/henia-phora --output .henia
 """
 post_sync = "scrut test tests/scrut/tropos.md"
 

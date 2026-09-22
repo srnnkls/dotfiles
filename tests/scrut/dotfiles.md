@@ -34,7 +34,10 @@ $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - 
 >     assert target["path"] == f"~/{path}"
 >     assert f"tropos-{harness}" in target["sources"]
 >     assert config["sources"][f"tropos-{harness}"]["path"] == f"./.henia/{harness}"
-> assert local["targets"]["tropos"]["path"] == "resources/tropos"
+> checkout = "~/projects/tropos/.worktrees/henia-phora"
+> assert local["targets"]["tropos"]["path"] == checkout
+> assert f"build {checkout} --output .henia" in config["hooks"]["post_prepare"]
+> assert "resources/tropos" not in config["hooks"]["post_prepare"]
 > assert local["targets"]["pi"]["sources"] == {"pi": {"collapse": False}}
 > print("shared sources, local program targets and identity config paths OK")
 > PY

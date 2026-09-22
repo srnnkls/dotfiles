@@ -1,6 +1,6 @@
 # Testing Phora deployment
 
-`phora.toml` advertises program sources, the selected Tropos branch, and `.henia/<harness>` outputs. The adjacent local file chooses program destinations and marks the Tropos input target `phase = "prepare"`. Phora stages Tropos with transitive Loqui, runs Henia through `post_prepare`, then deploys generated files and runs Scrut through `post_sync`. There is one root config pair and one set of pins. Prepared inputs live in `resources/tropos`; cache and registry paths use Phora defaults. Temporary test state stays outside the repository.
+`phora.toml` advertises program sources, the selected Tropos branch, and `.henia/<harness>` outputs. The adjacent local file chooses program destinations and marks the Tropos input target `phase = "prepare"`. Phora prepares transitive Loqui in the Tropos checkout, runs Henia there through `post_prepare`, then deploys generated files and runs Scrut through `post_sync`. There is one root config pair and one set of pins. Henia reads `~/projects/tropos/.worktrees/henia-phora` directly; cache and registry paths use Phora defaults. Temporary test state stays outside the repository.
 
 The committed example uses ordinary home destinations. Copy it only when configuring
 a deployment; for testing, redirect the local targets to a temporary home:

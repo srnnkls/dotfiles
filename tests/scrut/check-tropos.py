@@ -122,14 +122,21 @@ def check_lock(root: Path) -> None:
     selected = next(entry for entry in lock["sources"] if entry["name"] == "tropos" and not entry.get("instance"))
     require(declared.get("transitive") is True and "build" not in declared, "Tropos must use native imports and hooks")
     require(selected["git"] == str(Path(declared["path"]).expanduser().resolve()) and selected["resolved"] == declared["branch"], "Tropos must use the declared repository and branch")
-    canonical = subprocess.check_output(["git", "show", selected["commit"] + ":skills/code/SKILL.md"], cwd=Path(declared["path"]).expanduser())
-    require((tropos / "skills/code/SKILL.md").read_bytes() == canonical, "Tropos source differs from its pinned repository commit")
-    print("Tropos source: selected repository commit verified")
+    repository = Path(declared["path"]).expanduser()
+    command = ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"]
+    require(
+        subprocess.check_output(command, cwd=tropos) == subprocess.check_output(command, cwd=repository),
+        "Tropos build input must be a worktree of the declared repository",
+    )
+    branch = subprocess.check_output(["git", "branch", "--show-current"], cwd=tropos, text=True).strip()
+    require(branch == declared["branch"], "Tropos build input must use the selected branch")
+    require(not (root / "resources/tropos").exists(), "Tropos must be built directly from its checkout")
+    print("Tropos source: selected local worktree verified")
     dependencies = [entry for entry in lock["sources"] if entry.get("instance") and entry["git"] == export["sources"]["loqui"]["git"]]
     require(len(dependencies) == 1 and bool(dependencies[0]["commit"]), "Loqui must be pinned once as a transitive Tropos dependency")
     guides = tropos / "skills/loqui/reference/loqui"
     expected = {str(p.relative_to(guides)): hashlib.sha256(p.read_bytes()).hexdigest() for p in guides.rglob("*") if p.is_file()}
-    require(bool(expected), "Loqui staging is empty")
+    require(bool(expected), "Loqui dependency is empty")
     for harness, name in harnesses(targets):
         deployed = paths[name] / "skills/loqui/reference/loqui"
         actual = {str(p.relative_to(deployed)): hashlib.sha256(p.read_bytes()).hexdigest() for p in deployed.rglob("*") if p.is_file()}

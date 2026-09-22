@@ -10,8 +10,8 @@ $ set -eu; \
 > phora -C "$TESTDIR/../.." sync --frozen --no-hooks --no-progress > replay.log 2>&1 || { cat replay.log; exit 1; }; \
 > phora -C "$TESTDIR/../.." verify > verify.log 2>&1 || { cat verify.log; exit 1; }; \
 > python3 "$TESTDIR/check-tropos.py" "$TESTDIR/../.." --snapshot > after.json; \
-> cmp before.json after.json && echo 'frozen repeat: unchanged; staged copies verified and output links checked'
-Tropos source: selected repository commit verified
+> cmp before.json after.json && echo 'frozen repeat: unchanged; dependency copies verified and output links checked'
+Tropos source: selected local worktree verified
 transitive Loqui: one pinned input shared by selected deployments
-frozen repeat: unchanged; staged copies verified and output links checked
+frozen repeat: unchanged; dependency copies verified and output links checked
 ```
