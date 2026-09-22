@@ -62,6 +62,28 @@
 
 (custom-set-faces! '(nobreak-space :underline nil :inherit nil))
 
+(defun +hl-line-sweep-stale-overlays (&rest _)
+  "Delete hl-line overlays that no live window still owns.
+Doom sets `global-hl-line-sticky-flag' to `window', which parks the overlay
+in a window parameter.  Deleting the window drops the parameter and with it
+the only reference, stranding the overlay in the buffer, where later edits
+stretch it into a grey band across several lines.  The overlays a live window
+still points at are the legitimate ones; everything else is garbage."
+  (when global-hl-line-mode
+    (let ((live (delq nil (mapcar (lambda (window)
+                                    (window-parameter window 'hl-line-overlay))
+                                  (window-list-1 nil nil t)))))
+      (dolist (buffer (buffer-list))
+        (with-current-buffer buffer
+          (dolist (overlay (overlays-in (point-min) (point-max)))
+            (when (and (memq (overlay-get overlay 'face)
+                             '(hl-line hl-line-nonselected))
+                       (not (memq overlay live)))
+              (delete-overlay overlay))))))))
+
+(add-hook 'window-configuration-change-hook #'+hl-line-sweep-stale-overlays)
+(run-with-idle-timer 5 t #'+hl-line-sweep-stale-overlays)
+
 (defadvice! +popup--undedicate-window-before-kill-a (&rest _)
   "Let `kill-current-buffer' work in a popup window.
 Doom dedicates popup windows with `popup', which `switch-to-prev-buffer'
