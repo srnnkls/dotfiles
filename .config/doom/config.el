@@ -1816,9 +1816,14 @@ again."
   :config
   (load! "lisp/+herdr-peers")
   (add-to-list 'evil-snipe-disabled-modes 'herdr-status-mode)
+  ;; memex adds the dashboard's searches; pull it in before remapping them.
+  (when (require 'memex-herdr nil t)
+    (memex-herdr-install-dashboard))
   (transient-suffix-put 'herdr-status-dispatch "g" :key "gr")
-  (transient-suffix-put 'herdr-status-dispatch "S" :key "m")
-  (transient-remove-suffix 'herdr-status-dispatch "s")
+  (when (ignore-errors (transient-get-suffix 'herdr-status-dispatch "S"))
+    (transient-suffix-put 'herdr-status-dispatch "S" :key "m"))
+  (when (ignore-errors (transient-get-suffix 'herdr-status-dispatch "s"))
+    (transient-remove-suffix 'herdr-status-dispatch "s"))
   (transient-append-suffix 'herdr-status-dispatch 'herdr-status-visit-other-window
     '("s" "switch" herdr-status-switch))
   (transient-append-suffix 'herdr-status-dispatch 'herdr-status-visit-other-window
@@ -1830,7 +1835,7 @@ again."
         :n [S-return] #'+ws-pin/herdr-attach-in-project-workspace
         :n "o"   #'herdr-status-visit-other-window
         :n "s"   #'herdr-status-switch
-        :n "m"   #'herdr-memex-dispatch
+        :n "m"   #'memex-herdr-dispatch
         :n "P"   #'herdr-status-prompt
         :n "R"   #'herdr-status-rename
         :n "x"   #'herdr-status-stop
@@ -1890,6 +1895,7 @@ again."
   :after limen-herdr
   :custom
   (limen-hooks-review-edits t)
+  (limen-hooks-context-attached-only t)
   :config
   (limen-hooks-mode 1))
 
@@ -1979,7 +1985,8 @@ again."
 (use-package! memex-herdr
   :load-path "~/projects/memex.el"
   :commands (memex-herdr-resume memex-herdr-open-agent-session
-                                memex-herdr-switch-session))
+                                memex-herdr-switch-session
+                                memex-herdr-dispatch memex-herdr-search))
 
 (use-package! memex-anchor
   :load-path "~/projects/memex.el"
