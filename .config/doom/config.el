@@ -101,16 +101,6 @@ daemon serving only terminal clients has to ask the defaults database instead."
 (after! recentf
   (add-to-list 'recentf-exclude "/private/"))
 
-(defun +dwim-at-point ()
-  "Do-What-I-Mean at point."
-  (interactive)
-  (cond
-   ((thing-at-point-url-at-point t)
-    (browse-url-at-point))
-   (t
-    (embark-dwim))))
-
-
 (defun +fit-window-to-content ()
   "Adjust the current window's width to fit the longest line in the buffer."
   (interactive)
@@ -165,12 +155,13 @@ daemon serving only terminal clients has to ask the defaults database instead."
       :nv "C-;" #'avy-resume)
 
 (map!
- :nivg "s-<return>" #'embark-dwim
+ :nivg "s-<return>" #'+embark-act-mru
  :nivg "s-S-<return>" #'embark-act
- :nivg [C-return] #'embark-dwim
+ :nivg [C-return] #'+embark-act-mru
  :nivg [C-S-return] #'embark-act
  :nivg [C-M-return] #'embark-act
- :nivg "s-<mouse-1>" #'+dwim-at-point
+ :nivg "s-M-<return>" #'+embark-act-mru-reset
+ :nivg "s-<mouse-1>" #'+embark-act-mru
  :nivg "s-S-<mouse-1>" #'browse-url-at-mouse
  :g "s-=" #'doom/increase-font-size
  :g "s--" #'doom/decrease-font-size
@@ -277,7 +268,8 @@ daemon serving only terminal clients has to ask the defaults database instead."
 (after! embark
   (setq embark-indicators-bak embark-indicators)
   (setq embark-prompter #'embark-completing-read-prompter)
-  (setq embark-indicators '(embark-highlight-indicator embark-isearch-highlight-indicator embark-minimal-indicator)))
+  (setq embark-indicators '(embark-highlight-indicator embark-isearch-highlight-indicator embark-minimal-indicator))
+  (load! "lisp/+embark"))
 
 (after! vertico-repeat
   (defun +vertico-repeat/get-candidate-from-session (session)
@@ -376,7 +368,7 @@ Falls back to `vertico-previous' when the candidate names no buffer."
         (+magit/start-code-review arg))
        ((eq section-type 'commit)
         (magit-show-commit rev))
-       (t (+dwim-at-point))))))
+       (t (+embark-act-mru))))))
 
 (defcustom +code-review-gptel-feedback-system-instruction
   "As a code reviewer, analyze this PR and provide feedback in the following structured format:
