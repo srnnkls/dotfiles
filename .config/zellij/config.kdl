@@ -178,6 +178,15 @@ keybinds {
         bind "Space" { NextSwapLayout; }
         bind "x" { CloseFocus; SwitchToMode "Normal"; }
     }
+    // Ghostty's super+e arrives as ESC C-e. Bound in every mode, locked included.
+    shared {
+        bind "Ctrl Alt e" {
+            Run "emacs-open-pwd" {
+                close_on_exit true
+                floating true
+            }
+        }
+    }
     shared_except "locked" {
         bind "Ctrl g" { SwitchToMode "Locked"; }
         bind "Ctrl q" { Quit; }

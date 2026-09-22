@@ -1,0 +1,45 @@
+#!/bin/sh
+# Switch which of Ghostty and Emacs owns the super plane.
+set -eu
+
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty"
+link="$dir/mode"
+
+usage() {
+    echo "usage: ghostty-mode [passthrough|capture|toggle|status]" >&2
+    exit 64
+}
+
+current() {
+    case "$(readlink "$link" 2>/dev/null)" in
+        *mode-passthrough) echo passthrough ;;
+        *mode-capture) echo capture ;;
+        *) echo none ;;
+    esac
+}
+
+# USR2 is the one signal Ghostty reloads on; every other one crashes it.
+reload() {
+    pid=$(pgrep -x ghostty) || return 0
+    kill -s USR2 $pid || echo "ghostty-mode: could not signal Ghostty ($pid)" >&2
+}
+
+select_mode() {
+    target="$dir/mode-$1"
+    [ -e "$target" ] || { echo "ghostty-mode: no such mode: $1" >&2; exit 66; }
+    ln -sfn "$target" "$link"
+    reload
+    echo "$1"
+}
+
+case "${1:-toggle}" in
+    passthrough|capture) select_mode "$1" ;;
+    toggle)
+        case "$(current)" in
+            passthrough) select_mode capture ;;
+            *) select_mode passthrough ;;
+        esac
+        ;;
+    status) current ;;
+    *) usage ;;
+esac

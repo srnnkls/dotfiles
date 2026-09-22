@@ -1,0 +1,21 @@
+# Ghostty keeps its own super plane; the chords Emacs wants move to super+ctrl,
+# hand-encoded the way the Kitty keyboard protocol reports them.
+# The cursor says which plane is in force; passthrough leaves the theme's own.
+cursor-color = #ff9e64
+
+keybind = super+ctrl+enter=csi:13;9u
+keybind = super+ctrl+shift+enter=csi:13;10u
+keybind = super+ctrl+backspace=csi:127;9u
+keybind = super+ctrl+,=csi:44;9u
+keybind = super+ctrl+t=csi:116;9u
+keybind = super+ctrl+h=csi:104;9u
+keybind = super+ctrl+m=csi:109;9u
+keybind = super+ctrl+1=csi:49;9u
+keybind = super+ctrl+2=csi:50;9u
+keybind = super+ctrl+3=csi:51;9u
+keybind = super+ctrl+4=csi:52;9u
+keybind = super+ctrl+5=csi:53;9u
+keybind = super+ctrl+6=csi:54;9u
+keybind = super+ctrl+7=csi:55;9u
+keybind = super+ctrl+8=csi:56;9u
+keybind = super+ctrl+9=csi:57;9u

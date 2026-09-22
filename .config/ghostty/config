@@ -1,0 +1,30 @@
+theme = light:iterm-day,dark:iterm-night
+
+# Monego is the ligature Monaco Emacs uses as `Liga Monaco', but shipped as a
+# real four-style family; the single-face Liga Monaco forces Ghostty to smear a
+# synthetic bold.  MesloLGS NF carries the Nerd Font glyphs, as in Emacs.
+font-family = Liga Monaco
+font-family = MesloLGS NF
+font-size = 12
+
+# Liga Monaco is TrueType, so its hinting snaps stems to the pixel grid on the
+# 1x LG -- this is what iTerm2 renders.  It has no bold or italic faces, and
+# synthesizing them smears, so the styled cells come from Monego, whose
+# advances are identical (1229/2048) even though its CFF outlines sit softer.
+font-family-bold = Monego Ligatures
+font-family-italic = Monego Ligatures
+font-family-bold-italic = Monego Ligatures
+font-synthetic-style = false
+bold-color = bright
+
+keybind = ctrl+w=text:\x17
+keybind = shift+enter=text:\n
+keybind = ctrl+tab=next_tab
+keybind = ctrl+shift+tab=previous_tab
+
+# ESC C-e: zsh, zellij, and herdr each bind it to open their own cwd in Emacs.
+keybind = super+e=text:\x1b\x05
+
+# Which of the two super planes is in force.  `ghostty-mode' swaps the link and
+# reloads; without it Ghostty keeps its own defaults.
+config-file = ?mode

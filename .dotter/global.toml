@@ -7,6 +7,15 @@
 [fnox.files]
 ".config/fnox/config.toml" = { target = "~/.config/fnox/config.toml", type = "symbolic" }
 
+[karabiner.files]
+".config/karabiner/assets/complex_modifications/ghostty-mode.json" = { target = "~/.config/karabiner/assets/complex_modifications/ghostty-mode.json", type = "symbolic" }
+
+[ghostty.files]
+".config/ghostty/config" = { target = "~/.config/ghostty/config", type = "symbolic" }
+".config/ghostty/mode-passthrough" = { target = "~/.config/ghostty/mode-passthrough", type = "symbolic" }
+".config/ghostty/mode-capture" = { target = "~/.config/ghostty/mode-capture", type = "symbolic" }
+".config/ghostty/themes" = { target = "~/.config/ghostty/themes", type = "symbolic" }
+
 [herdr.files]
 ".config/herdr/config.toml" = { target = "~/.config/herdr/config.toml", type = "symbolic" }
 
@@ -57,6 +66,9 @@
 "bin/emacsclient-server-edit" = { target = "~/.local/bin/emacsclient-server-edit", type = "symbolic" }
 "bin/emacs-server-up" = { target = "~/.local/bin/emacs-server-up", type = "symbolic" }
 "bin/e" = { target = "~/.local/bin/e", type = "symbolic" }
+"bin/ghostty-mode" = { target = "~/.local/bin/ghostty-mode", type = "symbolic" }
+"bin/emacs-open-pwd" = { target = "~/.local/bin/emacs-open-pwd", type = "symbolic" }
+"bin/herdr-focused-cwd" = { target = "~/.local/bin/herdr-focused-cwd", type = "symbolic" }
 "bin/limen" = { target = "~/.local/bin/limen", type = "symbolic" }
 "bin/doom-legacy" = { target = "~/.local/bin/doom-legacy", type = "symbolic" }
 "bin/emacs-legacy" = { target = "~/.local/bin/emacs-legacy", type = "symbolic" }

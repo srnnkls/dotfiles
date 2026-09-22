@@ -2,10 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
-import json
 import os
-import shlex
 import shutil
 import socket
 import subprocess
@@ -17,68 +14,6 @@ import iterm2
 
 class SessionResolver(Protocol):
     async def __call__(self, session: iterm2.Session) -> str | None: ...
-
-
-@dataclass(frozen=True)
-class HerdrInvocation:
-    session: str | None
-
-    def pane_current_command(self, executable: str) -> list[str]:
-        command = [executable]
-        if self.session is not None:
-            command.extend(("--session", self.session))
-        return [*command, "pane", "current"]
-
-
-def parse_herdr_invocation(command: str) -> HerdrInvocation | None:
-    try:
-        argv = shlex.split(command)
-    except ValueError:
-        return None
-    if not argv or os.path.basename(argv[0]) != "herdr":
-        return None
-
-    args = argv[1:]
-    if not args:
-        return HerdrInvocation(session=None)
-    if len(args) == 3 and args[:2] == ["session", "attach"]:
-        session = args[2]
-    elif len(args) == 2 and args[0] == "--session":
-        session = args[1]
-    elif len(args) == 1 and args[0].startswith("--session="):
-        session = args[0].partition("=")[2]
-    else:
-        return None
-    if not session or session.startswith("-"):
-        return None
-    return HerdrInvocation(session=session)
-
-
-def foreground_herdr_invocation(pid: int | None) -> HerdrInvocation | None:
-    if not pid:
-        return None
-    try:
-        foreground_group = int(
-            subprocess.run(
-                ["/bin/ps", "-o", "tpgid=", "-p", str(pid)],
-                capture_output=True,
-                text=True,
-                timeout=2,
-                check=True,
-            ).stdout
-        )
-        if foreground_group <= 0:
-            return None
-        command = subprocess.run(
-            ["/bin/ps", "-ww", "-o", "command=", "-p", str(foreground_group)],
-            capture_output=True,
-            text=True,
-            timeout=2,
-            check=True,
-        ).stdout.strip()
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return None
-    return parse_herdr_invocation(command)
 
 
 SEARCH_PATH: tuple[str, ...] = (
@@ -95,38 +30,27 @@ def find_executable(name: str) -> str | None:
     return shutil.which(name, path=os.pathsep.join(search))
 
 
-def herdr_focused_cwd(invocation: HerdrInvocation) -> str | None:
-    herdr = find_executable("herdr")
-    if herdr is None:
+def herdr_focused_cwd(pid: int | None) -> str | None:
+    if not pid:
         return None
-    environment = os.environ.copy()
-    for name in ("HERDR_PANE_ID", "HERDR_TAB_ID", "HERDR_WORKSPACE_ID"):
-        environment.pop(name, None)
+    resolver = find_executable("herdr-focused-cwd")
+    if resolver is None:
+        return None
     try:
-        out = subprocess.run(
-            invocation.pane_current_command(herdr),
+        cwd = subprocess.run(
+            [resolver, "--pid", str(pid)],
             capture_output=True,
             text=True,
-            timeout=2,
+            timeout=3,
             check=True,
-            env=environment,
-        ).stdout
-        pane = json.loads(out)["result"]["pane"]
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
         return None
-    for field in ("cwd", "foreground_cwd"):
-        cwd = pane.get(field)
-        if isinstance(cwd, str) and cwd:
-            return cwd
-    return None
+    return cwd or None
 
 
 async def resolve_herdr(session: iterm2.Session) -> str | None:
-    pid = await session.async_get_variable("pid")
-    invocation = foreground_herdr_invocation(pid)
-    if invocation is None:
-        return None
-    return herdr_focused_cwd(invocation)
+    return herdr_focused_cwd(await session.async_get_variable("pid"))
 
 
 SESSION_RESOLVERS: tuple[SessionResolver, ...] = (resolve_herdr,)

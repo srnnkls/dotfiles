@@ -173,6 +173,13 @@ zinit light softmoth/zsh-vim-mode
 bindkey '^P' up-line-or-history
 bindkey '^N' down-line-or-history
 
+# Ghostty's super+e arrives as ESC C-e. zsh-vim-mode rebuilds the keymaps, so
+# this has to come after it, and in both of the modes it leaves behind.
+emacs-open-pwd-widget() { emacs-open-pwd "$PWD" >/dev/null 2>&1 }
+zle -N emacs-open-pwd-widget
+bindkey -M viins '^[^E' emacs-open-pwd-widget
+bindkey -M vicmd '^[^E' emacs-open-pwd-widget
+
 # Auto-completion
 # rm -f ~/.zcompdump
 # unsetopt AUTO_CD

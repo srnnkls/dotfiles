@@ -1,0 +1,60 @@
+# Emacs owns the super plane; Ghostty's own actions move to super+ctrl.
+keybind = super+enter=unbind
+keybind = super+shift+enter=unbind
+keybind = super+backspace=unbind
+keybind = super+,=unbind
+keybind = super+-=unbind
+keybind = super+equal=unbind
+keybind = super+bracket_left=unbind
+keybind = super+bracket_right=unbind
+keybind = super+a=unbind
+keybind = super+d=unbind
+keybind = super+k=unbind
+keybind = super+n=unbind
+keybind = super+t=unbind
+keybind = super+shift+t=unbind
+keybind = super+w=unbind
+keybind = super+z=unbind
+keybind = super+0=unbind
+keybind = super+1=unbind
+keybind = super+2=unbind
+keybind = super+3=unbind
+keybind = super+4=unbind
+keybind = super+5=unbind
+keybind = super+6=unbind
+keybind = super+7=unbind
+keybind = super+8=unbind
+keybind = super+9=unbind
+keybind = super+digit_0=unbind
+keybind = super+digit_1=unbind
+keybind = super+digit_2=unbind
+keybind = super+digit_3=unbind
+keybind = super+digit_4=unbind
+keybind = super+digit_5=unbind
+keybind = super+digit_6=unbind
+keybind = super+digit_7=unbind
+keybind = super+digit_8=unbind
+keybind = super+digit_9=unbind
+
+# Hide and Minimize are macOS menu key equivalents; binding them keeps the super
+# plane whole by hand-encoding what the Kitty keyboard protocol would have sent.
+keybind = super+h=csi:104;9u
+keybind = super+m=csi:109;9u
+
+keybind = super+ctrl+t=new_tab
+keybind = super+ctrl+n=new_window
+keybind = super+ctrl+w=close_surface
+keybind = super+ctrl+d=new_split:right
+keybind = super+ctrl+k=clear_screen
+keybind = super+ctrl+,=open_config
+keybind = super+ctrl+bracket_left=goto_split:previous
+keybind = super+ctrl+bracket_right=goto_split:next
+keybind = super+ctrl+1=goto_tab:1
+keybind = super+ctrl+2=goto_tab:2
+keybind = super+ctrl+3=goto_tab:3
+keybind = super+ctrl+4=goto_tab:4
+keybind = super+ctrl+5=goto_tab:5
+keybind = super+ctrl+6=goto_tab:6
+keybind = super+ctrl+7=goto_tab:7
+keybind = super+ctrl+8=goto_tab:8
+keybind = super+ctrl+9=goto_tab:9
