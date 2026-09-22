@@ -1,21 +1,42 @@
 theme = light:iterm-day,dark:iterm-night
 
-# Monego is the ligature Monaco Emacs uses as `Liga Monaco', but shipped as a
-# real four-style family; the single-face Liga Monaco forces Ghostty to smear a
-# synthetic bold.  MesloLGS NF carries the Nerd Font glyphs, as in Emacs.
+# Monaco's gasp asks for grid-fitting with antialiasing OFF at <=16ppem, so on
+# the 1x LG its stems land on whole pixels instead of turning grey.  It carries
+# 165 bytes/glyph of hinting; modern faces ship {65535: 15} and 27-62 bytes.
 font-family = Liga Monaco
 font-family = MesloLGS NF
 font-size = 12
 
-# Liga Monaco is TrueType, so its hinting snaps stems to the pixel grid on the
-# 1x LG -- this is what iTerm2 renders.  It has no bold or italic faces, and
-# synthesizing them smears, so the styled cells come from Monego, whose
-# advances are identical (1229/2048) even though its CFF outlines sit softer.
+# Liga Monaco is Regular-only and synthesizing its bold smears, so the styled
+# cells come from Monego: identical 1229/2048 advances, softer CFF outlines.
 font-family-bold = Monego Ligatures
 font-family-italic = Monego Ligatures
 font-family-bold-italic = Monego Ligatures
 font-synthetic-style = false
 bold-color = bright
+
+# macOS gamma-corrects the AA fringe, which lightens dark-on-white text and
+# reads as low contrast; linear blending darkens those partial-coverage pixels
+# instead.  minimum-contrast is the floor iTerm2 kept at its own 0.2545 -- it
+# only lifts fg/bg pairs that fall under it, so the dim greys stop washing out.
+alpha-blending = linear
+
+# minimum-contrast drives a failing colour to black rather than to the
+# threshold, so any floor above 1 flattens the palette.  The three washed-out
+# brights are darkened in the day theme itself instead.
+minimum-contrast = 1
+
+# Monaco's underline sits tight under the baseline; iTerm2 drew it a pixel lower.
+adjust-underline-position = 1
+
+# Liga Monaco has no Medium, so weight has to come from dilation.  255 (the
+# default when font-thicken is on) smears; 70 still reads thin.
+font-thicken = true
+font-thicken-strength = 100
+
+# Swap block -- IBM Plex Mono, the closest modern face on the gasp test.
+# font-family = IBM Plex Mono
+# font-family = MesloLGS NF
 
 keybind = ctrl+w=text:\x17
 keybind = shift+enter=text:\n

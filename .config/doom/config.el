@@ -2286,6 +2286,11 @@ ORIG-FUN is the original function, ARGS are its arguments."
 (after! org-modern
   (setq org-modern-table nil))
 
+(use-package! org-modern-indent
+  :after org
+  :config
+  (add-hook 'org-mode-hook #'org-modern-indent-mode 90))
+
 ;; (use-package! org-pandoc-import
 ;;   :after org
 ;;   :config
