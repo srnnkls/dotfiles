@@ -81,7 +81,37 @@ still points at are the legitimate ones; everything else is garbage."
                        (not (memq overlay live)))
               (delete-overlay overlay))))))))
 
-(add-hook 'window-configuration-change-hook #'+hl-line-sweep-stale-overlays)
+(defun +hl-line-drop-window-overlay (window)
+  "Delete the hl-line overlay WINDOW parks in its `hl-line-overlay' parameter."
+  (when-let* ((overlay (window-parameter window 'hl-line-overlay)))
+    (delete-overlay overlay)
+    (set-window-parameter window 'hl-line-overlay nil)))
+
+(defun +hl-line-drop-window-overlays (windows)
+  "Delete the hl-line overlay each of WINDOWS holds."
+  (dolist (window windows)
+    (+hl-line-drop-window-overlay window)))
+
+(defadvice! +hl-line-drop-overlay-before-delete-a (&optional window &rest _)
+  "Collect a window's hl-line overlay while the window still points at it."
+  :before #'delete-window
+  (+hl-line-drop-window-overlay (or window (selected-window))))
+
+(defadvice! +hl-line-drop-overlays-before-delete-others-a (&optional window &rest _)
+  "Collect hl-line overlays before `delete-other-windows' drops the windows.
+It reaches `delete-other-windows-internal' directly rather than going through
+`delete-window', so the advice there never sees these."
+  :before #'delete-other-windows
+  (+hl-line-drop-window-overlays
+   (window-list (window-frame (or window (selected-window))))))
+
+(defun +hl-line-drop-frame-overlays-h (frame)
+  "Collect the hl-line overlays held by FRAME's windows."
+  (+hl-line-drop-window-overlays (window-list frame)))
+
+(add-hook 'delete-frame-functions #'+hl-line-drop-frame-overlays-h)
+
+;; Backstop for any path that reaches none of the above.
 (run-with-idle-timer 5 t #'+hl-line-sweep-stale-overlays)
 
 (defadvice! +popup--undedicate-window-before-kill-a (&rest _)
@@ -207,8 +237,10 @@ daemon serving only terminal clients has to ask the defaults database instead."
  :g "s-h"   #'evil-window-decrease-width
  :g "s-l"   #'evil-window-increase-width
  :g "s-;"   #'ace-window
- :n "C-S-b" #'scroll-other-window
- :n "C-S-f" #'scroll-other-window-down
+ :g "C-S-f" #'+scroll-other-window-page-down
+ :g "C-S-b" #'+scroll-other-window-page-up
+ :g "C-S-d" #'+scroll-other-window-half-down
+ :g "C-S-u" #'+scroll-other-window-half-up
  :g "s-j"   #'+select-next-window
  :g "s-k"   #'+select-previous-window
  :g "s-<backspace>" #'+fit-window-to-content
@@ -841,6 +873,26 @@ branch name with the start-point's name (sans remote prefix)."
 (defun +select-previous-window ()
   (interactive)
   (select-window (previous-window)))
+
+(defun +scroll-other-window-with (command)
+  (with-selected-window (other-window-for-scrolling)
+    (call-interactively command)))
+
+(defun +scroll-other-window-half-down ()
+  (interactive)
+  (+scroll-other-window-with #'evil-scroll-down))
+
+(defun +scroll-other-window-half-up ()
+  (interactive)
+  (+scroll-other-window-with #'evil-scroll-up))
+
+(defun +scroll-other-window-page-down ()
+  (interactive)
+  (+scroll-other-window-with #'evil-scroll-page-down))
+
+(defun +scroll-other-window-page-up ()
+  (interactive)
+  (+scroll-other-window-with #'evil-scroll-page-up))
 
 ;; REPLs
 (map! :map comint-mode-map
@@ -1972,6 +2024,7 @@ again."
   :defer t
   :init
   (setq cera-input-fontifier #'cera-fontify-input-as-markdown
+        cera-frame-scroll-parent t
         cera-space-below 16))
 
 (use-package! evil-cera
