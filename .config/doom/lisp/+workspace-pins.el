@@ -488,8 +488,14 @@ opens the buffer empty rather than restoring what was left in it."
     (doom/toggle-scratch-buffer arg)))
 
 (defun +workspace-pins-show-root-buffer ()
-  "Show the current workspace's root buffer when nothing real is on screen."
-  (when-let* (((not (doom-real-buffer-p (current-buffer))))
+  "Show the current workspace's root buffer when nothing real is on screen.
+What the workspace shows is its windows, not the buffer that happened to
+be current when it was activated: an activation hook runs wherever the
+command that switched came from, and a restored layout full of work is
+still a layout to leave alone."
+  (when-let* (((not (cl-some (lambda (window)
+                               (doom-real-buffer-p (window-buffer window)))
+                             (window-list))))
               (buffer (+workspace-pins-root-buffer)))
     (switch-to-buffer buffer)))
 

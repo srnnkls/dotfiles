@@ -291,6 +291,27 @@ Returns the workspace they were opened in."
   (should (equal (substring-no-properties (+workspace--tabline))
                  " (1) main   [2] phora   (3) notes   (4) term ")))
 
+(defun pins-test--activate (window-buffers real-buffers)
+  "Run the activation hook over a frame showing WINDOW-BUFFERS.
+REAL-BUFFERS names the ones `doom-real-buffer-p' answers for.  Returns
+the buffer the hook switched to, or nil when it left the frame alone."
+  (let (switched)
+    (cl-letf (((symbol-function 'window-list) (lambda (&rest _) window-buffers))
+              ((symbol-function 'window-buffer) #'identity)
+              ((symbol-function 'doom-real-buffer-p)
+               (lambda (b) (and (member b real-buffers) t)))
+              ((symbol-function '+workspace-pins-root-buffer) (lambda (&rest _) "*scratch (phora)*"))
+              ((symbol-function 'switch-to-buffer) (lambda (b &rest _) (setq switched b))))
+      (+workspace-pins-show-root-buffer))
+    switched))
+
+(ert-deftest pins-activation-leaves-a-restored-layout-alone ()
+  (should-not (pins-test--activate '("herdr" "notes.org") '("herdr"))))
+
+(ert-deftest pins-activation-opens-the-root-buffer-on-an-empty-frame ()
+  (should (equal (pins-test--activate '("*Messages*") nil)
+                 "*scratch (phora)*")))
+
 (pins-test--setup)
 
 ;;; test_workspace_pins.el ends here
