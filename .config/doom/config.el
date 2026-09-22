@@ -2284,7 +2284,27 @@ ORIG-FUN is the original function, ARGS are its arguments."
 
 ;; org-modern (configure Doom's +pretty org-modern)
 (after! org-modern
-  (setq org-modern-table nil))
+  (setq org-modern-table nil)
+  (setq org-modern-star 'replace
+        org-modern-replace-stars "◉○✸•◦"))
+
+(defun +org-blank-leading-stars ()
+  "Blank a headline's leading stars, keeping the columns they occupy.
+`org-modern-hide-stars' switches itself off under `org-indent-mode', leaving
+the stars to `org-hide'.  A ligature font composes `**' into one glyph that
+renders in the final star's level face, so the colour trick alone shows
+through; a display string suppresses the composition outright."
+  (let ((beg (match-beginning 1))
+        (end (match-end 1)))
+    (when (> end beg)
+      (put-text-property beg end 'display (make-string (- end beg) ?\s))))
+  nil)
+
+(defun +org-blank-leading-stars-h ()
+  (font-lock-add-keywords
+   nil '(("^\\(\\*+\\)\\* " (0 (+org-blank-leading-stars)))) 'append))
+
+(add-hook 'org-mode-hook #'+org-blank-leading-stars-h)
 
 (use-package! org-modern-indent
   :after org
@@ -2848,7 +2868,7 @@ ORIG-FUN is the original function, ARGS are its arguments."
   (setq org-babel-inline-result-wrap "%s")
   (setq org-latex-prefer-user-labels t)
   (set-popup-rule! "^\\*Org Src" :size 0.9 :quit nil :select t :autosave t :modeline t :ttl nil)
-  (setq org-startup-indented nil)
+  (setq org-startup-indented t)
   (setq org-babel-results-keyword "results")
   (defun org-babel-execute:passthrough (body params)
     body)
