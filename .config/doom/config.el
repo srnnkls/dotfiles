@@ -39,6 +39,15 @@
 (setq use-default-font-for-symbols nil)
 (setq doom-font (font-spec :family "Liga Monaco" :size 12))
 
+;; Collapse the minor-mode soup.
+(setopt mode-line-collapse-minor-modes t)
+
+;; Don't highlight irrelevant parens in strings/comments.
+(setopt show-paren-not-in-comments-or-strings 'on-mismatch)
+
+;; Avoid burning battery compiling Lisp.
+(setopt native-comp-async-on-battery-power nil)
+
 (after! shr
   (set-face-attribute 'shr-text nil :inherit 'default))
 
@@ -200,6 +209,24 @@ daemon serving only terminal clients has to ask the defaults database instead."
 
 (load! "lisp/+tty-super")
 (map! :nivg "s-<escape>" #'+ghostty/toggle-mode)
+
+;; emacs-mac's mouse-position block calls an AppKit selector macOS 26.5 does not
+;; have: the GUI thread aborts in `doesNotRecognizeSelector:' and the Lisp thread
+;; waits on its semaphore forever.  Terminal frames go without a mouse until the
+;; port catches up.
+(remove-hook 'tty-setup-hook #'xterm-mouse-mode)
+
+(defun +kkp-enable-early-h ()
+  "Enable `global-kkp-mode' before any terminal frame exists.
+The module enables it from `tty-setup-hook', which is the hook the mode
+itself registers on: the first terminal frame after a restart is set up
+by a hook that only gains its entry partway through, and opens without
+the protocol negotiated."
+  (when (require 'kkp nil t)
+    (remove-hook 'tty-setup-hook #'global-kkp-mode)
+    (global-kkp-mode 1)))
+
+(add-hook 'doom-after-init-hook #'+kkp-enable-early-h 95)
 
 (use-package! mise
   :hook (after-init . global-mise-mode)

@@ -104,7 +104,7 @@ terminal's side of the bargain, not this one's."
     (remove-hook 'tty-setup-hook #'+tty-super-setup)
     (+tty-super-teardown)))
 
-(+tty-super-mode 1)
+;; (+tty-super-mode 1)
 
 (defun +tty-super--rows ()
   "Return a row per bound super chord: its key, sequence, and command."
