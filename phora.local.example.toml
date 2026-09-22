@@ -1,34 +1,31 @@
 # Copy to phora.local.toml; select programs by keeping their target entries.
-# This example deploys only inside the repository's shadow home.
-[paths]
-cache = ".phora-shadow/cache"
-state = ".phora-shadow/deploy-state"
+# These are home destinations; use temporary paths when testing.
 
 [sources.fas]
 path = "~/projects/tropos"
 deploy = "link"
 
 [targets]
-tropos = { phase = "prepare", path = ".phora-shadow/tropos/source", imports = ["tropos"] }
-amethyst = { path = ".phora-shadow/home/.config/amethyst", sources = ["amethyst"] }
-anax = { path = ".phora-shadow/home/.config/anax", sources = ["anax"] }
-bin = { path = ".phora-shadow/home/.local/bin", sources = ["bin", "peer", "issue"] }
-cargo = { path = ".phora-shadow/home/.cargo", sources = ["cargo"] }
-claude = { path = ".phora-shadow/home/.claude", sources.claude = { collapse = false }, sources.tropos-claude = { collapse = false } }
-claude-code-proxy = { path = ".phora-shadow/home/.config/claude-code-proxy", sources = ["claude-code-proxy"] }
-codex = { path = ".phora-shadow/home/.config/codex", sources = ["codex"] }
-codex-skills = { path = ".phora-shadow/home/.codex", sources.tropos-codex = { collapse = false } }
-doom = { path = ".phora-shadow/home/.config/doom", sources.doom = { collapse = false } }
-doom-legacy = { path = ".phora-shadow/home/.config/doom-legacy", sources.doom-legacy = { collapse = false } }
-fas = { path = ".phora-shadow/home/.config/fas/rules", sources.fas = { collapse = false } }
-fnox = { path = ".phora-shadow/home/.config/fnox", sources = ["fnox"] }
-herdr = { path = ".phora-shadow/home/.config/herdr", sources = ["herdr"] }
-iterm2 = { path = ".phora-shadow/home/.config/iterm2", sources = ["iterm2"] }
-kache = { path = ".phora-shadow/home/.config/kache", sources = ["kache"] }
-launchd = { path = ".phora-shadow/home/.config/launchd", sources = ["launchd"] }
-mise = { path = ".phora-shadow/home/.config/mise", sources.mise = { collapse = false } }
-opencode = { path = ".phora-shadow/home/.config/opencode", sources.opencode = { collapse = false } }
-pi = { path = ".phora-shadow/home/.pi/agent", sources.pi = { collapse = false }, sources.tropos-pi = { collapse = false } }
-ripgrep = { path = ".phora-shadow/home/.config/ripgrep", sources = ["ripgrep"] }
-zellij = { path = ".phora-shadow/home/.config/zellij", sources.zellij = { collapse = false } }
-zsh = { path = ".phora-shadow/home", sources.zsh = { collapse = false } }
+tropos = { phase = "prepare", path = "resources/tropos", imports = ["tropos"] }
+amethyst = { path = "~/.config/amethyst", sources = ["amethyst"] }
+anax = { path = "~/.config/anax", sources = ["anax"] }
+bin = { path = "~/.local/bin", sources = ["bin", "peer", "issue"] }
+cargo = { path = "~/.cargo", sources = ["cargo"] }
+claude = { path = "~/.claude", sources.claude = { collapse = false }, sources.tropos-claude = { collapse = false } }
+claude-code-proxy = { path = "~/.config/claude-code-proxy", sources = ["claude-code-proxy"] }
+codex = { path = "~/.config/codex", sources = ["codex"] }
+codex-skills = { path = "~/.codex", sources.tropos-codex = { collapse = false } }
+doom = { path = "~/.config/doom", sources.doom = { collapse = false } }
+doom-legacy = { path = "~/.config/doom-legacy", sources.doom-legacy = { collapse = false } }
+fas = { path = "~/.config/fas/rules", sources.fas = { collapse = false } }
+fnox = { path = "~/.config/fnox", sources = ["fnox"] }
+herdr = { path = "~/.config/herdr", sources = ["herdr"] }
+iterm2 = { path = "~/.config/iterm2", sources = ["iterm2"] }
+kache = { path = "~/.config/kache", sources = ["kache"] }
+launchd = { path = "~/.config/launchd", sources = ["launchd"] }
+mise = { path = "~/.config/mise", sources.mise = { collapse = false } }
+opencode = { path = "~/.config/opencode", sources.opencode = { collapse = false } }
+pi = { path = "~/.pi/agent", sources.pi = { collapse = false } }
+ripgrep = { path = "~/.config/ripgrep", sources = ["ripgrep"] }
+zellij = { path = "~/.config/zellij", sources.zellij = { collapse = false } }
+zsh = { path = "~", sources.zsh = { collapse = false } }

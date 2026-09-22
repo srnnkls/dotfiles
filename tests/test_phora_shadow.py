@@ -127,10 +127,10 @@ deploy = "link"
 path = "~/projects/tropos"
 deploy = "link"
 [targets.home]
-path = ".phora-shadow/home"
+path = "~"
 sources.shell = { source = "dotfiles", take = [".zshrc"], collapse = false }
 [targets.claude]
-path = ".phora-shadow/home/.claude"
+path = "~/.claude"
 sources.agents = { source = "tropos", take = ["agents/**"], collapse = true }
 """)
         override = tomllib.loads(
@@ -225,7 +225,7 @@ fas = { repo = "example/rules", root = "rules/fas", deploy = "link" }
 [sources.fas]
 path = "~/projects/rules"
 [targets.shell]
-path = ".phora-shadow/home"
+path = "~"
 sources = ["shell"]
 """)
 
@@ -242,14 +242,14 @@ def test_dotter_comparison_keeps_local_bindings_in_combined_targets():
         "sources": {name: {} for name in ("claude", "tropos", "peer", "issue")},
         "targets": {
             "claude": {
-                "path": ".phora-shadow/home/.claude",
+                "path": "~/.claude",
                 "imports": ["tropos"],
                 "sources": {
                     "claude": {"collapse": False},
                 },
             },
             "codex-skills": {
-                "path": ".phora-shadow/home/.codex",
+                "path": "~/.codex",
                 "imports": [{"source": "tropos", "branch": "codex"}],
             },
         },
@@ -258,7 +258,7 @@ def test_dotter_comparison_keeps_local_bindings_in_combined_targets():
     assert set(projection["sources"]) == {"claude"}
     assert projection["targets"] == {
         "claude": {
-            "path": ".phora-shadow/home/.claude",
+            "path": "~/.claude",
             "sources": {"claude": {"collapse": False}},
         }
     }

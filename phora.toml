@@ -1,6 +1,6 @@
 [hooks]
 post_prepare = """
-henia --config .phora-shadow/tropos/source/henia.toml build .phora-shadow/tropos/source --output .henia
+henia --config resources/tropos/henia.toml build resources/tropos --output .henia
 """
 post_sync = "scrut test tests/scrut/tropos.md"
 
@@ -31,4 +31,3 @@ zellij = { path = ".", root = ".config/zellij", deploy = "link" }
 zsh = { path = ".", deploy = "link", include = ["/.zshrc", "/.zshenv", "/.zfunc/"] }
 tropos-claude = { path = "./.henia/claude", deploy = "link" }
 tropos-codex = { path = "./.henia/codex", deploy = "link" }
-tropos-pi = { path = "./.henia/pi", deploy = "link" }

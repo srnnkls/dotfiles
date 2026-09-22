@@ -298,7 +298,7 @@ def overlay(
             f"{key} = {toml_value(value)}" for key, value in local_source.items()
         )
     for name, target in manifest["targets"].items():
-        relative = Path(target["path"]).relative_to(".phora-shadow/home")
+        relative = Path(target["path"]).expanduser().relative_to(Path.home())
         path = root / "home" / relative
         confined(path, root)
         lines.extend(["", f"[targets.{name}]"])

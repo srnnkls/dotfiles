@@ -12,6 +12,6 @@ $ set -eu; \
 > python3 "$TESTDIR/check-tropos.py" "$TESTDIR/../.." --snapshot > after.json; \
 > cmp before.json after.json && echo 'frozen repeat: unchanged; staged copies verified and output links checked'
 Tropos source: selected repository commit verified
-transitive Loqui: one pinned input shared by all three deployments
+transitive Loqui: one pinned input shared by selected deployments
 frozen repeat: unchanged; staged copies verified and output links checked
 ```

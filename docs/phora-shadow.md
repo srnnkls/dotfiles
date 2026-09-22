@@ -1,14 +1,15 @@
-# Phora shadow deployment
+# Testing Phora deployment
 
-`phora.toml` advertises program sources, the selected Tropos branch, and `.henia/<harness>` outputs. The adjacent local file chooses program destinations and marks the Tropos input target `phase = "prepare"`. Phora stages Tropos with transitive Loqui, runs Henia through `post_prepare`, then deploys generated files and runs Scrut through `post_sync`. There is one root config pair and one set of pins.
+`phora.toml` advertises program sources, the selected Tropos branch, and `.henia/<harness>` outputs. The adjacent local file chooses program destinations and marks the Tropos input target `phase = "prepare"`. Phora stages Tropos with transitive Loqui, runs Henia through `post_prepare`, then deploys generated files and runs Scrut through `post_sync`. There is one root config pair and one set of pins. Prepared inputs live in `resources/tropos`; cache and registry paths use Phora defaults. Temporary test state stays outside the repository.
 
-Start with the committed example, whose destinations are all inside the probe home:
+The committed example uses ordinary home destinations. Copy it only when configuring
+a deployment; for testing, redirect the local targets to a temporary home:
 
 ```sh
 cp phora.local.example.toml phora.local.toml
 ```
 
-Each `.config/<program>` source deploys directly to `.phora-shadow/home/.config/<program>`. There are no path aliases or generic `home` target. The example overrides the shared FAS repository with `~/projects/tropos`; machine-specific checkout paths stay local.
+Each `.config/<program>` source deploys directly to `~/.config/<program>`. There are no path aliases or generic `home` target. The example overrides the shared FAS repository with `~/projects/tropos`; machine-specific checkout paths stay local.
 
 Source contents, recursive selection, flat layout and collapse use Phora defaults. Claude publishes its whole `.claude` tree, including its constitution, rules and local skills. Its local binding keeps `collapse = false`: collapsing `skills/` skips the directory when Tropos skills already occupy it, whereas file links let both coexist. Other explicit `collapse = false` bindings preserve directories shared with unmanaged files. `deploy = "link"` is required because Phora defaults to copies.
 
@@ -23,7 +24,7 @@ export UV_CACHE_DIR=/private/tmp/phora-shadow-tools
 uv run --script bin/phora-shadow run --reference "$HOME/dotfiles"
 ```
 
-Edit the root source catalog and local deployment file when changing programs. Update the adjacent local example when changing the tested shadow layout. The probe writes only its source snapshots, local bindings, path overrides and evidence into ignored temporary output.
+Edit the root source catalog and local deployment file when changing programs. Update the adjacent local example when changing the home layout. The probe writes only its source snapshots, local bindings, path overrides and evidence into ignored temporary output.
 
 The runner prints the retained shadow root and report path. A nonzero exit means a projection difference, changed reference, or failed lifecycle check; inspect `report.md` and `comparison.json`. Do not use bare `phora sync` for validation: it lacks the runner's snapshots and filesystem confinement.
 
@@ -59,4 +60,4 @@ Native projection semantics: [Phora](https://github.com/srnnkls/phora).
 
 ## Canonical Tropos packages
 
-The [Tropos deployment](tropos-phora.md) builds the canonical source with Henia and deploys it alongside these dotfiles in `.phora-shadow/home`. Loqui follows the single transitive Tropos source; OMP reuses Claude.
+The [Tropos deployment](tropos-phora.md) builds the canonical source with Henia and deploys it alongside these dotfiles at the destinations in `phora.local.toml`. Loqui follows the single transitive Tropos source; OMP reuses Claude.

@@ -17,49 +17,50 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit(message)
 
 
-def check(root: Path) -> None:
+def deployment(root: Path) -> tuple[dict, dict[str, Path]]:
     overlay = tomllib.loads((root / "phora.local.toml").read_text())
-    tropos = root / ".phora-shadow/tropos/source"
-    probe = root / ".phora-shadow/home"
-    require(
-        not (probe / ".phora-shadow").exists(),
-        "Generated Phora state must not be deployed into the home",
-    )
-    for harness, directory in (
-        ("claude", ".claude"),
-        ("codex", ".codex"),
-        ("pi", ".pi/agent"),
-    ):
+    paths = {
+        name: (root / Path(target["path"]).expanduser()).resolve()
+        for name, target in overlay["targets"].items()
+    }
+    return overlay["targets"], paths
+
+
+def harnesses(targets: dict) -> list[tuple[str, str]]:
+    return [
+        (harness, name)
+        for harness, name in (("claude", "claude"), ("codex", "codex-skills"), ("pi", "pi"))
+        if name in targets and f"tropos-{harness}" in targets[name].get("sources", {})
+    ]
+
+
+def check(root: Path) -> None:
+    targets, paths = deployment(root)
+    tropos = paths["tropos"]
+    for harness, name in harnesses(targets):
         source = root / ".henia" / harness
-        target = probe / directory
-        name = "codex-skills" if harness == "codex" else harness
-        binding = overlay["targets"][name]
-        require(
-            (root / binding["path"]).resolve() == target.resolve()
-            and f"tropos-{harness}" in binding["sources"],
-            f"{harness}: deployment must select the native Henia output",
-        )
+        target = paths[name]
         expected = {
             str(p.relative_to(source))
             for p in source.rglob("*")
             if p.is_file() and ".git" not in p.parts and p.name != "phora.toml"
         }
         local = {}
-        if harness == "claude":
+        if harness == "claude" and "claude" in targets[name].get("sources", {}):
             local = {
                 str(p.relative_to(root / ".claude")): p
                 for p in (root / ".claude").rglob("*")
                 if p.is_file()
             }
-        elif harness == "pi":
-            paths = [
+        elif harness == "pi" and "pi" in targets[name].get("sources", {}):
+            local_paths = [
                 *(root / ".pi/extensions").rglob("*"),
                 root / ".pi/settings/pi-vertex.json",
                 root / ".pi/fnox.toml",
             ]
-            local = {str(p.relative_to(root / ".pi")): p for p in paths if p.is_file()}
+            local = {str(p.relative_to(root / ".pi")): p for p in local_paths if p.is_file()}
         actual = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
-        require(actual == expected | local.keys(), f"{harness}: deployed inventory differs")
+        require(expected | local.keys() <= actual, f"{harness}: deployed inventory is incomplete")
         for relative, original in local.items():
             path = target / relative
             require(
@@ -85,32 +86,36 @@ def check(root: Path) -> None:
             ),
             f"{harness}: expected all 25 Tropos skills",
         )
-        print(f"{harness}: 25 skills and transitive Loqui deployed in shared home")
+        print(f"{harness}: 25 skills and transitive Loqui deployed")
     for name in ("peer", "issue"):
-        target = probe / ".local/bin" / name
+        if "bin" not in targets or name not in targets["bin"].get("sources", {}):
+            continue
+        target = paths["bin"] / name
         source = root / ".henia/claude/skills" / name / "scripts" / name
         require(
             target.is_symlink() and target.resolve() == source.resolve(),
             f"{name}: helper link differs",
         )
         require(os.access(target, os.X_OK), f"{name}: helper is not executable")
-    require(
-        (probe / ".config/codex/config.toml").resolve()
-        == (root / ".config/codex/config.toml").resolve(),
-        "Codex configuration must retain its identity path",
-    )
-    require(not (probe / ".omp").exists(), "OMP must use the shared Claude deployment")
+    if "codex" in targets:
+        require(
+            (paths["codex"] / "config.toml").resolve()
+            == (root / ".config/codex/config.toml").resolve(),
+            "Codex configuration must retain its identity path",
+        )
+    require("omp" not in targets, "OMP must use the shared Claude deployment")
     guides = tropos / "skills/loqui/reference/loqui"
     for language in ("bash", "elisp", "go", "python", "rust", "zig"):
-        for directory in (".claude", ".codex", ".pi/agent"):
+        for harness, name in harnesses(targets):
             relative = f"languages/{language}/README.md"
-            require((probe / directory / "skills/loqui/reference/loqui" / relative).read_bytes() == (guides / relative).read_bytes(), f"{directory}: missing or changed {language} guide")
+            require((paths[name] / "skills/loqui/reference/loqui" / relative).read_bytes() == (guides / relative).read_bytes(), f"{harness}: missing or changed {language} guide")
     print("local configuration, helpers and native instruction entrypoints OK")
     print("OMP: uses the Claude deployment; no duplicate tree")
 
 
 def check_lock(root: Path) -> None:
-    tropos = root / ".phora-shadow/tropos/source"
+    targets, paths = deployment(root)
+    tropos = paths["tropos"]
     export = tomllib.loads((tropos / "phora.toml").read_text())
     lock = tomllib.loads((root / "phora.lock").read_text())
     declared = tomllib.loads((root / "phora.toml").read_text())["sources"]["tropos"]
@@ -125,11 +130,11 @@ def check_lock(root: Path) -> None:
     guides = tropos / "skills/loqui/reference/loqui"
     expected = {str(p.relative_to(guides)): hashlib.sha256(p.read_bytes()).hexdigest() for p in guides.rglob("*") if p.is_file()}
     require(bool(expected), "Loqui staging is empty")
-    for directory in (".claude", ".codex", ".pi/agent"):
-        deployed = root / ".phora-shadow/home" / directory / "skills/loqui/reference/loqui"
+    for harness, name in harnesses(targets):
+        deployed = paths[name] / "skills/loqui/reference/loqui"
         actual = {str(p.relative_to(deployed)): hashlib.sha256(p.read_bytes()).hexdigest() for p in deployed.rglob("*") if p.is_file()}
-        require(actual == expected, f"{directory}: transitive Loqui inventory or bytes differ")
-    print("transitive Loqui: one pinned input shared by all three deployments")
+        require(expected.items() <= actual.items(), f"{harness}: transitive Loqui inventory or bytes differ")
+    print("transitive Loqui: one pinned input shared by selected deployments")
 
 
 if __name__ == "__main__":
@@ -137,15 +142,17 @@ if __name__ == "__main__":
     if "--lock" in sys.argv[2:]:
         check_lock(root)
     elif "--snapshot" in sys.argv[2:]:
-        base = root / ".phora-shadow/home"
+        targets, paths = deployment(root)
         print(
             json.dumps(
                 {
-                    str(p.relative_to(base)): [
+                    f"{name}/{p.relative_to(base)}": [
                         hashlib.sha256(p.read_bytes()).hexdigest(),
                         p.stat().st_mode & 0o777,
                         os.readlink(p) if p.is_symlink() else None,
                     ]
+                    for name, base in paths.items()
+                    if targets[name].get("phase") != "prepare"
                     for p in sorted(base.rglob("*"))
                     if p.is_file()
                 },

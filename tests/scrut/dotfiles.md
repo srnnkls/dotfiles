@@ -2,7 +2,7 @@
 
 Shared sources have no active targets. The local deployment selects programs.
 XDG configuration directories keep their repository paths, with no leaf aliases.
-One Tropos source supplies Claude, Codex and Pi; OMP reads Claude in the same local home.
+One Tropos source supplies Claude and Codex; OMP reads Claude in the same home.
 
 ```scrut
 $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - "$TESTDIR/../.." <<'PY'
@@ -11,7 +11,7 @@ $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - 
 > root = Path(sys.argv[1])
 > config = tomllib.loads((root / "phora.toml").read_text())
 > local = tomllib.loads((root / "phora.local.example.toml").read_text())
-> assert "targets" not in config and "paths" not in config
+> assert "targets" not in config and "paths" not in config and "paths" not in local
 > assert "include" not in config["sources"]["claude"]
 > assert "home" not in local["targets"] and "omp" not in local["targets"]
 > assert config["sources"]["tropos"]["transitive"] is True
@@ -28,12 +28,14 @@ $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - 
 >     root = source.get("root", "")
 >     if root.startswith(".config/"):
 >         assert root == f".config/{name}"
->         assert target["path"] == f".phora-shadow/home/{root}"
-> for harness, name, path in [("claude", "claude", ".claude"), ("codex", "codex-skills", ".codex"), ("pi", "pi", ".pi/agent")]:
+>         assert target["path"] == f"~/{root}"
+> for harness, name, path in [("claude", "claude", ".claude"), ("codex", "codex-skills", ".codex")]:
 >     target = local["targets"][name]
->     assert target["path"] == f".phora-shadow/home/{path}"
+>     assert target["path"] == f"~/{path}"
 >     assert f"tropos-{harness}" in target["sources"]
 >     assert config["sources"][f"tropos-{harness}"]["path"] == f"./.henia/{harness}"
+> assert local["targets"]["tropos"]["path"] == "resources/tropos"
+> assert local["targets"]["pi"]["sources"] == {"pi": {"collapse": False}}
 > print("shared sources, local program targets and identity config paths OK")
 > PY
 shared sources, local program targets and identity config paths OK

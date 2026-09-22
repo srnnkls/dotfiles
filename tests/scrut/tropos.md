@@ -5,9 +5,8 @@ compiled inventory, including dependency resources and executable helpers.
 
 ```scrut
 $ python3 "$TESTDIR/check-tropos.py" "$TESTDIR/../.."
-claude: 25 skills and transitive Loqui deployed in shared home
-codex: 25 skills and transitive Loqui deployed in shared home
-pi: 25 skills and transitive Loqui deployed in shared home
+claude: 25 skills and transitive Loqui deployed
+codex: 25 skills and transitive Loqui deployed
 local configuration, helpers and native instruction entrypoints OK
 OMP: uses the Claude deployment; no duplicate tree
 ```
