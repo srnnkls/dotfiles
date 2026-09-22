@@ -198,6 +198,9 @@ daemon serving only terminal clients has to ask the defaults database instead."
    :g "s-["   #'+workspace/swap-left
    :g "s-]"   #'+workspace/swap-right))
 
+(load! "lisp/+tty-super")
+(map! :nivg "s-<escape>" #'+ghostty/toggle-mode)
+
 (use-package! mise
   :hook (after-init . global-mise-mode)
   :config
