@@ -25,7 +25,6 @@ karabiner = { path = ".", root = ".config/karabiner", deploy = "link" }
 launchd = { path = ".", root = ".config/launchd", deploy = "link" }
 mise = { path = ".", root = ".config/mise", deploy = "link" }
 omp = { path = ".", root = ".omp", deploy = "link" }
-opencode = { path = ".", root = ".opencode", deploy = "link", include = ["opencode.json", "opencode.local.json", "plugin/"] }
 pi = { path = ".", root = ".pi", deploy = "link", include = ["extensions/", "settings/pi-vertex.json", "fnox.toml", "keybindings.json"] }
 ripgrep = { path = ".", root = ".config/ripgrep", deploy = "link" }
 zellij = { path = ".", root = ".config/zellij", deploy = "link" }

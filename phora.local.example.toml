@@ -21,7 +21,6 @@ karabiner = { path = "~/.config/karabiner", sources.karabiner = { collapse = fal
 launchd = { path = "~/.config/launchd", sources = ["launchd"] }
 mise = { path = "~/.config/mise", sources.mise = { collapse = false } }
 omp = { path = "~/.omp/agent", sources.omp = { collapse = false } }
-opencode = { path = "~/.config/opencode", sources.opencode = { collapse = false } }
 pi = { path = "~/.pi/agent", sources.pi = { collapse = false } }
 ripgrep = { path = "~/.config/ripgrep", sources = ["ripgrep"] }
 zellij = { path = "~/.config/zellij", sources.zellij = { collapse = false } }
