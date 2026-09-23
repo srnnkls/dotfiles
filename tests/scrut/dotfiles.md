@@ -4,7 +4,7 @@ The shared file names Henia's input and output; the local deployment selects
 programs. XDG configuration directories keep their repository paths, with no
 leaf aliases, except where the program reads a fixed location: Codex reads
 `~/.codex`, launchd `~/Library/LaunchAgents`, and iTerm its AutoLaunch folder. One Henia source
-supplies Claude, Codex and helpers by slice; OMP reads Claude in the same home.
+supplies Claude, Codex, Pi and helpers by slice; OMP reads Claude in the same home.
 
 ```scrut
 $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - "$TESTDIR/../.." <<'PY'
@@ -35,10 +35,9 @@ $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - 
 >     if root.startswith(".config/"):
 >         assert root == f".config/{name}"
 >         assert target["path"] == native.get(name, f"~/{root}")
-> for name in ("claude", "codex", "bin"):
+> for name in ("claude", "codex", "pi", "bin"):
 >     assert "take" in local["targets"][name]["sources"]["henia"]
 > assert "henia" not in local["targets"]["omp"]["sources"]
-> assert local["targets"]["pi"]["sources"] == {"pi": {"collapse": False}}
 > print("shared sources, local program targets and identity config paths OK")
 > PY
 shared sources, local program targets and identity config paths OK

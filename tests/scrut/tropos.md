@@ -8,6 +8,7 @@ $ python3 "$TESTDIR/check-tropos.py" "$TESTDIR/../.."
 bin: Henia slice linked
 claude: Henia slice linked
 codex: Henia slice linked
+pi: Henia slice linked
 fas: rules linked from the prepared package
 local configuration coexists with compiled output
 ```

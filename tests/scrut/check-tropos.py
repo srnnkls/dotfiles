@@ -62,7 +62,7 @@ def linked(path: Path, original: Path) -> None:
 def check(root: Path) -> None:
     targets, paths = deployment(root)
     slices = henia_slices(root, targets)
-    require({"claude", "codex"} <= slices.keys(), "Claude and Codex must deploy Henia output")
+    require({"claude", "codex", "pi"} <= slices.keys(), "Claude, Codex and Pi must deploy Henia output")
     for name, mapped in sorted(slices.items()):
         for relative, original in mapped.items():
             linked(paths[name] / relative, original)

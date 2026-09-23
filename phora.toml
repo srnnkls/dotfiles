@@ -1,5 +1,5 @@
 [hooks]
-post_prepare = "henia build .tropos --output .henia --clean --harness claude,codex"
+post_prepare = "henia build .tropos --output .henia --clean --harness claude,codex,pi"
 post_sync = "scrut test tests/scrut/tropos.md"
 
 [sources]

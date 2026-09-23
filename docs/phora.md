@@ -12,11 +12,11 @@ One root config pair deploys program configuration and the compiled Tropos harne
 Two ignored directories carry the build, each reconciled by its owner:
 
 - `.tropos/` is Henia's input: a Phora prepare target importing the pinned Tropos package, including Loqui under `skills/loqui/reference/loqui` and the FAS rules.
-- `.henia/` is Henia's output: `claude/` and `codex/` trees, replaced on every build.
+- `.henia/` is Henia's output: `claude/`, `codex/` and `pi/` trees, replaced on every build.
 
 ```toml
 [hooks]
-post_prepare = "henia build .tropos --output .henia --clean --harness claude,codex"
+post_prepare = "henia build .tropos --output .henia --clean --harness claude,codex,pi"
 post_sync = "scrut test tests/scrut/tropos.md"
 
 [targets.tropos]
@@ -25,7 +25,7 @@ path = ".tropos"
 imports = ["tropos"]
 ```
 
-Henia reads `.tropos/henia.toml`. The `henia` source links slices of `.henia/` into program targets through `take` renames: `claude/` into `~/.claude`, `codex/` into `~/.codex`, and the `peer` and `issue` scripts into `~/.local/bin`. The `fas` target combines `.config/fas` with the `fas-rules` slice of `.tropos/rules`, placed under `rules/`, so rules and skills share one pin. OMP reads the Claude deployment.
+Henia reads `.tropos/henia.toml`. The `henia` source links slices of `.henia/` into program targets through `take` renames: `claude/` into `~/.claude`, `codex/` into `~/.codex`, `pi/` into `~/.pi/agent`, and the `peer` and `issue` scripts into `~/.local/bin`. The `fas` target combines `.config/fas` with the `fas-rules` slice of `.tropos/rules`, placed under `rules/`, so rules and skills share one pin. OMP reads the Claude deployment.
 
 ## Local deployment
 
