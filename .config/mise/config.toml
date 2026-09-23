@@ -3,6 +3,8 @@ DISABLE_AUTOUPDATER = "1"
 ENABLE_CLAUDEAI_MCP_SERVERS = "false"
 GOPRIVATE = "github.com/srnnkls/*"
 GOBIN = "{{env.HOME}}/go/bin"
+GOG_HOME = "{{env.HOME}}/.local/share/gog/unscoped"
+GOG_KEYRING_BACKEND = "file"
 
 [settings]
 experimental = true
@@ -82,6 +84,7 @@ usage = "latest"
 "npm:@agentclientprotocol/codex-acp" = "latest"
 pkl = "latest"
 "github:can1357/oh-my-pi" = "latest"
+"github:openclaw/gogcli" = "latest"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"
