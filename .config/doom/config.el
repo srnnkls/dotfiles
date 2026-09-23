@@ -1932,12 +1932,17 @@ again."
 (use-package! tropos-herdr
   :after herdr-status)
 
+(use-package! limen-herdr
+  :demand t
+  :config
+  (limen-herdr-mode 1))
+
 (use-package! limen-herdr-claude
-  :defer 1
+  :after limen-herdr
+  :demand t
   :custom
   (limen-herdr-claude-auto-adopt-predicate #'limen-herdr-claude-known-project-p)
   :config
-  (limen-herdr-mode 1)
   (limen-herdr-claude-auto-adopt-mode 1))
 
 (use-package! limen
@@ -1963,6 +1968,7 @@ again."
   :custom
   (limen-message-context t)
   (limen-message-summary t)
+  (limen-message-status t)
   :config
   (limen-message-enable))
 
