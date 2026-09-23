@@ -103,12 +103,6 @@ def home_path(value: str, home: Path) -> Path:
     return path
 
 
-def native_destination(source: str, destination: str) -> str:
-    if source.startswith(".config/codex/"):
-        return destination
-    return source if source.startswith(".config/") else destination
-
-
 def mappings(reference: Path, home: Path) -> list[Mapping]:
     config = load_toml(reference / ".dotter/global.toml")
     local = load_toml(reference / ".dotter/local.toml")
@@ -133,7 +127,7 @@ def mappings(reference: Path, home: Path) -> list[Mapping]:
                     name=f"{package}:{destination}",
                     package=package,
                     source=path,
-                    destination=native_destination(source, destination),
+                    destination=destination,
                     reference_destination=destination,
                     directory_link=path.is_dir() and not options.get("recurse", True),
                     origin="dotter",
@@ -694,10 +688,7 @@ def execute_shadow(
             for item in items
         )
     }
-    expected_paths = {
-        native_destination(source, destination)
-        for source, destination in managed.items()
-    }
+    expected_paths = set(managed.values())
     expected_paths.update(item.destination for item in items if item.origin == "source")
     foreign_paths = unmanaged_paths(items, cached_paths, home)
     foreign_roots = {f"unmanaged-{i}": path for i, path in enumerate(foreign_paths)}

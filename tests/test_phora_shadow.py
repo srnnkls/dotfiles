@@ -186,10 +186,7 @@ def test_program_mappings_keep_live_paths_separate(tmp_path):
         destination for _, destination in cases
     ]
     assert [item.destination for item in items] == [
-        ".codex/config.toml",
-        ".config/launchd/example.plist",
-        ".config/iterm2/autolaunch/cwd.py",
-        ".local/bin/e",
+        destination for _, destination in cases
     ]
     assert all(item.package == "programs" for item in items)
 

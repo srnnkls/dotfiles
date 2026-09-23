@@ -37,7 +37,7 @@ phora sync --prune
 scrut test tests/scrut/tropos-lifecycle.md
 ```
 
-Each `.config/<program>` source deploys to `~/.config/<program>`, except Codex, which reads `~/.codex`. launchd definitions and the iTerm script keep their identity paths under `.config/`; this deployment does not load launch agents or activate iTerm automation. Claude publishes its whole `.claude` tree with `collapse = false`, so local files and compiled skills coexist. Other explicit `collapse = false` bindings preserve directories shared with unmanaged files.
+Each `.config/<program>` source deploys to `~/.config/<program>`, except where the program reads a fixed location: Codex reads `~/.codex`, launchd definitions land in `~/Library/LaunchAgents`, and the iTerm script is re-rooted into `~/.config/iterm2/AppSupport/Scripts/AutoLaunch`. Deployment does not load launch agents. Claude publishes its whole `.claude` tree with `collapse = false`, so local files and compiled skills coexist. Other explicit `collapse = false` bindings preserve directories shared with unmanaged files.
 
 Syncs build the locked Tropos commit. Advance it explicitly:
 

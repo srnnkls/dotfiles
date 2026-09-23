@@ -2,7 +2,8 @@
 
 The shared file names Henia's input and output; the local deployment selects
 programs. XDG configuration directories keep their repository paths, with no
-leaf aliases; Codex reads its configuration from `~/.codex`. One Henia source
+leaf aliases, except where the program reads a fixed location: Codex reads
+`~/.codex`, launchd `~/Library/LaunchAgents`, and iTerm its AutoLaunch folder. One Henia source
 supplies Claude, Codex and helpers by slice; OMP reads Claude in the same home.
 
 ```scrut
@@ -22,17 +23,18 @@ $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - 
 > assert "include" not in config["sources"]["claude"]
 > assert not any(name.startswith("tropos-") for name in config["sources"])
 > assert "codex-skills" not in local["targets"] and "home" not in local["targets"]
+> native = {"codex": "~/.codex", "launchd": "~/Library/LaunchAgents"}
 > for name, source in config["sources"].items():
 >     if name in {"tropos", "henia", "fas-rules"}:
 >         continue
 >     target = local["targets"][name]
 >     assert name in target["sources"]
->     if isinstance(target["sources"], dict):
+>     if isinstance(target["sources"], dict) and name != "iterm2":
 >         assert "take" not in target["sources"][name]
 >     root = source.get("root", "")
 >     if root.startswith(".config/"):
 >         assert root == f".config/{name}"
->         assert target["path"] == ("~/.codex" if name == "codex" else f"~/{root}")
+>         assert target["path"] == native.get(name, f"~/{root}")
 > for name in ("claude", "codex", "bin"):
 >     assert "take" in local["targets"][name]["sources"]["henia"]
 > assert "henia" not in local["targets"]["omp"]["sources"]

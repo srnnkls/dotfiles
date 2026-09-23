@@ -15,10 +15,10 @@ fas = { path = "~/.config/fas", sources.fas = { collapse = false }, sources.fas-
 fnox = { path = "~/.config/fnox", sources = ["fnox"] }
 ghostty = { path = "~/.config/ghostty", sources.ghostty = { collapse = false } }
 herdr = { path = "~/.config/herdr", sources = ["herdr"] }
-iterm2 = { path = "~/.config/iterm2", sources = ["iterm2"] }
+iterm2 = { path = "~/.config/iterm2", sources.iterm2 = { take = [{ "autolaunch/" = "AppSupport/Scripts/AutoLaunch" }], collapse = false } }
 kache = { path = "~/.config/kache", sources = ["kache"] }
 karabiner = { path = "~/.config/karabiner", sources.karabiner = { collapse = false } }
-launchd = { path = "~/.config/launchd", sources = ["launchd"] }
+launchd = { path = "~/Library/LaunchAgents", sources.launchd = { collapse = false } }
 mise = { path = "~/.config/mise", sources.mise = { collapse = false } }
 omp = { path = "~/.omp/agent", sources.omp = { collapse = false } }
 pi = { path = "~/.pi/agent", sources.pi = { collapse = false } }
