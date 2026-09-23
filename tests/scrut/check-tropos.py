@@ -3,8 +3,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import os
 from pathlib import Path
 import sys
@@ -110,23 +108,5 @@ if __name__ == "__main__":
     root = Path(sys.argv[1]).resolve()
     if "--lock" in sys.argv[2:]:
         check_lock(root)
-    elif "--snapshot" in sys.argv[2:]:
-        targets, paths = deployment(root)
-        print(
-            json.dumps(
-                {
-                    f"{name}/{p.relative_to(base)}": [
-                        hashlib.sha256(p.read_bytes()).hexdigest(),
-                        p.stat().st_mode & 0o777,
-                        os.readlink(p) if p.is_symlink() else None,
-                    ]
-                    for name, base in paths.items()
-                    if targets[name].get("phase") != "prepare"
-                    for p in sorted(base.rglob("*"))
-                    if p.is_file()
-                },
-                sort_keys=True,
-            )
-        )
     else:
         check(root)
