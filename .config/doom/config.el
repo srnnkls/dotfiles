@@ -633,8 +633,6 @@ Stylistic guidelines:
 
       (nreverse batches))))
 
-(keymap-global-set "s-g" #'+gptel/toggle)
-
 (use-package! gptel
   :commands (gptel gptel-send)
   :config
@@ -1037,8 +1035,7 @@ For shell/eat modes, also includes shell history file."
 (after! esh-mode
   (map! :map eshell-mode-map
         :niv "C-r" #'+eshell/search-history
-        :i "C-k" #'kill-line)
-  (map! :g "s-e" #'+eshell/toggle))
+        :i "C-k" #'kill-line))
 
 ;; eat
 (defvar-local +eat--id nil
@@ -1138,51 +1135,16 @@ Returns the eat buffer."
         :i "C-h" #'vterm-send-backspace))
 
 ;; ghostel
-;; ghostel
-(defun +ghostel--popup-name ()
-  "Return the name of this workspace's ghostel popup buffer."
-  (format "*ghostel-popup:%s*"
-          (if (bound-and-true-p persp-mode)
-              (safe-persp-name (get-current-persp))
-            "main")))
+(load! "lisp/+ghostel")
 
-;;;###autoload
-(defun +ghostel/toggle (arg)
-  "Toggle a ghostel terminal popup at project root.
-If prefix ARG is non-nil, recreate the buffer in the current project's
-root.  Returns the ghostel buffer."
-  (interactive "P")
-  (require 'ghostel)
-  (let* ((default-directory (or (doom-project-root) default-directory))
-         (name (+ghostel--popup-name))
-         (buffer (get-buffer name)))
-    (when (and arg buffer)
-      (let ((kill-buffer-query-functions nil))
-        (when-let* ((process (get-buffer-process buffer))) (delete-process process))
-        (kill-buffer buffer))
-      (setq buffer nil))
-    (if-let* ((window (get-buffer-window name)))
-        (delete-window window)
-      (if (buffer-live-p buffer)
-          (pop-to-buffer buffer)
-        (let ((ghostel-buffer-name name))
-          (ghostel))))
-    (get-buffer name)))
-
-;;;###autoload
-(defun +ghostel/here (arg)
-  "Open a ghostel terminal in the current window at project root.
-If prefix ARG is non-nil, cd into `default-directory' instead.  Returns
-the ghostel buffer."
-  (interactive "P")
-  (require 'ghostel)
-  (let* ((default-directory (if arg
-                                default-directory
-                              (or (doom-project-root) default-directory)))
-         display-buffer-alist
-         (buffer (save-window-excursion (ghostel))))
-    (switch-to-buffer buffer)
-    buffer))
+(map! :leader
+      (:prefix-map ("e" . "terminal")
+       :desc "Switch term"        "e" #'+ghostel/switch-term
+       :desc "Toggle term popup"  "t" #'+ghostel/toggle
+       :desc "New term"           "n" #'+ghostel/new
+       :desc "Term here"          "h" #'+ghostel/here
+       :desc "Term in project"    "p" #'+ghostel/start-in-project
+       :desc "Ghostel buffers"    "b" #'+ghostel/switch-workspace-buffer))
 
 (defconst +agent-window-slot 1
   "Side-window slot every agent terminal shares.
@@ -1207,31 +1169,16 @@ window it belongs in, and splitting that one is the thing to avoid."
   (display-buffer-same-window
    buffer (remq (assq 'inhibit-same-window alist) alist)))
 
-(defun +ghostel-open-link-in-work-window-a (fn url)
-  "Open URL from a terminal in the window you work in.
-FN is `ghostel--open-link', which hands a file reference to
-`find-file-other-window' and takes whichever window that lands on -
-another popup as readily as anything else."
-  (if-let* (((derived-mode-p 'ghostel-mode))
-            (window (+terminal-work-window)))
-      (let ((display-buffer-overriding-action
-             (list #'+terminal-display-in-selected-window)))
-        (with-selected-window window (funcall fn url)))
-    (funcall fn url)))
-
 (use-package! ghostel
   :commands (ghostel ghostel-project)
   :init
   ;; Outside the straight tree, which `doom sync' rebuilds under a loaded module.
   (setq ghostel-module-directory (file-name-concat doom-data-dir "ghostel/")
         ghostel-max-scrollback (* 50 1024 1024))
-  (set-popup-rule! "^\\*ghostel" :quit nil :ttl nil :side 'right :width 120
-    :slot +agent-window-slot)
   (map! :g "s-t" #'+ghostel/toggle
-        :leader
-        (:prefix "o"
-         :desc "Ghostel popup"     "g" #'+ghostel/toggle
-         :desc "Ghostel here"      "G" #'+ghostel/here))
+        :g "s-g" #'+ghostel/toggle
+        :g "s-e" #'+ghostel/toggle
+        :g "s-G" #'+ghostel/new)
   :config
   (add-hook 'ghostel-mode-hook #'+terminal/setup-fonts)
   (advice-add 'ghostel--open-link :around #'+ghostel-open-link-in-work-window-a)
@@ -1251,14 +1198,27 @@ instead, so the pair is the only safe spelling."
       (ghostel-send-string "\x02\x02")
     (evil-ghostel--passthrough-ctrl "b")))
 
+(defvar-keymap +ghostel-escape-repeat-map
+  :doc "Keys that go on sending ESC to the terminal after `+ghostel/send-escape'."
+  "<escape>" #'+ghostel/send-escape)
+
+(defun +ghostel/send-escape ()
+  "Send ESC to the program in the terminal, and every <escape> right after it.
+A bare ESC is evil's way out of insert state, so the first one takes a
+chord; the ones that follow it go to the terminal until any other key."
+  (interactive)
+  (ghostel-send-key "escape")
+  (set-transient-map +ghostel-escape-repeat-map))
+
 (use-package! evil-ghostel
   :after (ghostel evil)
   :hook (ghostel-mode . evil-ghostel-mode)
   :config
   (setq evil-ghostel-escape 'evil)
   (map! :map evil-ghostel-mode-map
-        "C-c <escape>" (cmd! (ghostel-send-key "escape"))
+        "C-c <escape>" #'+ghostel/send-escape
         "C-c C-t" #'memex-herdr-open-agent-session
+        "C-c C-y" #'ghostel-copy-mode
         :i "C-h" (cmd! (ghostel-send-key "backspace"))
         :i "C-b" #'+herdr/send-ctrl-b
         :i "S-<return>" (cmd! (ghostel-send-key "return" "shift"))))
@@ -2196,7 +2156,7 @@ file in the GUI window instead."
        :desc "Pin workspace to project" "P" #'+workspace/pin-project
        :desc "Terminal in project" "t" #'+ghostel/start-in-project)
       (:prefix "b"
-       :desc "Lift buffer into its workspace" "L" #'+workspace/lift-buffer)
+       :desc "Lift buffer into its workspace" "L" #'+workspace/lift-buffer
       (:prefix ("r" . "herdr")
        :desc "Status dashboard"           "r" #'+herdr/status
        :desc "Project status dashboard"   "P" #'herdr-project-status
