@@ -283,6 +283,8 @@ the protocol negotiated."
 (use-package! mise
   :hook (after-init . global-mise-mode)
   :config
+  ;; Each activation shells out to mise; transcripts run no tools.
+  (add-to-list 'mise-exclude-modes 'memex-session-mode)
   (advice-add 'jupyter-session-with-random-ports :around #'mise-propagate-env))
 
 ;; scholia
