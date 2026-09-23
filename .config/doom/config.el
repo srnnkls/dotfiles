@@ -2188,6 +2188,7 @@ breaks every hook that walks the buffer list, magit's auto-revert first."
 (map! :leader
       :desc "Find in project" "SPC" #'+project/find
       (:prefix-map ("TAB" . "workspace")
+       :desc "Switch workspace" "TAB" #'+workspace/switch
        :desc "New unpinned workspace" "n" #'+workspace/new
        :desc "New pinned project workspace" "N" #'+workspace/new-pinned-project
        :desc "Lift buffer into its workspace" "L" #'+workspace/lift-buffer

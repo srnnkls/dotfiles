@@ -234,6 +234,45 @@ Directories outside a project stay put too."
 
 (advice-add '+workspace--tabline :override #'+workspace-pins--tabline-a)
 
+(defun +workspace--switch-affixation (names)
+  "Prefix each of NAMES with its tab number, suffix pinned ones with their root."
+  (let ((all (+workspace-list-names)))
+    (mapcar (lambda (name)
+              (let ((pinned (+workspace-pinned-p name))
+                    (i (1+ (or (cl-position name all :test #'equal) -1))))
+                (list name
+                      (propertize (format (if pinned "[%d] " "(%d) ") i)
+                                  'face 'completions-annotations)
+                      (if pinned
+                          (propertize (concat "   " (abbreviate-file-name
+                                                     (+workspace-project-root name)))
+                                      'face 'completions-annotations)
+                        ""))))
+            names)))
+
+(defun +workspace--reselect-minibuffer-h (&rest _)
+  "Return focus to a minibuffer left active across a workspace switch."
+  (when-let* ((window (active-minibuffer-window)))
+    (select-window window)))
+
+(add-hook 'persp-activated-functions #'+workspace--reselect-minibuffer-h 90)
+
+;;;###autoload
+(defun +workspace/switch (name)
+  "Switch to workspace NAME, read with its tab number and pinned root."
+  (interactive
+   (let ((names (+workspace-list-names)))
+     (list (completing-read
+            "Switch to workspace: "
+            (lambda (string predicate action)
+              (if (eq action 'metadata)
+                  '(metadata (affixation-function . +workspace--switch-affixation)
+                             (display-sort-function . identity)
+                             (category . workspace))
+                (complete-with-action action names string predicate)))
+            nil t))))
+  (+workspace/switch-to name))
+
 ;;; Routing opened files to the workspace that owns them
 
 (defvar +workspace-route-files t
