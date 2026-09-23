@@ -259,6 +259,8 @@ daemon serving only terminal clients has to ask the defaults database instead."
 
 (load! "lisp/+tty-super")
 (map! :nivg "s-<escape>" #'+ghostty/toggle-mode)
+(map! :nivg "C-." #'herdr-next-agent
+      :nivg "C->" #'herdr-previous-agent)
 
 ;; emacs-mac's mouse-position block calls an AppKit selector macOS 26.5 does not
 ;; have: the GUI thread aborts in `doesNotRecognizeSelector:' and the Lisp thread
@@ -1198,30 +1200,43 @@ instead, so the pair is the only safe spelling."
       (ghostel-send-string "\x02\x02")
     (evil-ghostel--passthrough-ctrl "b")))
 
-(defvar-keymap +ghostel-escape-repeat-map
-  :doc "Keys that go on sending ESC to the terminal after `+ghostel/send-escape'."
-  "<escape>" #'+ghostel/send-escape)
+(defun +ghostel--escape-to-terminal-p ()
+  "Return non-nil when a plain ESC here goes to the terminal, not to evil."
+  (pcase evil-ghostel--escape-mode
+    ('terminal t)
+    ('auto (ghostel-alt-screen-p))))
 
-(defun +ghostel/send-escape ()
-  "Send ESC to the program in the terminal, and every <escape> right after it.
-A bare ESC is evil's way out of insert state, so the first one takes a
-chord; the ones that follow it go to the terminal until any other key."
+(defun +ghostel/escape-other ()
+  "Do with ESC what a plain ESC here does not.
+Where ESC goes to the terminal this leaves insert state, and where it
+leaves insert state this sends it to the terminal."
   (interactive)
-  (ghostel-send-key "escape")
-  (set-transient-map +ghostel-escape-repeat-map))
+  (if (+ghostel--escape-to-terminal-p)
+      (evil-force-normal-state)
+    (ghostel-send-key "escape")))
+
+(defun +herdr/escape-to-agent (buffer)
+  "Send a plain ESC in herdr terminal BUFFER to the agent it shows.
+An agent takes ESC as interrupt and dismiss, far more often than the
+pane needs normal state, which `C-c <escape>' still reaches."
+  (with-current-buffer buffer
+    (when (bound-and-true-p evil-ghostel-mode)
+      (setq evil-ghostel--escape-mode 'terminal))))
 
 (use-package! evil-ghostel
   :after (ghostel evil)
   :hook (ghostel-mode . evil-ghostel-mode)
   :config
   (setq evil-ghostel-escape 'evil)
+  (add-hook 'herdr-buffer-functions #'+herdr/escape-to-agent)
   (map! :map evil-ghostel-mode-map
-        "C-c <escape>" #'+ghostel/send-escape
+        "C-c <escape>" #'+ghostel/escape-other
         "C-c C-t" #'memex-herdr-open-agent-session
         "C-c C-y" #'ghostel-copy-mode
         :i "C-h" (cmd! (ghostel-send-key "backspace"))
         :i "C-b" #'+herdr/send-ctrl-b
-        :i "S-<return>" (cmd! (ghostel-send-key "return" "shift"))))
+        :i "S-<return>" (cmd! (ghostel-send-key "return" "shift"))
+        :i "C-<return>" (cmd! (ghostel-send-key "return" "ctrl"))))
 
 ;; cooked
 (defun +cooked--popup-name ()
@@ -1969,6 +1984,19 @@ again."
   (limen-message-context t)
   (limen-message-summary t)
   (limen-message-status t)
+  (limen-message-models
+   '((claude :command "/model %s"
+             :models ("claude-opus-5-5" "claude-opus-5-5[1m]"
+                      "claude-sonnet-5" "claude-sonnet-5[1m]"
+                      "claude-fable-5-1" "claude-fable-5-1[1m]"
+                      "claude-haiku-4-5-20251001"
+                      "gpt-6-astra" "gpt-6-astra[1m]"
+                      "gpt-6-sol" "gpt-6-sol[1m]"
+                      "gpt-6-luna" "gpt-6-luna[1m]")
+             :effort "/effort %s"
+             :efforts ("low" "medium" "high" "xhigh" "max" "ultracode" "auto"))
+     (codex :command limen-message-codex-model
+            :models ("gpt-6-astra" "gpt-6-sol" "gpt-6-luna"))))
   :config
   (limen-message-enable))
 
@@ -1979,6 +2007,9 @@ again."
 
 (use-package! limen-usage
   :after limen-hooks
+  :custom
+  (limen-usage-limits '(("\\[1m\\]" . 1000000)
+                        ("\\`gpt-" . 272000)))
   :config
   (limen-usage-mode 1))
 
