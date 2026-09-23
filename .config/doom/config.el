@@ -2186,6 +2186,7 @@ breaks every hook that walks the buffer list, magit's auto-revert first."
       :leader :desc "Toggle scratch buffer" "x" #'+workspace/toggle-scratch-buffer)
 (map! :g "s-," #'+workspace/lift-buffer)
 (map! :leader
+      :desc "Find in project" "SPC" #'+project/find
       (:prefix-map ("TAB" . "workspace")
        :desc "New unpinned workspace" "n" #'+workspace/new
        :desc "New pinned project workspace" "N" #'+workspace/new-pinned-project
@@ -2194,6 +2195,8 @@ breaks every hook that walks the buffer list, magit's auto-revert first."
        :desc "Terminal in project" "t" #'+ghostel/start-in-project)
       (:prefix "b"
        :desc "Lift buffer into its workspace" "L" #'+workspace/lift-buffer
+       :desc "Drop buffer into main" "D" #'+workspace/drop-buffer
+       :desc "Send buffer to workspace" "W" #'+workspace/send-buffer)
       (:prefix ("r" . "herdr")
        :desc "Status dashboard"           "r" #'+herdr/status
        :desc "Project status dashboard"   "P" #'herdr-project-status

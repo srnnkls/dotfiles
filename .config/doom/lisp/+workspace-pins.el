@@ -29,12 +29,29 @@
               ((+workspace-exists-p pin)))
     pin))
 
+(defun +ws-pin--claimed-p (buffer pin)
+  "Return non-nil when the current workspace takes BUFFER over from PIN.
+A herdr terminal pinned to a workspace that holds the session rather
+than a project belongs to the workspace owning the project it works in."
+  (let ((current (+workspace-current-name)))
+    (and (boundp 'herdr-terminal-id)
+         (buffer-local-value 'herdr-terminal-id buffer)
+         (not (+workspace-pinned-p pin))
+         (+workspace-pinnable-p current)
+         (when-let* ((root (+workspace-project-of
+                            (+workspace-buffer-directory buffer))))
+           (+workspace--owns-project-p current root)))))
+
 (defun +ws-pin-follow (buffer)
-  "Switch to BUFFER's workspace when it is pinned to another one."
+  "Switch to BUFFER's workspace when it is pinned to another one.
+A buffer the current workspace claims moves here instead."
   (when-let* ((pin (+ws-pin-of buffer))
-              ((not (equal pin (+workspace-current-name)))))
-    (+workspace-switch pin)
-    pin))
+              (current (+workspace-current-name))
+              ((not (equal pin current))))
+    (if (+ws-pin--claimed-p buffer pin)
+        (progn (+workspace-transfer-buffer buffer pin current) nil)
+      (+workspace-switch pin)
+      pin)))
 
 (defun +ws-pin--follow-a (fn buffer-or-name &rest args)
   "Follow BUFFER-OR-NAME's pin, then call FN with it and ARGS."
@@ -235,19 +252,24 @@ project root opens that project and not whatever it sits inside."
 (defvar +workspace-route--pending nil
   "Buffer waiting to be routed once the current command has displayed it.")
 
-(defun +workspace-move-buffer (buffer target)
-  "Move BUFFER out of the current workspace into TARGET, and show it there.
+(defun +workspace-transfer-buffer (buffer source target)
+  "Move BUFFER from workspace SOURCE into TARGET.
 Moving is leaving as well as arriving: a buffer left behind in the
 workspace it came from keeps showing up in its buffer list.  A buffer
 pinned to where it was is repinned, since the pin is what a pinned buffer
-is followed by."
+is followed by.  A nil SOURCE only arrives."
+  (if (+ws-pin-of buffer)
+      (+ws-pin-buffer buffer target)
+    (persp-add-buffer buffer (+workspace-get target)))
+  (when-let* ((source)
+              (persp (+workspace-get source t)))
+    (persp-remove-buffer buffer persp)))
+
+(defun +workspace-move-buffer (buffer target)
+  "Move BUFFER out of the current workspace into TARGET, and show it there."
   (let ((source (+workspace-current-name)))
     (unless (equal target source)
-      (if (+ws-pin-of buffer)
-          (+ws-pin-buffer buffer target)
-        (persp-add-buffer buffer (+workspace-get target)))
-      (when-let* ((persp (+workspace-get source t)))
-        (persp-remove-buffer buffer persp))
+      (+workspace-transfer-buffer buffer source target)
       (+workspace-switch target)
       (switch-to-buffer buffer)
       target)))
@@ -316,6 +338,219 @@ nothing to do, so it stays out of the way for the rest of the visit."
       (apply fn files args))))
 
 (advice-add 'server-visit-files :around #'+workspace-route--server-visit-a)
+
+;;; Finding things in a project
+
+(defvar herdr-status-buffer-name-function)
+
+(defvar +project-find-dashboards
+  (list
+   (list :name "*magit-status*"
+         :command 'magit-status-setup-buffer
+         :when (lambda (root) (locate-dominating-file root ".git"))
+         :buffer (lambda (root)
+                   (and (featurep 'magit-status)
+                        (let ((default-directory root))
+                          (ignore-errors (magit-get-mode-buffer 'magit-status-mode)))))
+         :open #'magit-status-setup-buffer)
+   (list :name "*herdr-status*"
+         :command 'herdr-project-status
+         :buffer (lambda (_root)
+                   (and (featurep 'herdr-status)
+                        (get-buffer (funcall herdr-status-buffer-name-function))))
+         :open (lambda (root)
+                 (let ((default-directory root))
+                   (herdr-project-status))))
+   (list :name "*memex-status*"
+         :command 'memex-project-status
+         :buffer (lambda (root)
+                   (and (featurep 'memex-status)
+                        (get-buffer (memex-status-project-buffer-name root))))
+         :open #'memex-project-status)
+   (list :name "*tropos-status*"
+         :command 'tropos-status
+         :buffer (lambda (root)
+                   (and (featurep 'tropos-status)
+                        (get-buffer (tropos-status-buffer-name (tropos-directory root)))))
+         :open #'tropos-status))
+  "Status dashboards `+project/find' offers for a project.
+Each entry is a plist.  :name labels the dashboard in the picker.
+:buffer takes a project root and returns the dashboard buffer already
+open for it, or nil.  :open takes a root and shows the dashboard,
+opening it when it is not; its package may not be loaded yet, and
+then nothing of it is open.  An entry is offered when its :command is
+defined and its optional :when accepts the root.  herdr keeps one
+dashboard for every project, which opening scopes to this one.")
+
+(defun +project-find--dashboards (root)
+  "Return (NAME . (ENTRY . STATE)) for each dashboard ROOT can open.
+STATE is the dashboard already open for ROOT, or nil; starting the
+dashboard updates it in place."
+  (cl-loop for entry in +project-find-dashboards
+           for applies = (plist-get entry :when)
+           when (and (fboundp (plist-get entry :command))
+                     (or (null applies) (funcall applies root)))
+           collect (cons (plist-get entry :name)
+                         (cons entry (funcall (plist-get entry :buffer) root)))))
+
+(defvar herdr-status-display-action)
+(defvar memex-status-display-action)
+(defvar tropos-status-display-action)
+(defvar magit-display-buffer-function)
+(defvar magit-display-buffer-noselect)
+
+(defun +project-find--start (entry root)
+  "Open ENTRY's dashboard for ROOT without showing it, and return its buffer.
+The package loads before the display bindings are made, so what its
+configuration sets while loading is not undone when they end."
+  (let ((command (plist-get entry :command)))
+    (when (autoloadp (symbol-function command))
+      (autoload-do-load (symbol-function command) command)))
+  (let* ((hidden '(display-buffer-no-window (allow-no-window . t)))
+         (herdr-status-display-action hidden)
+         (memex-status-display-action hidden)
+         (tropos-status-display-action hidden)
+         (magit-display-buffer-function #'ignore)
+         (magit-display-buffer-noselect t))
+    (save-current-buffer
+      (funcall (plist-get entry :open) root)))
+  (funcall (plist-get entry :buffer) root))
+
+(defun +project-find--redraw (minibuffer)
+  "Redraw the picker in MINIBUFFER while it is still up.
+Marginalia keeps every annotation it computed for the session, so they
+are dropped first for a dashboard's new state to show."
+  (when-let* ((window (active-minibuffer-window))
+              ((eq (window-buffer window) minibuffer)))
+    (with-selected-window window
+      (when (fboundp 'marginalia--cache-reset)
+        (marginalia--cache-reset))
+      (run-hooks 'consult--completion-refresh-hook))))
+
+(defvar +project-find-history nil
+  "Inputs `+project/find' was given.")
+
+(defun +project-find--dashboard-state (root dashboards)
+  "Return the state constructor for the DASHBOARDS of ROOT.
+Once the picker is up, each dashboard not open yet starts off screen in
+turn, waiting while there is typing to handle, and the picker redraws
+as each one is ready.  Leaving the picker drops the ones still waiting.
+Open dashboards are previewed."
+  (lambda ()
+    (let ((preview (consult--buffer-preview))
+          (waiting (cl-remove-if #'cddr dashboards))
+          minibuffer timer)
+      (cl-labels ((step ()
+                    (setq timer nil)
+                    (cond
+                     ((null waiting))
+                     ((input-pending-p)
+                      (setq timer (run-with-timer 0.1 nil #'step)))
+                     (t
+                      (let ((cell (cdr (pop waiting))))
+                        (setcdr cell (condition-case err
+                                         (or (+project-find--start (car cell) root)
+                                             "did not open")
+                                       (error (error-message-string err))))
+                        (+project-find--redraw minibuffer)
+                        (setq timer (run-with-timer 0.05 nil #'step)))))))
+        (lambda (action cand)
+          (pcase action
+            ('setup
+             (setq minibuffer (window-buffer (active-minibuffer-window)))
+             (dolist (item waiting)
+               (setcdr (cdr item) 'starting))
+             (setq timer (run-with-timer 0.05 nil #'step)))
+            ((or 'exit 'return)
+             (when timer (cancel-timer timer))
+             (setq waiting nil)))
+          (funcall preview action
+                   (and (bufferp (cdr cand)) (buffer-live-p (cdr cand)) (cdr cand))))))))
+
+(defun +project-find--dashboard-annotation (cell)
+  "Return how the picker describes the dashboard CELL holds."
+  (pcase (cdr cell)
+    ((and (pred bufferp) buffer)
+     (if (buffer-live-p buffer) (buffer-name buffer) "closed"))
+    ('starting "starting…")
+    ((and (pred stringp) message) message)
+    (_ "not open")))
+
+(defun +project-find--sources (root)
+  "Return the consult sources for project ROOT, dashboards first."
+  (let* ((dashboards (+project-find--dashboards root))
+         (dashboard-buffers (cl-remove-if-not #'bufferp (mapcar #'cddr dashboards))))
+    (list
+     `( :name     "Status"
+        :narrow   ?s
+        :face     consult-buffer
+        :items    ,dashboards
+        :annotate ,#'+project-find--dashboard-annotation
+        :state    ,(+project-find--dashboard-state root dashboards)
+        :action   ,(lambda (cand)
+                     (funcall (plist-get (car cand) :open) root)))
+     `( :name     "Project Buffer"
+        :narrow   ?b
+        :category buffer
+        :face     consult-buffer
+        :history  buffer-name-history
+        :state    ,#'consult--buffer-state
+        :items
+        ,(lambda ()
+           (consult--buffer-query :sort 'visibility
+                                  :directory root
+                                  :predicate (lambda (buffer)
+                                               (not (memq buffer dashboard-buffers)))
+                                  :as #'consult--buffer-pair)))
+     `( :name        "Project File"
+        :narrow      ?f
+        :category    file
+        :face        consult-file
+        :history     file-name-history
+        :preview-key "C-SPC"
+        :state       ,#'consult--file-state
+        :items
+        ,(lambda ()
+           (let ((open (consult--buffer-file-hash)))
+             (cl-loop for file in (+project-find--files root)
+                      for path = (expand-file-name file root)
+                      unless (gethash path open)
+                      collect (cons file path))))))))
+
+(defun +project-find--files (root)
+  "Return ROOT's files the way `projectile-find-file' ranks them.
+Files projectile has seen visited come first; the rest are shortest
+first, as Vertico would sort them."
+  (let ((files (projectile-project-files root)))
+    (when (fboundp 'vertico-sort-length-alpha)
+      (setq files (vertico-sort-length-alpha files)))
+    (if-let* ((rank (projectile--frecency-sort-function root)))
+        (funcall rank files)
+      files)))
+
+;;;###autoload
+(defun +project/find (&optional root invalidate)
+  "Visit a status dashboard, buffer or file of project ROOT.
+The project's dashboards come first, whether or not they are open yet,
+then its buffers, then its files.  A name matching none of them opens as
+a new file.  ROOT defaults to the current project.  INVALIDATE, which a
+prefix argument asks for, rereads the project's files first."
+  (interactive (list nil current-prefix-arg))
+  (require 'consult)
+  (require 'projectile)
+  (let ((root (file-name-as-directory
+               (expand-file-name (or root (projectile-acquire-root))))))
+    (when invalidate
+      (let ((default-directory root))
+        (projectile-invalidate-cache nil)))
+    (let ((selected (consult--multi (+project-find--sources root)
+                                    :prompt (format "Find in %s: "
+                                                    (projectile-project-name root))
+                                    :require-match (confirm-nonexistent-file-or-buffer)
+                                    :history '+project-find-history
+                                    :sort nil)))
+      (unless (plist-get (cdr selected) :match)
+        (find-file (expand-file-name (car selected) root))))))
 
 ;;; Opening workspaces by project
 
@@ -400,11 +635,9 @@ buffer when that prompt is dismissed."
 (defun +workspace-pins--find-file (root)
   "Ask for a file in project ROOT, or stay on the workspace's root buffer.
 Dismissing the prompt leaves the scratch buffer the workspace opened on."
-  (require 'projectile)
-  (let ((default-directory (file-name-as-directory (expand-file-name root))))
-    (condition-case nil
-        (call-interactively #'projectile-find-file)
-      (quit (+workspace-pins-show-root-buffer)))))
+  (condition-case nil
+      (+project/find root)
+    (quit (+workspace-pins-show-root-buffer))))
 
 (defun +workspace-buffer-directory (buffer)
   "Return the directory BUFFER sits in.
@@ -439,6 +672,107 @@ project that already has one."
       (+workspace-message (format "Lifted %s into '%s'" (buffer-name buffer) target)
                           'success)
       target)))
+
+(defun +workspace--holders (buffer)
+  "Return the names of the workspaces BUFFER is in."
+  (cl-remove-if-not (lambda (name) (persp-contain-buffer-p buffer (+workspace-get name)))
+                    (+workspace-list-names)))
+
+(defun +workspace--holds-own-buffers-p (name)
+  "Return non-nil when workspace NAME holds a buffer besides its scratch.
+A buffer pinned to NAME counts even when Doom calls it unreal: a
+terminal belongs to its workspace as much as a file does."
+  (cl-some (lambda (buffer)
+             (and (buffer-live-p buffer)
+                  (not (local-variable-p 'doom-scratch-current-project buffer))
+                  (or (doom-real-buffer-p buffer)
+                      (equal (buffer-local-value '+ws-pin buffer) name))))
+           (persp-buffers (+workspace-get name))))
+
+(defun +workspace--close-if-emptied (name)
+  "Kill workspace NAME when nothing of its own is left in it, and return NAME.
+The session's workspaces stay however empty, and so does one another
+frame is showing."
+  (when (and (+workspace-pinnable-p name)
+             (+workspace-exists-p name)
+             (not (persp-frames-with-persp (+workspace-get name)))
+             (not (+workspace--holds-own-buffers-p name)))
+    (+workspace-kill name)
+    name))
+
+(defun +workspace-send-buffers (buffers target)
+  "Move BUFFERS into workspace TARGET and show the first of them there.
+Each buffer leaves every workspace it was in, and a workspace left with
+nothing of its own is closed.  Return the names of the closed ones."
+  (let (sources)
+    (dolist (buffer buffers)
+      (dolist (source (or (remove target (+workspace--holders buffer)) '(nil)))
+        (+workspace-transfer-buffer buffer source target)
+        (when source (cl-pushnew source sources :test #'equal))))
+    (+workspace-switch target)
+    (switch-to-buffer (car buffers))
+    (delq nil (mapcar #'+workspace--close-if-emptied (nreverse sources)))))
+
+(defun +workspace--describe-buffers (buffers)
+  "Return how a message names BUFFERS."
+  (if (cdr buffers)
+      (format "%d buffers" (length buffers))
+    (buffer-name (car buffers))))
+
+(defun +workspace--read-destination (buffers)
+  "Read the workspace to send BUFFERS to.
+One that already holds every one of them alone is not offered."
+  (let* ((candidates (cl-remove-if
+                      (lambda (name)
+                        (cl-every (lambda (buffer)
+                                    (equal (+workspace--holders buffer) (list name)))
+                                  buffers))
+                      (+workspace-list-names)))
+         (choice (completing-read
+                  (format "Send %s to workspace: " (+workspace--describe-buffers buffers))
+                  (or candidates
+                      (user-error "No other workspace to send %s to"
+                                  (+workspace--describe-buffers buffers)))
+                  nil t)))
+    (if (string-empty-p choice)
+        (user-error "No workspace chosen")
+      choice)))
+
+;;;###autoload
+(defun +workspace/send-buffer (buffers &optional workspace)
+  "Move BUFFERS into WORKSPACE, which is read when not given.
+Interactively BUFFERS is the current buffer.  As an Embark action it is
+the buffer acted on, or every buffer `embark-act-all' acts on, all sent
+to the one workspace.  A workspace left with nothing of its own is
+closed."
+  (interactive (list (list (current-buffer))))
+  (unless (bound-and-true-p persp-mode)
+    (user-error "Workspaces are off"))
+  (let* ((buffers (or (delq nil (mapcar #'get-buffer (ensure-list buffers)))
+                      (user-error "No buffer to send")))
+         (target (or workspace (+workspace--read-destination buffers)))
+         (closed (+workspace-send-buffers buffers target)))
+    (+workspace-message
+     (concat (format "Sent %s to '%s'" (+workspace--describe-buffers buffers) target)
+             (when closed
+               (format ", closed %s" (mapconcat (lambda (name) (format "'%s'" name))
+                                                closed ", "))))
+     'success)
+    target))
+
+;;;###autoload
+(defun +workspace/drop-buffer ()
+  "Send the current buffer back to main, undoing `+workspace/lift-buffer'.
+The workspace it leaves closes when nothing of its own is left in it."
+  (interactive)
+  (let ((main (+workspace-main-or-create)))
+    (when (equal (+workspace-current-name) main)
+      (user-error "'%s' already holds %s" main (buffer-name)))
+    (+workspace/send-buffer (list (current-buffer)) main)))
+
+(with-eval-after-load 'embark
+  (add-to-list 'embark-multitarget-actions #'+workspace/send-buffer)
+  (keymap-set embark-buffer-map "W" #'+workspace/send-buffer))
 
 ;;;###autoload
 (defun +workspace/pin-project (root)
