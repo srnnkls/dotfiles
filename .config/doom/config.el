@@ -2047,6 +2047,28 @@ again."
         "M-s g" #'memex-search-toggle-grouping
         "M-s s" #'memex-search-in-selected-session))
 
+(use-package! memex-status
+  :load-path "~/projects/memex.el"
+  :commands (memex-status memex-project-status)
+  :config
+  (add-to-list 'evil-snipe-disabled-modes 'memex-status-mode)
+  (transient-suffix-put 'memex-status-dispatch "g" :key "gr")
+  (transient-suffix-put 'memex-status-dispatch "P" :key "p")
+  (map! :map memex-status-mode-map
+        :n "RET" #'memex-status-visit
+        :n "o"   #'memex-status-visit-other-window
+        :n "r"   #'memex-status-resume
+        :n "w"   #'memex-status-copy-command
+        :n "s"   #'memex-status-search
+        :n "S"   #'memex-status-search-dispatch
+        :n "f"   #'memex-status-filter
+        :n "p"   #'memex-status-toggle-project
+        :n "O"   #'memex-status-sort
+        :n "L"   #'memex-status-set-limit
+        :n "gr"  #'memex-status-refresh
+        :n "q"   #'quit-window
+        :n "?"   #'memex-status-dispatch))
+
 (use-package! memex-herdr
   :load-path "~/projects/memex.el"
   :commands (memex-herdr-resume memex-herdr-open-agent-session
@@ -2067,7 +2089,7 @@ again."
 
 (use-package! memex-evil
   :load-path "~/projects/memex.el"
-  :after (memex evil))
+  :after (memex-view evil))
 
 (defun +load-session-routing-h ()
   (load! "lisp/+server")
