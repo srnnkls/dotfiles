@@ -1,33 +1,36 @@
 [hooks]
-post_prepare = """
-henia --config ~/projects/tropos/.worktrees/henia-phora/henia.toml build ~/projects/tropos/.worktrees/henia-phora --output .henia
-"""
+post_prepare = "henia build .tropos --output .henia --clean --harness claude,codex"
 post_sync = "scrut test tests/scrut/tropos.md"
 
 [sources]
-tropos = { path = "~/projects/tropos", branch = "prototype/henia-phora", transitive = true }
+tropos = { repo = "srnnkls/tropos", branch = "prototype/henia-phora", transitive = true }
+henia = { path = "./.henia", deploy = "link" }
 amethyst = { path = ".", root = ".config/amethyst", deploy = "link" }
 anax = { path = ".", root = ".config/anax", deploy = "link" }
-bin = { path = ".", root = "bin", deploy = "link", include = ["emacsclient-server-edit", "emacs-server-up", "e", "limen", "doom-legacy", "emacs-legacy"] }
+bin = { path = ".", root = "bin", deploy = "link", include = ["emacsclient-server-edit", "emacs-server-up", "e", "ghostty-mode", "emacs-open-pwd", "herdr-focused-cwd", "limen", "doom-legacy", "emacs-legacy"] }
 cargo = { path = ".", root = ".cargo", deploy = "link" }
 claude = { path = ".", root = ".claude", deploy = "link" }
 claude-code-proxy = { path = ".", root = ".config/claude-code-proxy", deploy = "link", exclude = ["README.md"] }
 codex = { path = ".", root = ".config/codex", deploy = "link" }
 doom = { path = ".", root = ".config/doom", deploy = "link" }
 doom-legacy = { path = ".", root = ".config/doom-legacy", deploy = "link" }
-fas = { repo = "srnnkls/tropos", root = "rules/fas" }
+fas = { path = "./.tropos", root = "rules/fas", deploy = "link" }
 fnox = { path = ".", root = ".config/fnox", deploy = "link" }
+ghostty = { path = ".", root = ".config/ghostty", deploy = "link" }
 herdr = { path = ".", root = ".config/herdr", deploy = "link" }
-issue = { path = "./.henia/claude", root = "skills/issue/scripts", deploy = "link", include = ["issue"] }
 iterm2 = { path = ".", root = ".config/iterm2", deploy = "link", exclude = ["**/__pycache__/", "**/.DS_Store"] }
 kache = { path = ".", root = ".config/kache", deploy = "link" }
+karabiner = { path = ".", root = ".config/karabiner", deploy = "link" }
 launchd = { path = ".", root = ".config/launchd", deploy = "link" }
 mise = { path = ".", root = ".config/mise", deploy = "link" }
+omp = { path = ".", root = ".omp", deploy = "link" }
 opencode = { path = ".", root = ".opencode", deploy = "link", include = ["opencode.json", "opencode.local.json", "plugin/"] }
-peer = { path = "./.henia/claude", root = "skills/peer/scripts", deploy = "link", include = ["peer"] }
-pi = { path = ".", root = ".pi", deploy = "link", include = ["extensions/", "settings/pi-vertex.json", "fnox.toml"] }
+pi = { path = ".", root = ".pi", deploy = "link", include = ["extensions/", "settings/pi-vertex.json", "fnox.toml", "keybindings.json"] }
 ripgrep = { path = ".", root = ".config/ripgrep", deploy = "link" }
 zellij = { path = ".", root = ".config/zellij", deploy = "link" }
 zsh = { path = ".", deploy = "link", include = ["/.zshrc", "/.zshenv", "/.zfunc/"] }
-tropos-claude = { path = "./.henia/claude", deploy = "link" }
-tropos-codex = { path = "./.henia/codex", deploy = "link" }
+
+[targets.tropos]
+phase = "prepare"
+path = ".tropos"
+imports = ["tropos"]

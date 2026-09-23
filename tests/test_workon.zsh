@@ -23,7 +23,8 @@ claude() {
   claude_arguments=("$@")
 }
 
-cd "$repository"
+mkdir -p "$temporary_directory/work/.tropos/skills/code"
+cd "$temporary_directory/work"
 workon .tropos/skills/code
 
 [[ ${claude_arguments[1]} == '/implement @.tropos/skills/code' ]]

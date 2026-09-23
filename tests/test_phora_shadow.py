@@ -126,6 +126,10 @@ deploy = "link"
 [sources.tropos]
 path = "~/projects/tropos"
 deploy = "link"
+[sources.fas]
+path = "./.tropos"
+root = "rules/fas"
+deploy = "link"
 [targets.home]
 path = "~"
 sources.shell = { source = "dotfiles", take = [".zshrc"], collapse = false }
@@ -146,6 +150,8 @@ sources.agents = { source = "tropos", take = ["agents/**"], collapse = true }
         assert override["sources"]["dotfiles"]["path"] == str(root / "snapshot")
         assert override["sources"]["tropos"]["path"] == str(root / "tropos")
         assert override["sources"]["tropos"]["deploy"] == "link"
+        assert override["sources"]["fas"]["path"] == str(root / "tropos")
+        assert override["sources"]["fas"]["root"] == "rules/fas"
         for name, target in manifest["targets"].items():
             assert override["targets"][name]["sources"] == target["sources"]
         assert manifest["targets"]["home"]["sources"]["shell"]["take"] == [".zshrc"]
@@ -180,7 +186,7 @@ def test_program_mappings_keep_live_paths_separate(tmp_path):
         destination for _, destination in cases
     ]
     assert [item.destination for item in items] == [
-        ".config/codex/config.toml",
+        ".codex/config.toml",
         ".config/launchd/example.plist",
         ".config/iterm2/autolaunch/cwd.py",
         ".local/bin/e",
@@ -239,18 +245,15 @@ sources = ["shell"]
 
 def test_dotter_comparison_keeps_local_bindings_in_combined_targets():
     manifest = {
-        "sources": {name: {} for name in ("claude", "tropos", "peer", "issue")},
+        "sources": {name: {} for name in ("claude", "tropos", "henia")},
         "targets": {
+            "tropos": {"phase": "prepare", "path": ".tropos", "imports": ["tropos"]},
             "claude": {
                 "path": "~/.claude",
-                "imports": ["tropos"],
                 "sources": {
                     "claude": {"collapse": False},
+                    "henia": {"take": [{"claude/": "."}], "collapse": False},
                 },
-            },
-            "codex-skills": {
-                "path": "~/.codex",
-                "imports": [{"source": "tropos", "branch": "codex"}],
             },
         },
     }
@@ -262,7 +265,7 @@ def test_dotter_comparison_keeps_local_bindings_in_combined_targets():
             "sources": {"claude": {"collapse": False}},
         }
     }
-    assert manifest["targets"]["claude"]["imports"] == ["tropos"]
+    assert manifest["targets"]["tropos"]["imports"] == ["tropos"]
     assert "hooks" not in shadow.dotfiles_projection(
         manifest | {"hooks": {"pre_sync": "generate artifacts", "post_sync": "test artifacts"}}
     )

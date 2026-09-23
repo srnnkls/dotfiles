@@ -1,4 +1,4 @@
-# Replay the installed Tropos and transitive Loqui pins
+# Replay the Tropos package and Loqui pins
 
 Run explicitly after `phora sync`; this test is not a post-sync hook.
 It verifies cached, frozen composition without starting a model or fetching.
@@ -11,7 +11,7 @@ $ set -eu; \
 > phora -C "$TESTDIR/../.." verify > verify.log 2>&1 || { cat verify.log; exit 1; }; \
 > python3 "$TESTDIR/check-tropos.py" "$TESTDIR/../.." --snapshot > after.json; \
 > cmp before.json after.json && echo 'frozen repeat: unchanged; dependency copies verified and output links checked'
-Tropos source: selected local worktree verified
-transitive Loqui: one pinned input shared by selected deployments
+Tropos: one package pin prepared in .tropos
+Loqui: one transitive pin inside the package
 frozen repeat: unchanged; dependency copies verified and output links checked
 ```

@@ -1,31 +1,33 @@
 # Copy to phora.local.toml; select programs by keeping their target entries.
 # These are home destinations; use temporary paths when testing.
 
-[sources.fas]
-path = "~/projects/tropos"
-deploy = "link"
-
 [targets]
-tropos = { phase = "prepare", path = "~/projects/tropos/.worktrees/henia-phora", imports = ["tropos"] }
 amethyst = { path = "~/.config/amethyst", sources = ["amethyst"] }
 anax = { path = "~/.config/anax", sources = ["anax"] }
-bin = { path = "~/.local/bin", sources = ["bin", "peer", "issue"] }
+bin = { path = "~/.local/bin", sources.bin = {}, sources.henia = { take = [{ "claude/skills/peer/scripts/peer" = "peer" }, { "claude/skills/issue/scripts/issue" = "issue" }] } }
 cargo = { path = "~/.cargo", sources = ["cargo"] }
-claude = { path = "~/.claude", sources.claude = { collapse = false }, sources.tropos-claude = { collapse = false } }
+claude = { path = "~/.claude", sources.claude = { collapse = false }, sources.henia = { take = [{ "claude/" = "." }], collapse = false } }
 claude-code-proxy = { path = "~/.config/claude-code-proxy", sources = ["claude-code-proxy"] }
-codex = { path = "~/.config/codex", sources = ["codex"] }
-codex-skills = { path = "~/.codex", sources.tropos-codex = { collapse = false } }
+codex = { path = "~/.codex", sources.codex = { collapse = false }, sources.henia = { take = [{ "codex/" = "." }], collapse = false } }
 doom = { path = "~/.config/doom", sources.doom = { collapse = false } }
 doom-legacy = { path = "~/.config/doom-legacy", sources.doom-legacy = { collapse = false } }
 fas = { path = "~/.config/fas/rules", sources.fas = { collapse = false } }
 fnox = { path = "~/.config/fnox", sources = ["fnox"] }
+ghostty = { path = "~/.config/ghostty", sources.ghostty = { collapse = false } }
 herdr = { path = "~/.config/herdr", sources = ["herdr"] }
 iterm2 = { path = "~/.config/iterm2", sources = ["iterm2"] }
 kache = { path = "~/.config/kache", sources = ["kache"] }
+karabiner = { path = "~/.config/karabiner", sources.karabiner = { collapse = false } }
 launchd = { path = "~/.config/launchd", sources = ["launchd"] }
 mise = { path = "~/.config/mise", sources.mise = { collapse = false } }
+omp = { path = "~/.omp/agent", sources.omp = { collapse = false } }
 opencode = { path = "~/.config/opencode", sources.opencode = { collapse = false } }
 pi = { path = "~/.pi/agent", sources.pi = { collapse = false } }
 ripgrep = { path = "~/.config/ripgrep", sources = ["ripgrep"] }
 zellij = { path = "~/.config/zellij", sources.zellij = { collapse = false } }
 zsh = { path = "~", sources.zsh = { collapse = false } }
+
+# Live Tropos edits: prepare from a working tree instead of the pin.
+# [sources.tropos]
+# path = "~/projects/tropos/.worktrees/henia-phora"
+# deploy = "link"

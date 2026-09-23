@@ -34,6 +34,10 @@ class Mapping:
     origin: str
 
 
+# In-repository prepare targets and the checkout the comparison reads instead.
+PREPARED = {".tropos": "tropos"}
+
+
 def load_toml(path: Path) -> dict:
     return tomllib.loads(path.read_text())
 
@@ -48,7 +52,7 @@ def load_manifest(path: Path, deployment: Path) -> dict:
 
 def dotfiles_projection(manifest: dict) -> dict:
     """Select local configuration for the independent Dotter comparison."""
-    packages = {"tropos", "tropos-claude", "tropos-codex", "tropos-pi", "peer", "issue"}
+    packages = {"tropos", "henia"}
     sources = {
         name: value
         for name, value in manifest["sources"].items()
@@ -100,6 +104,8 @@ def home_path(value: str, home: Path) -> Path:
 
 
 def native_destination(source: str, destination: str) -> str:
+    if source.startswith(".config/codex/"):
+        return destination
     return source if source.startswith(".config/") else destination
 
 
@@ -151,6 +157,13 @@ def mappings(reference: Path, home: Path) -> list[Mapping]:
     return result
 
 
+def source_checkout(source: dict, roots: dict[str, Path]) -> Path:
+    declared = Path(source["path"]).expanduser()
+    if declared.as_posix() in PREPARED:
+        return roots[PREPARED[declared.as_posix()]]
+    return (roots["dotfiles"] / declared).resolve()
+
+
 def source_identity(path: Path, roots: dict[str, Path]) -> tuple[str, Path]:
     for name, root in roots.items():
         if path.is_relative_to(root):
@@ -173,7 +186,10 @@ def inventory(
         target = path.resolve()
         if target in seen:
             return {"kind": "symlink", "cycle": True, "target": str(target)}
-        identity = source_identity(target, roots)
+        try:
+            identity = source_identity(target, roots)
+        except ValueError:
+            return {"kind": "symlink", "link": os.readlink(path), "external": str(target)}
         return {
             "kind": "symlink",
             "link": os.readlink(path),
@@ -210,7 +226,11 @@ def snapshot(
     destination.parent.mkdir(parents=True, exist_ok=True)
     if source.is_symlink():
         target = source.resolve(strict=True)
-        target_name, target_relative = source_identity(target, roots)
+        try:
+            target_name, target_relative = source_identity(target, roots)
+        except ValueError:
+            destination.symlink_to(os.readlink(source))
+            return
         snapshot(target, roots, copies, visited)
         destination.symlink_to(
             copies[target_name] / target_relative, target_is_directory=target.is_dir()
@@ -286,7 +306,7 @@ def overlay(
         f"state = {json.dumps(str(root / 'state'))}",
     ]
     for name, source in manifest["sources"].items():
-        checkout = (roots["dotfiles"] / Path(source["path"]).expanduser()).resolve()
+        checkout = source_checkout(source, roots)
         repository = next(k for k, v in roots.items() if v == checkout)
         local_source = {
             key: value
@@ -360,7 +380,6 @@ def main() -> int:
     roots = {
         "dotfiles": reference,
         "tropos": (reference / ".cache/tropos").resolve(),
-        "loqui": (home / "projects/loqui").resolve(),
     }
     items = mappings(reference, home)
     if args.command == "inventory":
@@ -703,8 +722,7 @@ def execute_shadow(
     visited: set[Path] = set()
     # Snapshot source offers independently so extra selections remain observable.
     for source in manifest["sources"].values():
-        checkout = (roots["dotfiles"] / Path(source["path"]).expanduser()).resolve()
-        offered = checkout / source.get("root", ".")
+        offered = source_checkout(source, roots) / source.get("root", ".")
         if "include" not in source:
             snapshot(offered, roots, copies, visited)
         else:
