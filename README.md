@@ -1,8 +1,6 @@
 # Dotfiles
 
-Personal configuration files managed with [dotter](https://github.com/SuperCuber/dotter).
-
-The Phora branch deploys programs and the compiled Tropos harnesses; see [Phora deployment](docs/phora.md).
+Personal configuration files deployed with [phora](https://github.com/srnnkls/phora), together with the [Tropos](https://github.com/srnnkls/tropos) skills compiled by [henia](https://github.com/srnnkls/henia). See [Phora deployment](docs/phora.md) for how the tools divide the work.
 
 ## Contents
 
@@ -10,75 +8,34 @@ The Phora branch deploys programs and the compiled Tropos harnesses; see [Phora 
 |-----------------|-------------------------------------------------------------------------------------------------------|
 | `.claude/`      | [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) configuration |
 | `.config/mise/` | [mise](https://mise.jdx.dev/) global tool versions                                                    |
-| `.config/fas/`  | [fas](https://github.com/srnnkls/fas) rule engine for agent hooks                                     |
+| `.config/fas/`  | [fas](https://github.com/srnnkls/fas) configuration; rules come from Tropos                           |
 | `.config/doom/` | [Doom Emacs](https://github.com/doomemacs/core) configuration                                         |
 | `.config/doom-legacy/` | Doom Emacs config for the pre-v3 install kept at `~/.config/emacs-legacy`                       |
-| `.cache/tropos/skills/loqui/reference/loqui` | [Loqui](https://github.com/srnnkls/loqui) language guidelines linked to a checkout |
+| `.tropos/`      | Prepared Tropos package with its pinned Loqui guidelines (generated, ignored)                         |
+| `.henia/`       | Compiled Claude, Codex and Pi harnesses (generated, ignored)                                          |
 
 ## Getting Started
 
-### Prerequisites
-
-[mise](https://mise.jdx.dev/) must be installed and available in your PATH.
-
-### Clone
+[mise](https://mise.jdx.dev/), `phora`, `henia` and `scrut` must be on your PATH.
 
 ```sh
 git clone https://github.com/srnnkls/dotfiles.git ~/dotfiles
 cd ~/dotfiles
-
+cp phora.local.example.toml phora.local.toml   # keep the targets you want
+phora sync --prune
 ```
 
-### Configure
-Dotter requires a local configuration file `.dotter/local.toml` (gitignored) to specify which packages to deploy. Create this file:
-
-```sh
-cat > .dotter/local.toml << 'EOF'
-packages = ["claude", "doom", "fas", "mise", "tropos", "zsh"] # Add or remove packages as desired
-EOF
-```
-
-### Deploy
-
-```sh
-.dotter/pre_deploy.sh
-mise x ubi:SuperCuber/dotter -- dotter deploy
-.dotter/post_deploy.sh
-```
-
-The pre-deploy script uses `~/projects/tropos` when available, otherwise cloning tropos into `.cache/tropos`, and creates Dotter's unique source aliases. It also runs tropos's `loqui-link` task: `~/projects/loqui` is preferred, with a cache-backed clone as the fallback. This makes the language guides available through the deployed `$loqui` skill, including Emacs Lisp and Zig.
-
-The declarative `tropos` package mounts agent definitions, skills, and canonical global instructions for the configured harnesses. The pre-deploy hook creates directory links for Codex skills alongside its bundled `.system` skills. Tropos owns the instruction source at `instructions/AGENTS.md`; Dotter links it into each harness.
+A sync prepares the pinned Tropos package in `.tropos/`, compiles it into `.henia/`, links program configuration and the compiled harnesses into the home directory, and runs `tests/scrut/tropos.md`. Advance Tropos with `phora update tropos --fast-forward --prune`.
 
 ## Structure
 
 ```
 .
-├── .claude/
-│   ├── settings.json
-│   ├── mise.toml      # Claude Code tool dependencies
-│   ├── agents/        # Custom subagent definitions
-│   ├── commands/      # Slash commands (plan, code, pr)
-│   ├── hooks/         # Event hooks (validation, formatting)
-│   └── skills/        # Reusable skill prompts
-├── .config/
-│   ├── mise/
-│   │   └── config.toml  # Global tool versions
-│   ├── fas/
-│   │   └── rules/       # CUE rules for agent hooks
-│   ├── doom/            # Doom Emacs (v3)
-│   │   ├── config.el
-│   │   ├── init.el
-│   │   ├── packages.el
-│   │   ├── custom.el
-│   │   ├── snippets/
-│   │   └── themes/
-│   └── doom-legacy/     # pre-v3 Doom config
-├── .cache/
-│   └── tropos/          # Local checkout link or cached clone
-│       └── skills/loqui/reference/loqui/  # Linked language guidelines
-└── .dotter/
-    ├── global.toml    # Shared configuration
-    ├── local.toml     # Machine-specific overrides
-    └── post_deploy.sh # Runs after dotter deploy
+├── phora.toml                # Sources, the Tropos prepare target, build hooks
+├── phora.local.example.toml  # Home destinations; copy to phora.local.toml
+├── .claude/                  # Claude Code settings, hooks, commands, local skills
+├── .config/                  # Program configuration, one directory per program
+├── bin/                      # Scripts linked into ~/.local/bin
+├── docs/phora.md             # Deployment model and parity checks
+└── tests/                    # Scrut deployment checks and runner tests
 ```
