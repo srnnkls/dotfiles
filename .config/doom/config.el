@@ -2170,9 +2170,18 @@ file in the GUI window instead."
 (with-current-buffer (doom-fallback-buffer)
   (setq-local default-directory +dashboard-pwd-policy))
 
+(defun +scratch-buffer-directory-a (fn &optional dont-restore-p mode directory project-name)
+  "Root a scratch buffer where the session starts when its caller gives no DIRECTORY.
+`doom-scratch-buffer' stores DIRECTORY as is, and a nil `default-directory'
+breaks every hook that walks the buffer list, magit's auto-revert first."
+  (funcall fn dont-restore-p mode (or directory +dashboard-pwd-policy) project-name))
+
+(advice-add 'doom-scratch-buffer :around #'+scratch-buffer-directory-a)
+
 ;; workspace pins
 (setq +workspaces-on-switch-project-behavior t
-      doom-scratch-initial-major-mode 'org-mode)
+      doom-scratch-initial-major-mode 'org-mode
+      doom-scratch-default-file "default")
 (map! :g "s-s" #'+workspace/toggle-scratch-buffer
       :leader :desc "Toggle scratch buffer" "x" #'+workspace/toggle-scratch-buffer)
 (map! :g "s-," #'+workspace/lift-buffer)
