@@ -26,13 +26,6 @@
   (setq standard-display-table (make-display-table)))
 (set-display-table-slot standard-display-table 0 ?…)
 
-(let ((feature-directory
-       (expand-file-name
-        "~/projects/herdr.el/.worktrees/feat-herdr-native-claude-code-ide")))
-  (add-to-list 'load-path
-               (if (file-directory-p feature-directory)
-                   feature-directory
-                 (expand-file-name "~/projects/herdr.el"))))
 (add-to-list 'load-path (expand-file-name "~/projects/limen"))
 (add-to-list 'load-path (expand-file-name "~/projects/tropos.el"))
 
@@ -1880,6 +1873,7 @@ again."
     (herdr-status)))
 
 (use-package! herdr
+  :load-path "~/projects/herdr.el"
   :commands (herdr-attach-agent herdr-attach-pane herdr-attach-session
                                 herdr-assign-project-session herdr-jump)
   :init
