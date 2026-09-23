@@ -21,6 +21,7 @@
 
 [fas.files]
 ".cache/tropos/rules/fas" = { target = "~/.config/fas/rules", type = "symbolic" }
+".config/fas/config.cue" = { target = "~/.config/fas/config.cue", type = "symbolic" }
 
 [cargo.files]
 ".cargo/config.toml" = { target = "~/.cargo/config.toml", type = "symbolic" }
