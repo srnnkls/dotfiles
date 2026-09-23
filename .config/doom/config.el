@@ -178,13 +178,16 @@ daemon serving only terminal clients has to ask the defaults database instead."
           (error (message "Unable to resize the window")))))))
 
 
+;; emacs-mac passes Option to macOS only when nil; Doom's `none' is the NS spelling.
+(setq mac-right-option-modifier nil)
+
 (map! (:leader
        (:prefix "w"
         :n "C" #'ace-delete-window
         :n "U" #'winner-redo))
       :i "C-h" #'evil-delete-backward-char-and-join
       :i "C-k" #'kill-line
-      :i "C-S-k" #'evil-insert-digraph
+      :g "C-:" #'evil-insert-digraph
       :i "C-d" #'evil-delete-char
       ;; I like to be able to do micro-movements
       ;; within insert state
@@ -2826,14 +2829,14 @@ through; a display string suppresses the composition outright."
                  (org-at-table-p) 'org-table-next-field)
       :i "C-h" (general-predicate-dispatch 'delete-backward-char
                  (org-at-table-p) 'org-table-previous-field)
-      :i "C-k" (general-predicate-dispatch 'evil-insert-digraph
+      :i "C-k" (general-predicate-dispatch 'kill-line
                  (org-at-table-p) '+org/table-previous-row)
       :i "C-j" (general-predicate-dispatch 'electric-newline-and-maybe-indent
                  (org-at-table-p) 'org-table-next-row)
       :niv "C-c TAB" #'org-ctrl-c-tab
       :niv "C-c <C-tab>" (general-predicate-dispatch 'org-toggle-inline-images
                            (org-at-table-p) 'org-table-shrink)
-      :nv "C-k" #'evil-insert-digraph
+      :nv "C-k" #'kill-line
       :nv "C-j" #'electric-newline-and-maybe-indent)
 
 ;; General org-mode setup
