@@ -62,6 +62,69 @@
           ]
         }
       ]
+    },
+    {
+      "description": "Ghostty: command+] enters capture, i returns to passthrough",
+      "manipulators": [
+        {
+          "type": "basic",
+          "conditions": [
+            {
+              "type": "frontmost_application_if",
+              "bundle_identifiers": [
+                "^com\\.mitchellh\\.ghostty$"
+              ]
+            },
+            {
+              "type": "variable_unless",
+              "name": "ghostty_mode",
+              "value": "capture"
+            }
+          ],
+          "from": {
+            "key_code": "close_bracket",
+            "modifiers": {
+              "mandatory": [
+                "command"
+              ]
+            }
+          },
+          "to": [
+            {
+              "shell_command": "$HOME/.local/bin/ghostty-mode capture"
+            }
+          ]
+        },
+        {
+          "type": "basic",
+          "conditions": [
+            {
+              "type": "frontmost_application_if",
+              "bundle_identifiers": [
+                "^com\\.mitchellh\\.ghostty$"
+              ]
+            },
+            {
+              "type": "variable_if",
+              "name": "ghostty_mode",
+              "value": "capture"
+            }
+          ],
+          "from": {
+            "key_code": "i",
+            "modifiers": {
+              "optional": [
+                "caps_lock"
+              ]
+            }
+          },
+          "to": [
+            {
+              "shell_command": "$HOME/.local/bin/ghostty-mode passthrough"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -38,6 +38,10 @@ font-thicken-strength = 100
 # font-family = IBM Plex Mono
 # font-family = MesloLGS NF
 
+macos-titlebar-proxy-icon = hidden
+# no-cursor: the prompt would otherwise force a bar and hide which mode is in force.
+shell-integration-features = no-cursor,ssh-env,ssh-terminfo
+
 keybind = ctrl+w=text:\x17
 keybind = shift+enter=text:\n
 keybind = ctrl+tab=next_tab

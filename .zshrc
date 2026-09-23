@@ -147,10 +147,15 @@ export ALTERNATE_EDITOR='/usr/bin/env nvim'
 export EDITOR="$HOME/.local/bin/emacsclient-server-edit"
 alias E='e --gui'
 
+[[ $TERM_PROGRAM == ghostty ]] && ghostty-mode init
+
 # Start Emacs.app rather than falling through to ALTERNATE_EDITOR.
 emacsclient() {
     emacs-server-up || return 1
-    command emacsclient "$@"
+    case " $* " in
+        *" -nw "*|*" -t "*|*" --tty "*) ghostty-mode with passthrough emacsclient "$@" ;;
+        *) command emacsclient "$@" ;;
+    esac
 }
 
 export PKG_CONFIG_PATH=/opt/X11/lib/pkgconfig

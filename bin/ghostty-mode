@@ -7,6 +7,8 @@ link="$dir/mode"
 
 usage() {
     echo "usage: ghostty-mode [passthrough|capture|toggle|status]" >&2
+    echo "       ghostty-mode with MODE COMMAND [ARG...]" >&2
+    echo "       ghostty-mode init" >&2
     exit 64
 }
 
@@ -24,12 +26,76 @@ reload() {
     kill -s USR2 $pid || echo "ghostty-mode: could not signal Ghostty ($pid)" >&2
 }
 
+# Karabiner's per-mode keys read this variable; the link stays the source of truth.
+tell_karabiner() {
+    cli="/Library/Application Support/org.pqrs/Karabiner-Elements/bin/karabiner_cli"
+    [ -x "$cli" ] || return 0
+    "$cli" --set-variables "{\"ghostty_mode\": \"$1\"}" ||
+        echo "ghostty-mode: could not tell Karabiner the mode" >&2
+}
+
 select_mode() {
     target="$dir/mode-$1"
     [ -e "$target" ] || { echo "ghostty-mode: no such mode: $1" >&2; exit 66; }
     ln -sfn "$target" "$link"
     reload
+    tell_karabiner "$1"
     echo "$1"
+}
+
+# Hold MODE while COMMAND runs.  Each holder leaves its pid under holds/; the
+# mode found before the first holder is restored when the last one leaves, so
+# overlapping sessions in several tabs do not undo each other.
+holds="$dir/holds"
+
+# Whether a live holder remains; holders that died without cleaning up are pruned.
+held() {
+    for pid in "$holds"/[0-9]*; do
+        [ -e "$pid" ] || continue
+        kill -0 "${pid##*/}" 2>/dev/null && return 0
+        rm -f "$pid"
+    done
+    return 1
+}
+
+release() {
+    rm -f "$holds/$$"
+    held && return 0
+    before=$(cat "$holds/before" 2>/dev/null) || before=capture
+    rm -f "$holds/before"
+    [ "$before" = none ] || select_mode "$before" >/dev/null 2>&1 || :
+}
+
+# A new Ghostty shell starts in capture unless a session is holding a mode.
+init() {
+    held && return 0
+    [ "$(current)" = capture ] || select_mode capture >/dev/null
+}
+
+ghostty_in_front() {
+    lsappinfo info -only bundleid "$(lsappinfo front)" 2>/dev/null |
+        grep -q '"com.mitchellh.ghostty"'
+}
+
+with_mode() {
+    [ $# -ge 2 ] || usage
+    mode=$1
+    shift
+    # The mode is Ghostty-wide, so a command started from any other terminal runs
+    # untouched.  Asking for the frontmost app rather than reading the
+    # environment still works inside a multiplexer whose server predates Ghostty.
+    ghostty_in_front || exec "$@"
+    mkdir -p "$holds"
+    [ -e "$holds/before" ] || current >"$holds/before"
+    : >"$holds/$$"
+    trap release EXIT
+    trap 'exit 129' HUP
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    select_mode "$mode" >/dev/null
+    status=0
+    "$@" || status=$?
+    exit "$status"
 }
 
 case "${1:-toggle}" in
@@ -41,5 +107,7 @@ case "${1:-toggle}" in
         esac
         ;;
     status) current ;;
+    init) init ;;
+    with) shift; with_mode "$@" ;;
     *) usage ;;
 esac

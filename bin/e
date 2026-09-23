@@ -3,7 +3,8 @@
 "$(dirname "$0")/emacs-server-up" || exit 1
 
 if [ "${1:-}" != "--gui" ]; then
-    exec /usr/bin/env emacsclient -nw "${@:-.}"
+    exec "$(dirname "$0")/ghostty-mode" with passthrough \
+         /usr/bin/env emacsclient -nw "${@:-.}"
 fi
 shift
 

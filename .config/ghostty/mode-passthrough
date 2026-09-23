@@ -1,4 +1,6 @@
 # Emacs owns the super plane; Ghostty's own actions move to super+ctrl.
+cursor-style = bar
+
 keybind = super+enter=unbind
 keybind = super+shift+enter=unbind
 keybind = super+backspace=unbind
