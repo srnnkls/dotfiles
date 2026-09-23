@@ -83,9 +83,20 @@ def check(root: Path) -> None:
 
 
 def check_lock(root: Path) -> None:
-    lock = tomllib.loads((root / "phora.lock").read_text())
-    package = [entry for entry in lock["sources"] if entry["name"] == "tropos" and not entry.get("instance")]
+    entries = [
+        entry
+        for name in ("phora.lock", "phora.local.lock")
+        if (root / name).exists()
+        for entry in tomllib.loads((root / name).read_text())["sources"]
+    ]
+    lock = {"sources": entries}
+    package = [entry for entry in entries if entry["name"] == "tropos" and not entry.get("instance")]
     require(len(package) == 1, "Tropos must be locked once")
+    snapshot = [entry for entry in entries if entry.get("instance") and entry["name"].endswith("%tropos")]
+    require(
+        len(snapshot) == 1 and snapshot[0]["commit"] == package[0]["commit"],
+        "The prepared snapshot must use the package pin",
+    )
     export = tomllib.loads((root / ".tropos/phora.toml").read_text())
     loqui = [entry for entry in lock["sources"] if entry.get("instance") and entry["git"] == export["sources"]["loqui"]["git"]]
     require(len(loqui) == 1 and bool(loqui[0]["commit"]), "Loqui must be pinned once as a Tropos dependency")
