@@ -97,10 +97,6 @@
 ".config/codex/config.toml" = { target = "~/.codex/config.toml", type = "symbolic" }
 ".config/codex/hooks.json" = { target = "~/.codex/hooks.json", type = "symbolic" }
 
-[opencode.files]
-".opencode/opencode.json" = "~/.config/opencode/opencode.json"
-".opencode/plugin" = "~/.config/opencode/plugin"
-
 [pi.files]
 ".pi/extensions" = { target = "~/.pi/agent/extensions", type = "symbolic" }
 ".pi/settings/pi-vertex.json" = { target = "~/.pi/agent/settings/pi-vertex.json", type = "symbolic" }
@@ -117,5 +113,4 @@
 ".cache/tropos-pi/agents" = { target = "~/.pi/agent/agents", type = "symbolic", recurse = false }
 ".cache/tropos-pi/skills" = { target = "~/.pi/agent/skills", type = "symbolic", recurse = false }
 ".cache/tropos-claude/AGENTS.md" = { target = "~/.claude/CLAUDE.md", type = "symbolic" }
-".cache/tropos-opencode/AGENTS.md" = { target = "~/.config/opencode/AGENTS.md", type = "symbolic" }
 ".cache/tropos-pi/AGENTS.md" = { target = "~/.pi/agent/AGENTS.md", type = "symbolic" }

@@ -53,7 +53,6 @@ alias_instruction() {
 }
 
 alias_instruction claude
-alias_instruction opencode
 alias_instruction pi
 
 # Codex enumerates direct children of ~/.codex/skills/ (alongside bundled

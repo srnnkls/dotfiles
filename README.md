@@ -12,7 +12,6 @@ Personal configuration files managed with [dotter](https://github.com/SuperCuber
 | `.config/doom/` | [Doom Emacs](https://github.com/doomemacs/core) configuration                                         |
 | `.config/doom-legacy/` | Doom Emacs config for the pre-v3 install kept at `~/.config/emacs-legacy`                       |
 | `.cache/tropos/skills/loqui/reference/loqui` | [Loqui](https://github.com/srnnkls/loqui) language guidelines linked to a checkout |
-| `.opencode/`    | [OpenCode](https://github.com/anomalyco/opencode) configuration                                       |
 
 ## Getting Started
 
@@ -33,7 +32,7 @@ Dotter requires a local configuration file `.dotter/local.toml` (gitignored) to 
 
 ```sh
 cat > .dotter/local.toml << 'EOF'
-packages = ["claude", "doom", "fas", "mise", "opencode", "tropos", "zsh"] # Add or remove packages as desired
+packages = ["claude", "doom", "fas", "mise", "tropos", "zsh"] # Add or remove packages as desired
 EOF
 ```
 
@@ -76,8 +75,6 @@ The declarative `tropos` package mounts agent definitions, skills, and canonical
 ├── .cache/
 │   └── tropos/          # Local checkout link or cached clone
 │       └── skills/loqui/reference/loqui/  # Linked language guidelines
-├── .opencode/
-│   └── opencode.json    # Provider/model configuration
 └── .dotter/
     ├── global.toml    # Shared configuration
     ├── local.toml     # Machine-specific overrides
