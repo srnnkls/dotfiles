@@ -25,7 +25,7 @@ path = ".tropos"
 imports = ["tropos"]
 ```
 
-Henia reads `.tropos/henia.toml`. The `henia` source links slices of `.henia/` into program targets through `take` renames: `claude/` into `~/.claude`, `codex/` into `~/.codex`, and the `peer` and `issue` scripts into `~/.local/bin`. FAS rules link from `.tropos/rules/fas`, so rules and skills share one pin. OMP reads the Claude deployment.
+Henia reads `.tropos/henia.toml`. The `henia` source links slices of `.henia/` into program targets through `take` renames: `claude/` into `~/.claude`, `codex/` into `~/.codex`, and the `peer` and `issue` scripts into `~/.local/bin`. The `fas` target combines `.config/fas` with the `fas-rules` slice of `.tropos/rules`, placed under `rules/`, so rules and skills share one pin. OMP reads the Claude deployment.
 
 ## Local deployment
 

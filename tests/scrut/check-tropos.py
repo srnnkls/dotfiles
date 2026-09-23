@@ -73,11 +73,12 @@ def check(root: Path) -> None:
     leaves = [p for p in rules.rglob("*") if p.is_file()]
     require(bool(leaves), "FAS rules are missing from the prepared package")
     for original in leaves:
-        linked(paths["fas"] / original.relative_to(rules), original)
+        linked(paths["fas"] / "rules" / original.relative_to(rules), original)
     print("fas: rules linked from the prepared package")
     for relative in (p.relative_to(root / ".claude") for p in (root / ".claude").rglob("*") if p.is_file()):
         linked(paths["claude"] / relative, root / ".claude" / relative)
     linked(paths["codex"] / "config.toml", root / ".config/codex/config.toml")
+    linked(paths["fas"] / "config.cue", root / ".config/fas/config.cue")
     require("henia" not in targets.get("omp", {}).get("sources", {}), "OMP must read the Claude deployment")
     print("local configuration coexists with compiled output")
 

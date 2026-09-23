@@ -16,14 +16,14 @@ $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - 
 > assert "paths" not in config and "paths" not in local and "tropos" not in local["targets"]
 > assert config["sources"]["tropos"]["transitive"] is True
 > assert config["sources"]["henia"] == {"path": "./.henia", "deploy": "link"}
-> assert config["sources"]["fas"]["path"] == "./.tropos"
+> assert config["sources"]["fas-rules"]["path"] == "./.tropos"
 > hook = config["hooks"]["post_prepare"]
 > assert hook.startswith("henia build .tropos --output .henia ") and "~" not in hook and " /" not in hook
 > assert "include" not in config["sources"]["claude"]
 > assert not any(name.startswith("tropos-") for name in config["sources"])
 > assert "codex-skills" not in local["targets"] and "home" not in local["targets"]
 > for name, source in config["sources"].items():
->     if name in {"tropos", "henia"}:
+>     if name in {"tropos", "henia", "fas-rules"}:
 >         continue
 >     target = local["targets"][name]
 >     assert name in target["sources"]

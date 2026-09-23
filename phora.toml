@@ -14,7 +14,8 @@ claude-code-proxy = { path = ".", root = ".config/claude-code-proxy", deploy = "
 codex = { path = ".", root = ".config/codex", deploy = "link" }
 doom = { path = ".", root = ".config/doom", deploy = "link" }
 doom-legacy = { path = ".", root = ".config/doom-legacy", deploy = "link" }
-fas = { path = "./.tropos", root = "rules/fas", deploy = "link", allow_symlinks = true }
+fas = { path = ".", root = ".config/fas", deploy = "link" }
+fas-rules = { path = "./.tropos", root = "rules", include = ["fas/"], deploy = "link", allow_symlinks = true }
 fnox = { path = ".", root = ".config/fnox", deploy = "link" }
 ghostty = { path = ".", root = ".config/ghostty", deploy = "link" }
 herdr = { path = ".", root = ".config/herdr", deploy = "link" }

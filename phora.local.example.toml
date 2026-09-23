@@ -11,7 +11,7 @@ claude-code-proxy = { path = "~/.config/claude-code-proxy", sources = ["claude-c
 codex = { path = "~/.codex", sources.codex = { collapse = false }, sources.henia = { take = [{ "codex/" = "." }], collapse = false } }
 doom = { path = "~/.config/doom", sources.doom = { collapse = false } }
 doom-legacy = { path = "~/.config/doom-legacy", sources.doom-legacy = { collapse = false } }
-fas = { path = "~/.config/fas/rules", sources.fas = { collapse = false } }
+fas = { path = "~/.config/fas", sources.fas = { collapse = false }, sources.fas-rules = { take = [{ "fas/" = "rules" }], collapse = false } }
 fnox = { path = "~/.config/fnox", sources = ["fnox"] }
 ghostty = { path = "~/.config/ghostty", sources.ghostty = { collapse = false } }
 herdr = { path = "~/.config/herdr", sources = ["herdr"] }
