@@ -73,6 +73,15 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/srnnkls/.local/bin/limen hook codex",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [

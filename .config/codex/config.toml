@@ -55,6 +55,12 @@ trusted_hash = "sha256:5e82da8ca8c91177c964958125a335e69b2e6e9e2f98120f6f3e27976
 trusted_hash = "sha256:37d96d555dc8d2de106fa6f7b27a35cd06c69cee51084b24911ee7e5b823e501"
 enabled = true
 
+[hooks.state."/Users/srnnkls/.codex/hooks.json:post_tool_use:2:0"]
+trusted_hash = "sha256:7b0823b3237ebf90ae9db734e3e3df7df030175ad3bdca30e988de5af14eb0a7"
+
+[hooks.state."/Users/srnnkls/.codex/hooks.json:post_tool_use:3:0"]
+trusted_hash = "sha256:ab7eb6b7b7898f2d1704be178ec964f2d0ad6e7636242557a4e7c5a36619ab32"
+
 [features]
 hooks = true
 

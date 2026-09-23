@@ -101,6 +101,15 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/srnnkls/.local/bin/limen hook claude",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PreCompact": [
