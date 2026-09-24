@@ -3,7 +3,7 @@ post_prepare = "henia build .tropos --output .henia --clean --harness claude,cod
 post_sync = "scrut test tests/scrut/tropos.md"
 
 [sources]
-tropos = { repo = "srnnkls/tropos", branch = "prototype/henia-phora", transitive = true }
+tropos = { repo = "srnnkls/tropos", branch = "main", transitive = true }
 henia = { path = "./.henia", deploy = "link" }
 amethyst = { path = ".", root = ".config/amethyst", deploy = "link" }
 anax = { path = ".", root = ".config/anax", deploy = "link" }
