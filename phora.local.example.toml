@@ -26,7 +26,7 @@ ripgrep = { path = "~/.config/ripgrep", sources = ["ripgrep"] }
 zellij = { path = "~/.config/zellij", sources.zellij = { collapse = false } }
 zsh = { path = "~", sources.zsh = { collapse = false } }
 
-# Live Tropos edits: prepare from a working tree instead of the pin.
+# Live Tropos edits: build from a working tree instead of the pin.
 # [sources.tropos]
 # path = "~/projects/tropos/.worktrees/henia-phora"
 # deploy = "link"
