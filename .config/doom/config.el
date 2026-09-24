@@ -442,6 +442,14 @@ Falls back to `vertico-previous' when the candidate names no buffer."
 (defun +ghub/ident (username package)
   (format "pats/%s.%s" username package))
 
+(defun +ghub/token-from-gh (fn host username package &optional nocreate forge)
+  (or (and (memq forge '(nil github))
+           (with-temp-buffer
+             (and (zerop (call-process "gh" nil t nil "auth" "token"
+                                       "--hostname" (ghub--host-domain host)))
+                  (string-trim (buffer-string)))))
+      (funcall fn host username package nocreate forge)))
+
 (defun +forge-pr-code-review-or-visit-thing (&optional arg)
   (interactive "P")
   (let ((section (magit-current-section)))
@@ -801,7 +809,8 @@ branch name with the start-point's name (sans remote prefix)."
    :map forge-pullreq-mode-map
    :n "o" (lambda () (interactive) (forge-browse-pullreq (forge-current-pullreq)))
    :n "<return>" #'+forge-pr-code-review-or-visit-thing)
-  (advice-add 'ghub--ident :override #'+ghub/ident))
+  (advice-add 'ghub--ident :override #'+ghub/ident)
+  (advice-add 'ghub--token :around #'+ghub/token-from-gh))
 
 (after! code-review
   (map! :map code-review-mode-map
