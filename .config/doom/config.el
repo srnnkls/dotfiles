@@ -450,6 +450,20 @@ Falls back to `vertico-previous' when the candidate names no buffer."
                   (string-trim (buffer-string)))))
       (funcall fn host username package nocreate forge)))
 
+(defun +forge/diff-pullreq ()
+  (interactive)
+  (if-let* ((range (forge--pullreq-range (forge-current-pullreq t) t)))
+      (let* ((main (seq-find (lambda (w) (not (+popup-window-p w)))
+                             (window-list)))
+             (magit-display-buffer-function
+              (lambda (buffer)
+                (display-buffer
+                 buffer `(display-buffer-use-some-window
+                          (some-window . ,main)
+                          (inhibit-same-window . t))))))
+        (magit-diff-range range))
+    (user-error "PR head ref not fetched; run forge-pull")))
+
 (defun +forge-pr-code-review-or-visit-thing (&optional arg)
   (interactive "P")
   (let ((section (magit-current-section)))
@@ -457,7 +471,9 @@ Falls back to `vertico-previous' when the candidate names no buffer."
            (rev (oref section value)))
       (cond
        ((string-prefix-p "topic-" (symbol-name section-type))
-        (+magit/start-code-review arg))
+        (if arg
+            (+magit/start-code-review nil)
+          (+forge/diff-pullreq)))
        ((eq section-type 'commit)
         (magit-show-commit rev))
        (t (+embark-act-mru))))))
