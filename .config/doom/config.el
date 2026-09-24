@@ -295,12 +295,13 @@ the protocol negotiated."
 ;; scholia
 
 (use-package! scholia
-  :load-path "~/projects/scholia/.worktrees/feat-scholia"
+  :load-path "~/projects/scholia"
   :commands (scholia-mode
              scholia-annotate
              scholia-edit-annotation
              scholia-delete-annotation
              scholia-reply-to
+             scholia-toggle-annotation-authors
              scholia-goto-next-annotation
              scholia-goto-previous-annotation
              scholia-session-create
@@ -324,6 +325,7 @@ the protocol negotiated."
         :desc "Edit annotation" "e" #'scholia-edit-annotation
         :desc "Delete annotation" "d" #'scholia-delete-annotation
         :desc "Reply" "r" #'scholia-reply-to
+        :desc "Toggle authors" "A" #'scholia-toggle-annotation-authors
         :desc "Next annotation" "n" #'scholia-goto-next-annotation
         :desc "Previous annotation" "p" #'scholia-goto-previous-annotation
         :desc "Create session" "s c" #'scholia-session-create
@@ -340,6 +342,18 @@ the protocol negotiated."
 
 (use-package! scholia-status
   :commands (scholia-status scholia-status-filter))
+
+(use-package! scholia-forge
+  :commands (scholia-forge-diff-pullreq scholia-forge-open)
+  :init
+  (setq scholia-forge-display-buffer-function #'+forge/display-in-main-window)
+  (map! :leader
+        :prefix ("a g" . "pull request")
+        :desc "Comment" "c" #'scholia-forge-comment
+        :desc "Refetch" "g" #'scholia-forge-refetch
+        :desc "Show thread" "o" #'scholia-forge-show-thread
+        :desc "Push drafts" "p" #'scholia-forge-push
+        :desc "Forge topic" "t" #'scholia-forge-visit-topic))
 
 (use-package! scholia-herdr
   :commands (scholia-herdr-send

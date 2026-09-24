@@ -15,25 +15,16 @@
 
 ;;; Pull requests
 
+(defun +forge/display-in-main-window (buffer)
+  (display-buffer
+   buffer `(display-buffer-use-some-window
+            (some-window . ,(seq-find (lambda (w) (not (+popup-window-p w)))
+                                      (window-list)))
+            (inhibit-same-window . t))))
+
 (defun +forge/diff-pullreq ()
   (interactive)
-  (if-let* ((pullreq (forge-current-pullreq t))
-            (range (forge--pullreq-range pullreq t)))
-      (let* ((name (format "*magit-diff: %s %s %s*"
-                           (oref (forge-get-repository pullreq) slug)
-                           (oref pullreq slug)
-                           (oref pullreq title)))
-             (magit-generate-buffer-name-function (lambda (_mode _value) name))
-             (main (seq-find (lambda (w) (not (+popup-window-p w)))
-                             (window-list)))
-             (magit-display-buffer-function
-              (lambda (buffer)
-                (display-buffer
-                 buffer `(display-buffer-use-some-window
-                          (some-window . ,main)
-                          (inhibit-same-window . t))))))
-        (magit-diff-setup-buffer range nil nil nil 'committed t))
-    (user-error "PR head ref not fetched; run forge-pull")))
+  (scholia-forge-diff-pullreq))
 
 (defun +forge/visit-thing ()
   (interactive)
