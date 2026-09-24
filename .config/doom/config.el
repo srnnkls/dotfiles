@@ -2075,6 +2075,38 @@ again."
   :load-path "~/projects/lectio"
   :defer t)
 
+(defvar +memex-query-style 'evil
+  "How a memex search's query carries into what it shows: `evil' or `consult'.
+`evil' makes it the active evil search, highlighted until ESC and walked
+with n and N.  `consult' opens `consult-line' on a transcript with the
+query as its input; a preview is still highlighted the evil way, since
+the search's own minibuffer is up.")
+
+(defun +memex--evil-search (window query)
+  "Make QUERY the active evil search in WINDOW, highlighting every match."
+  (with-selected-window window
+    (let* ((evil-ex-search-vim-style-regexp nil)
+           (pattern (evil-ex-make-search-pattern
+                     (memex-search-query-regexp query))))
+      (setq evil-ex-search-pattern pattern
+            evil-ex-search-direction 'forward)
+      (evil-ex-search-activate-highlight pattern))))
+
+(defun +memex/highlight-query (window query)
+  "Carry a memex search's QUERY into WINDOW the way `+memex-query-style' says."
+  (if (and (eq +memex-query-style 'consult) (not (active-minibuffer-window)))
+      (run-at-time 0 nil (lambda ()
+                           (when (window-live-p window)
+                             (select-window window)
+                             (consult-line query))))
+    (+memex--evil-search window query)))
+
+(defun +memex/toggle-query-style ()
+  "Switch memex between the evil search and `consult-line' for a query."
+  (interactive)
+  (setq +memex-query-style (if (eq +memex-query-style 'evil) 'consult 'evil))
+  (message "memex query: %s" +memex-query-style))
+
 (use-package! memex
   :load-path "~/projects/memex.el"
   :commands (memex-search memex-search-messages memex-search-sessions
@@ -2082,7 +2114,9 @@ again."
   :init
   (set-popup-rule! "^\\*memex session " :quit nil :ttl nil :side 'right :width 120
     :slot +agent-window-slot)
-  (setq memex-view-display-action nil)
+  (setq memex-view-display-action nil
+        memex-search-auto-preview t
+        memex-search-highlight-function #'+memex/highlight-query)
   :config
   (map! :map memex-search-map
         "M-s m" #'memex-search-cycle-mode
@@ -2260,6 +2294,7 @@ breaks every hook that walks the buffer list, magit's auto-revert first."
         :desc "Transcript of agent here" "a" #'memex-herdr-switch-session
         :desc "Transcript of any agent"  "A" (cmd! (memex-herdr-switch-session t))
         :desc "Usage"          "u" #'memex-usage
+        :desc "Toggle query style" "t" #'+memex/toggle-query-style
         :desc "Resume record"  "r" #'memex-herdr-resume
         :desc "Show in agent"  "a" #'memex-anchor-show
         :desc "Capture to org" "c" #'memex-org-capture)))
