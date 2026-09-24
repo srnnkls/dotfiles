@@ -119,6 +119,8 @@
 (package! acp)
 (package! agent-shell)
 
+(package! code-review :disable t)
+
 
 
 ;;; Examples:
