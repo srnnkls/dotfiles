@@ -211,6 +211,11 @@ daemon serving only terminal clients has to ask the defaults database instead."
       :nv "C-'" #'vertico-repeat
       :nv "C-;" #'avy-resume)
 
+(use-package! +embark
+  :load-path (lambda () (expand-file-name "lisp" doom-user-dir))
+  :commands (+embark-act-mru +embark-act-mru-reset)
+  :init (after! embark (require '+embark)))
+
 (map!
  :nivg "s-<return>" #'+embark-act-mru
  :nivg "s-S-<return>" #'embark-act
@@ -352,8 +357,7 @@ the protocol negotiated."
 (after! embark
   (setq embark-indicators-bak embark-indicators)
   (setq embark-prompter #'embark-completing-read-prompter)
-  (setq embark-indicators '(embark-highlight-indicator embark-isearch-highlight-indicator embark-minimal-indicator))
-  (load! "lisp/+embark"))
+  (setq embark-indicators '(embark-highlight-indicator embark-isearch-highlight-indicator embark-minimal-indicator)))
 
 (after! vertico-repeat
   (defun +vertico-repeat/get-candidate-from-session (session)

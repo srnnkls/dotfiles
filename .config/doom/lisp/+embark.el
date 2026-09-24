@@ -1,5 +1,7 @@
 ;;; lisp/+embark.el -*- lexical-binding: t; -*-
 
+(require 'embark)
+
 ;;; The action a target type last got
 
 (defvar +embark-act-mru-alist nil
