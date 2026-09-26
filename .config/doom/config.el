@@ -1604,6 +1604,7 @@ again."
                           herdr-status-switch herdr-status-toggle-project)
   :init
   (setq herdr-status-attached-glyph nil
+        herdr-status-expanded-states nil
         herdr-status-buffer-name-function #'herdr-status-workspace-buffer-name)
   :config
   (load! "lisp/+herdr-peers")
@@ -1703,6 +1704,8 @@ again."
   (limen-message-context t)
   (limen-message-summary t)
   (limen-message-status t)
+  (limen-message-user-messages t)
+  (limen-message-message-counts '(3 1 2))
   (limen-message-models
    '((claude :command "/model %s"
              :models ("claude-opus-5-5" "claude-opus-5-5[1m]"
