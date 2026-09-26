@@ -107,6 +107,20 @@ It reaches `delete-other-windows-internal' directly rather than going through
 ;; Backstop for any path that reaches none of the above.
 (run-with-idle-timer 5 t #'+hl-line-sweep-stale-overlays)
 
+(defun +hl-line-keep-global-highlighter-only-h ()
+  "Stop Doom toggling the buffer-local `hl-line-mode' around a selection.
+On Emacs 31 the global mode highlights per window and its predicate
+already skips an active region.  Toggled under it, the local mode runs a
+second highlighter and leaves `global-hl-line-mode' off as a local that
+the per-window highlight never reads."
+  (when (boundp 'global-hl-line-buffers)
+    (remove-hook 'activate-mark-hook #'doom-disable-hl-line-h)
+    (remove-hook 'deactivate-mark-hook #'doom-enable-hl-line-maybe-h)))
+
+(after! hl-line (+hl-line-keep-global-highlighter-only-h))
+
+(custom-set-faces! '(hl-line-nonselected :inherit unspecified :background unspecified))
+
 (defadvice! +popup--undedicate-window-before-kill-a (&rest _)
   "Let `kill-current-buffer' work in a popup window.
 Doom dedicates popup windows with `popup', which `switch-to-prev-buffer'
