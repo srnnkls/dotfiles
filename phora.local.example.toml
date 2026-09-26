@@ -30,3 +30,9 @@ zsh = { path = "~", sources.zsh = { collapse = false } }
 # [sources.tropos]
 # path = "~/projects/tropos/.worktrees/henia-phora"
 # deploy = "link"
+
+# Live Gestalt skill edits: link the skill from a checkout instead of the pin.
+# [sources.gestalt]
+# path = "~/projects/gestalt"
+# root = "skills/gestalt"
+# deploy = "link"
