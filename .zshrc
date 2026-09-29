@@ -232,8 +232,8 @@ alias grep='grep --color=always'
 alias ls='eza -aF --git --color=auto --color-scale -s=extension --group-directories-first'
 alias ll='ls -ghlm --time-style=long-iso --icons'
 
-# APFS-aware `du`; byte-identical output, `moira --columns` for clone shares
-(( $+commands[moira] )) && alias du='moira --du --allocated'
+# APFS-aware `du`; byte-identical output, `moira -C` for clone shares
+(( $+commands[moira] )) && alias du=moira
 
 tree() {
   ll -T -L=6 $@
