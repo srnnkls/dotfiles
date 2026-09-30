@@ -49,7 +49,7 @@ For uncommitted Tropos edits, point the source at a working tree in `phora.local
 
 ```toml
 [sources.tropos]
-path = "~/projects/tropos/.worktrees/henia-phora"
+path = "~/projects/tropos"
 deploy = "link"
 ```
 

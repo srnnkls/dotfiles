@@ -13,17 +13,6 @@ omp = { path = "~/.omp/agent", sources.omp = { collapse = false } }
 pi = { path = "~/.pi/agent", sources.pi = { collapse = false }, sources.henia = { take = [{ "pi/" = "." }], collapse = false } }
 zsh = { path = "~", sources.zsh = { collapse = false } }
 
-# Live Tropos edits: build from a working tree instead of the pin.
-# [sources.tropos]
-# path = "~/projects/tropos/.worktrees/henia-phora"
-# deploy = "link"
-
-# Live Gestalt skill edits: link the skill from a checkout instead of the pin.
-# [sources.gestalt]
-# path = "~/projects/gestalt"
-# root = "skills/gestalt"
-# deploy = "link"
-
 [targets.config]
 path = "~/.config"
 
