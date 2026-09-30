@@ -4,27 +4,15 @@ post_sync = ["mise install", "mise -C ~/.claude install", "scrut test tests/scru
 [sources]
 tropos = { repo = "srnnkls/tropos", branch = "main", transitive = true }
 henia = { build = { inputs = ["tropos"], run = "henia build \"$PHORA_INPUT/tropos\" --output \"$PHORA_OUTPUT\" --harness claude,codex,pi", key = "henia --version" } }
-amethyst = { path = ".", root = ".config/amethyst", deploy = "link" }
-anax = { path = ".", root = ".config/anax", deploy = "link" }
+config = { path = ".", root = ".config", deploy = "link", exclude = ["claude-code-proxy/README.md"] }
 bin = { path = ".", root = "bin", deploy = "link", include = ["emacsclient-server-edit", "emacs-server-up", "e", "ghostty-mode", "emacs-open-pwd", "herdr-focused-cwd", "limen", "doom-legacy", "emacs-legacy"] }
 cargo = { path = ".", root = ".cargo", deploy = "link" }
 claude = { path = ".", root = ".claude", deploy = "link" }
-claude-code-proxy = { path = ".", root = ".config/claude-code-proxy", deploy = "link", exclude = ["README.md"] }
 codex = { path = ".", root = ".config/codex", deploy = "link" }
-doom = { path = ".", root = ".config/doom", deploy = "link" }
-doom-legacy = { path = ".", root = ".config/doom-legacy", deploy = "link" }
 fas = { path = ".", root = ".config/fas", deploy = "link" }
 fas-rules = { repo = "srnnkls/tropos", branch = "main", root = "rules", include = ["fas/"], allow_symlinks = true }
-fnox = { path = ".", root = ".config/fnox", deploy = "link" }
-ghostty = { path = ".", root = ".config/ghostty", deploy = "link" }
-herdr = { path = ".", root = ".config/herdr", deploy = "link" }
 iterm2 = { path = ".", root = ".config/iterm2", deploy = "link", exclude = ["**/__pycache__/", "**/.DS_Store"] }
-kache = { path = ".", root = ".config/kache", deploy = "link" }
-karabiner = { path = ".", root = ".config/karabiner", deploy = "link" }
 launchd = { path = ".", root = ".config/launchd", deploy = "link" }
-mise = { path = ".", root = ".config/mise", deploy = "link" }
 omp = { path = ".", root = ".omp", deploy = "link" }
 pi = { path = ".", root = ".pi", deploy = "link", include = ["extensions/", "settings/pi-vertex.json", "fnox.toml", "keybindings.json"] }
-ripgrep = { path = ".", root = ".config/ripgrep", deploy = "link" }
-zellij = { path = ".", root = ".config/zellij", deploy = "link" }
 zsh = { path = ".", deploy = "link", include = ["/.zshrc", "/.zshenv", "/.zfunc/"] }

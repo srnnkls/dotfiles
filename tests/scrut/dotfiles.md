@@ -26,8 +26,14 @@ $ uv run --offline --python 3.12 - "$TESTDIR/../.." <<'PY'
 > assert not any(name.startswith("tropos-") for name in config["sources"])
 > assert "codex-skills" not in local["targets"] and "home" not in local["targets"]
 > native = {"codex": "~/.codex", "launchd": "~/Library/LaunchAgents"}
+> shared = local["targets"]["config"]
+> assert config["sources"]["config"]["root"] == ".config" and shared["path"] == "~/.config"
+> assert shared["sources"]["config"]["collapse"] is False
+> for entry in shared["sources"]["config"]["take"]:
+>     assert entry.endswith("/") and (root / ".config" / entry).is_dir()
+>     assert entry.rstrip("/") not in config["sources"]
 > for name, source in config["sources"].items():
->     if name in {"tropos", "henia", "fas-rules"}:
+>     if name in {"tropos", "henia", "fas-rules", "config"}:
 >         continue
 >     target = local["targets"][name]
 >     assert name in target["sources"]

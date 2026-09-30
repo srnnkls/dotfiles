@@ -2,28 +2,15 @@
 # These are home destinations; use temporary paths when testing.
 
 [targets]
-amethyst = { path = "~/.config/amethyst", sources = ["amethyst"] }
-anax = { path = "~/.config/anax", sources = ["anax"] }
 bin = { path = "~/.local/bin", sources.bin = {}, sources.henia = { take = [{ "claude/skills/peer/scripts/peer" = "peer" }, { "claude/skills/issue/scripts/issue" = "issue" }] } }
 cargo = { path = "~/.cargo", sources = ["cargo"] }
 claude = { path = "~/.claude", sources.claude = { collapse = false }, sources.henia = { take = [{ "claude/" = "." }], collapse = false } }
-claude-code-proxy = { path = "~/.config/claude-code-proxy", sources = ["claude-code-proxy"] }
 codex = { path = "~/.codex", sources.codex = { collapse = false }, sources.henia = { take = [{ "codex/" = "." }], collapse = false } }
-doom = { path = "~/.config/doom", sources.doom = { collapse = false } }
-doom-legacy = { path = "~/.config/doom-legacy", sources.doom-legacy = { collapse = false } }
 fas = { path = "~/.config/fas", sources.fas = { collapse = false }, sources.fas-rules = { take = [{ "fas/" = "rules" }], collapse = false } }
-fnox = { path = "~/.config/fnox", sources = ["fnox"] }
-ghostty = { path = "~/.config/ghostty", sources.ghostty = { collapse = false } }
-herdr = { path = "~/.config/herdr", sources = ["herdr"] }
 iterm2 = { path = "~/.config/iterm2", sources.iterm2 = { take = [{ "autolaunch/" = "AppSupport/Scripts/AutoLaunch" }], collapse = false } }
-kache = { path = "~/.config/kache", sources = ["kache"] }
-karabiner = { path = "~/.config/karabiner", sources.karabiner = { collapse = false } }
 launchd = { path = "~/Library/LaunchAgents", sources.launchd = { collapse = false } }
-mise = { path = "~/.config/mise", sources.mise = { collapse = false } }
 omp = { path = "~/.omp/agent", sources.omp = { collapse = false } }
 pi = { path = "~/.pi/agent", sources.pi = { collapse = false }, sources.henia = { take = [{ "pi/" = "." }], collapse = false } }
-ripgrep = { path = "~/.config/ripgrep", sources = ["ripgrep"] }
-zellij = { path = "~/.config/zellij", sources.zellij = { collapse = false } }
 zsh = { path = "~", sources.zsh = { collapse = false } }
 
 # Live Tropos edits: build from a working tree instead of the pin.
@@ -36,3 +23,13 @@ zsh = { path = "~", sources.zsh = { collapse = false } }
 # path = "~/projects/gestalt"
 # root = "skills/gestalt"
 # deploy = "link"
+
+[targets.config]
+path = "~/.config"
+
+[targets.config.sources.config]
+collapse = false
+take = [
+  "amethyst/", "anax/", "claude-code-proxy/", "doom/", "doom-legacy/", "fnox/",
+  "ghostty/", "herdr/", "kache/", "karabiner/", "mise/", "ripgrep/", "zellij/",
+]
