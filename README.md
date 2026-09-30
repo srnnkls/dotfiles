@@ -36,6 +36,6 @@ A sync prepares the pinned Tropos package in `.tropos/`, compiles it into `.heni
 ├── .claude/                  # Claude Code settings, hooks, commands, local skills
 ├── .config/                  # Program configuration, one directory per program
 ├── bin/                      # Scripts linked into ~/.local/bin
-├── docs/phora.md             # Deployment model and parity checks
+├── docs/phora.md             # Deployment model
 └── tests/                    # Scrut deployment checks and runner tests
 ```

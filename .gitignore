@@ -1,7 +1,3 @@
-# Dotter local config (machine-specific)
-.dotter/local.toml
-.dotter/cache.toml
-.dotter/cache/
 .cache/
 
 # fnox age cache (machine-local, holds resolved secrets)

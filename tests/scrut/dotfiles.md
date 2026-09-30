@@ -7,19 +7,21 @@ leaf aliases, except where the program reads a fixed location: Codex reads
 supplies Claude, Codex, Pi and helpers by slice; OMP reads Claude in the same home.
 
 ```scrut
-$ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - "$TESTDIR/../.." <<'PY'
+$ uv run --offline --python 3.12 - "$TESTDIR/../.." <<'PY'
 > from pathlib import Path
 > import sys, tomllib
 > root = Path(sys.argv[1])
 > config = tomllib.loads((root / "phora.toml").read_text())
 > local = tomllib.loads((root / "phora.local.example.toml").read_text())
-> assert config["targets"] == {"tropos": {"phase": "prepare", "path": ".tropos", "imports": ["tropos"]}}
+> assert "targets" not in config
 > assert "paths" not in config and "paths" not in local and "tropos" not in local["targets"]
-> assert config["sources"]["tropos"]["transitive"] is True
-> assert config["sources"]["henia"] == {"path": "./.henia", "deploy": "link"}
-> assert config["sources"]["fas-rules"]["path"] == "./.tropos"
-> hook = config["hooks"]["post_prepare"]
-> assert hook.startswith("henia build .tropos --output .henia ") and "~" not in hook and " /" not in hook
+> tropos = config["sources"]["tropos"]
+> assert tropos["transitive"] is True
+> build = config["sources"]["henia"]["build"]
+> assert build["inputs"] == ["tropos"]
+> assert build["run"].startswith('henia build "$PHORA_INPUT/tropos" --output "$PHORA_OUTPUT" ')
+> rules = config["sources"]["fas-rules"]
+> assert (rules["repo"], rules["branch"], rules["root"]) == (tropos["repo"], tropos["branch"], "rules")
 > assert "include" not in config["sources"]["claude"]
 > assert not any(name.startswith("tropos-") for name in config["sources"])
 > assert "codex-skills" not in local["targets"] and "home" not in local["targets"]
@@ -41,17 +43,4 @@ $ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --python 3.12 - 
 > print("shared sources, local program targets and identity config paths OK")
 > PY
 shared sources, local program targets and identity config paths OK
-```
-
-The deployment runs under `sandbox-exec`, confined to a fresh temporary home.
-The reference checkout is read only. A failing lifecycle or preservation check
-causes the runner to exit unsuccessfully.
-
-```scrut
-$ UV_CACHE_DIR=/private/tmp/phora-shadow-tools uv run --offline --script "$TESTDIR/../../bin/phora-shadow" run --reference "$HOME/dotfiles" > probe.log && sed -n '/Projection differences:/p; /Live changes:/p; /Idempotent targets/p; /Unmanaged paths preserved:/p; /Projection gate:/p' probe.log
-Projection differences: 0
-Live changes: 0
-Idempotent targets and ownership: True
-Unmanaged paths preserved: True
-Projection gate: PASS
 ```

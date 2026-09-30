@@ -57,24 +57,4 @@ Phora then prepares the live files while Loqui stays pinned. Remove the override
 
 `tests/scrut/tropos.md` checks the deployment: every mapped Henia leaf is a link with the source's bytes and mode, FAS rules link from the prepared package, and local configuration coexists. `tests/scrut/tropos-lifecycle.md` checks the pins and a byte-identical frozen replay. Tropos checks its compiled content in its own repository.
 
-## Parity with Dotter
-
-`bin/phora-shadow` deploys `phora.toml` with `phora.local.example.toml` into a fresh sandboxed home and compares the result with Dotter's inventory from a reference checkout. Tropos, its hooks and the `henia` slices are excluded; FAS rules resolve through the reference's Tropos checkout.
-
-```sh
-export UV_CACHE_DIR=/private/tmp/phora-shadow-tools
-uv run --script bin/phora-shadow run --reference "$HOME/dotfiles"
-```
-
-A nonzero exit means a projection difference, a changed reference, or a failed lifecycle check; inspect `report.md` and `comparison.json` in the printed shadow root. Do not validate with a bare `phora sync`: it lacks the runner's snapshots and confinement.
-
-The comparison covers logical destinations, resolved source identities, content hashes, file modes, directory-link boundaries, and the complete Claude source tree. Links that point outside the approved checkouts are recorded as external and must survive unchanged. A second sync checks target contents and Phora's ownership listing. Separate fixture repositories exercise link and copy updates, executable modes, removals, drift and foreign-file conflicts.
-
-Deployment runs under macOS `sandbox-exec` with network access denied and writes limited to a fresh `/private/tmp/phora-shadow-*` directory. Shadow roots contain private configuration snapshots; `trash` them when no longer needed and do not publish their contents.
-
-```sh
-uv run --script tests/test_phora_shadow.py
-scrut test tests/scrut/dotfiles.md
-```
-
 Native projection semantics: [Phora](https://github.com/srnnkls/phora).
