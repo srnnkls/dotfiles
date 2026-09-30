@@ -20,11 +20,11 @@ $ uv run --offline --python 3.12 - "$TESTDIR/../.." <<'PY'
 > build = config["sources"]["henia"]["build"]
 > assert build["inputs"] == ["tropos"]
 > assert build["run"].startswith('henia build "$PHORA_INPUT/tropos" --output "$PHORA_OUTPUT" ')
-> rules = config["sources"]["fas-rules"]
+> rules = config["sources"]["tropos-fas"]
 > assert (rules["repo"], rules["branch"], rules["root"]) == (tropos["repo"], tropos["branch"], "rules/fas")
-> assert rules["transitive"] is True and local["targets"]["fas-rules"]["imports"] == ["fas-rules"]
+> assert rules["transitive"] is True and local["targets"]["fas-rules"]["imports"] == ["tropos-fas"]
 > assert "include" not in config["sources"]["claude"]
-> assert not any(name.startswith("tropos-") for name in config["sources"])
+> assert {n for n, s in config["sources"].items() if s.get("repo") == tropos["repo"]} == {"tropos", "tropos-fas"}
 > assert "codex-skills" not in local["targets"] and "home" not in local["targets"]
 > native = {"codex": "~/.codex", "launchd": "~/Library/LaunchAgents"}
 > shared = local["targets"]["config"]
@@ -34,7 +34,7 @@ $ uv run --offline --python 3.12 - "$TESTDIR/../.." <<'PY'
 >     assert entry.endswith("/") and (root / ".config" / entry).is_dir()
 >     assert entry.rstrip("/") not in config["sources"]
 > for name, source in config["sources"].items():
->     if name in {"tropos", "henia", "fas-rules", "config"}:
+>     if name in {"tropos", "henia", "tropos-fas", "config"}:
 >         continue
 >     target = local["targets"][name]
 >     assert name in target["sources"]

@@ -7,7 +7,7 @@ cargo = { path = "~/.cargo", sources = ["cargo"] }
 claude = { path = "~/.claude", sources.claude = { collapse = false }, sources.henia = { take = [{ "claude/" = "." }], collapse = false } }
 codex = { path = "~/.codex", sources.codex = { collapse = false }, sources.henia = { take = [{ "codex/" = "." }], collapse = false } }
 fas = { path = "~/.config/fas", sources.fas = { collapse = false } }
-fas-rules = { path = "~/.config/fas/rules", imports = ["fas-rules"] }
+fas-rules = { path = "~/.config/fas/rules", imports = ["tropos-fas"] }
 iterm2 = { path = "~/.config/iterm2", sources.iterm2 = { take = [{ "autolaunch/" = "AppSupport/Scripts/AutoLaunch" }], collapse = false } }
 launchd = { path = "~/Library/LaunchAgents", sources.launchd = { collapse = false } }
 omp = { path = "~/.omp/agent", sources.omp = { collapse = false } }
