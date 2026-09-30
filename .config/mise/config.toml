@@ -87,6 +87,7 @@ usage = "latest"
 pkl = "latest"
 "github:can1357/oh-my-pi" = "latest"
 "github:openclaw/gogcli" = "latest"
+tombi = "latest"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"

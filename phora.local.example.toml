@@ -20,6 +20,17 @@ path = "~/.config"
 [targets.config.sources.config]
 collapse = false
 take = [
-  "amethyst/", "anax/", "claude-code-proxy/", "doom/", "doom-legacy/", "fnox/",
-  "ghostty/", "herdr/", "kache/", "karabiner/", "mise/", "ripgrep/", "zellij/",
+  "amethyst/",
+  "anax/",
+  "claude-code-proxy/",
+  "doom/",
+  "doom-legacy/",
+  "fnox/",
+  "ghostty/",
+  "herdr/",
+  "kache/",
+  "karabiner/",
+  "mise/",
+  "ripgrep/",
+  "zellij/",
 ]
