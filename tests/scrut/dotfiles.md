@@ -21,7 +21,8 @@ $ uv run --offline --python 3.12 - "$TESTDIR/../.." <<'PY'
 > assert build["inputs"] == ["tropos"]
 > assert build["run"].startswith('henia build "$PHORA_INPUT/tropos" --output "$PHORA_OUTPUT" ')
 > rules = config["sources"]["fas-rules"]
-> assert (rules["repo"], rules["branch"], rules["root"]) == (tropos["repo"], tropos["branch"], "rules")
+> assert (rules["repo"], rules["branch"], rules["root"]) == (tropos["repo"], tropos["branch"], "rules/fas")
+> assert rules["transitive"] is True and local["targets"]["fas-rules"]["imports"] == ["fas-rules"]
 > assert "include" not in config["sources"]["claude"]
 > assert not any(name.startswith("tropos-") for name in config["sources"])
 > assert "codex-skills" not in local["targets"] and "home" not in local["targets"]
