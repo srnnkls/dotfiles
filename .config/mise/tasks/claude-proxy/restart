@@ -2,5 +2,28 @@
 #MISE description="Restart the proxy gracefully"
 set -euo pipefail
 
-"$HOME/.config/mise/tasks/claude-proxy/stop"
-"$HOME/.config/mise/tasks/claude-proxy/start"
+domain="gui/$(id -u)"
+service="$domain/com.srnnkls.claude-code-proxy"
+if launchctl print "$service" >/dev/null 2>&1; then
+    launchctl bootout "$service"
+fi
+for attempt in {1..1200}; do
+    if ! launchctl print "$service" >/dev/null 2>&1; then
+        break
+    fi
+    sleep 0.1
+done
+if launchctl print "$service" >/dev/null 2>&1; then
+    echo "Proxy is still shutting down; check mise run claude-proxy:status." >&2
+    exit 1
+fi
+launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/com.srnnkls.claude-code-proxy.plist"
+for attempt in {1..50}; do
+    if curl --noproxy '*' --max-time 1 --silent --fail http://127.0.0.1:18765/monitor >/dev/null; then
+        echo "Proxy running at http://127.0.0.1:18765"
+        exit 0
+    fi
+    sleep 0.1
+done
+echo "Proxy did not become ready; check ~/.local/state/claude-code-proxy/service.log" >&2
+exit 1
