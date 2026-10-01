@@ -1,3 +1,0 @@
-[cache]
-local_max_size = "8GiB"
-gc_evict_shared = true
