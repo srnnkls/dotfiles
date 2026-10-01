@@ -70,7 +70,7 @@ git-filter-repo = "latest"
 bat = "latest"
 "github:srnnkls/fas" = { version = "latest", prerelease = "true", minimum_release_age = "0s" }
 "github:srnnkls/henia" = { version = "0.1.0-alpha.4", prerelease = "true", minimum_release_age = "0s" }
-"github:srnnkls/phora" = { version = "0.3.3", minimum_release_age = "0s" }
+"github:srnnkls/phora" = { version = "0.4.0", minimum_release_age = "0s" }
 "github:srnnkls/moira" = { version = "0.1.0", minimum_release_age = "0s" }
 "npm:@googleworkspace/cli" = "latest"
 "npm:signal-db-cli" = "latest"
@@ -88,6 +88,8 @@ pkl = "latest"
 "github:can1357/oh-my-pi" = "latest"
 "github:openclaw/gogcli" = "latest"
 tombi = "latest"
+pitchfork = "latest"
+"go:tailscale.com/cmd/tailscaled" = "1.102.2"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"
