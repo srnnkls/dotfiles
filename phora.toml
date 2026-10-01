@@ -1,9 +1,8 @@
 [hooks]
 post_sync = ["mise install", "mise -C ~/.claude install", "scrut test tests/scrut/tropos.md"]
 
-[builders.henia]
-run = "henia build \"$PHORA_INPUT\" --output \"$PHORA_OUTPUT\" --harness claude,codex,pi"
-key = "henia --version"
+[tools."github:srnnkls/henia"]
+mise = true
 
 [sources]
 tropos = { repo = "srnnkls/tropos", branch = "main", transitive = true }
