@@ -42,6 +42,9 @@ macos-titlebar-proxy-icon = hidden
 # no-cursor: the prompt would otherwise force a bar and hide which mode is in force.
 shell-integration-features = no-cursor,ssh-env,ssh-terminfo
 
+# Left Option is Meta, as in iTerm2; right Option still types ƒ, ∫, and friends.
+macos-option-as-alt = left
+
 keybind = ctrl+w=text:\x17
 keybind = shift+enter=text:\n
 keybind = ctrl+tab=next_tab
