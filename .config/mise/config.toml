@@ -32,7 +32,7 @@ node = "latest"
 "npm:jsonlint" = "latest"
 "pipx:hatch" = "latest"
 "pipx:pyflakes" = "latest"
-rust = "latest"
+rust = { version = "latest", mr_boxington = true }
 "github:SuperCuber/dotter" = "latest"
 yq = "latest"
 "github:facebookincubator/scrut" = "latest"
@@ -90,6 +90,7 @@ pkl = "latest"
 tombi = "latest"
 pitchfork = "latest"
 "go:tailscale.com/cmd/tailscaled" = "1.102.2"
+mr-boxington = "latest"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"
