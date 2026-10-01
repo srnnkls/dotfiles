@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assert Phora deployed the Tropos package's Henia build output."""
+"""Assert Phora deployed the Henia build Tropos offers."""
 
 from __future__ import annotations
 
@@ -25,19 +25,20 @@ def deployment(root: Path) -> tuple[dict, dict[str, Path]]:
     return targets, paths
 
 
-def henia_takes(targets: dict) -> dict[str, list[tuple[str, str]]]:
-    takes = {}
+def harness_offers(targets: dict) -> dict[str, tuple[str, list[tuple[str, str]]]]:
+    offers = {}
     for name, target in targets.items():
-        binding = target.get("sources", {})
-        if not isinstance(binding, dict) or "henia" not in binding:
+        sources = target.get("sources", {})
+        binding = sources.get("tropos") if isinstance(sources, dict) else None
+        if not isinstance(binding, dict) or binding.get("offer") not in {"claude", "codex", "pi"}:
             continue
         entries = []
-        for entry in binding["henia"]["take"]:
-            require(isinstance(entry, dict) and len(entry) == 1, f"{name}: henia takes renames only")
+        for entry in binding.get("take", []):
+            require(isinstance(entry, dict) and len(entry) == 1, f"{name}: harness takes rename only")
             [(source, destination)] = entry.items()
             entries.append((source, destination))
-        takes[name] = entries
-    return takes
+        offers[name] = (binding["offer"], entries)
+    return offers
 
 
 def copied(path: Path) -> None:
@@ -52,17 +53,18 @@ def linked(path: Path, original: Path) -> None:
 
 def check(root: Path) -> None:
     targets, paths = deployment(root)
-    takes = henia_takes(targets)
-    require({"claude", "codex", "pi"} <= takes.keys(), "Claude, Codex and Pi must deploy Henia output")
-    for name, entries in sorted(takes.items()):
-        for source, destination in entries:
-            deployed = paths[name] / destination
-            if source.endswith("/"):
-                files = [p for p in deployed.rglob("*") if p.is_file()]
-                require(bool(files), f"{name}: nothing deployed from {source}")
-            else:
-                copied(deployed)
-        print(f"{name}: Henia slice deployed")
+    offers = harness_offers(targets)
+    require(
+        {offers[name][0] for name in ("claude", "codex", "pi") if name in offers} == {"claude", "codex", "pi"},
+        "Claude, Codex and Pi must bind their Tropos harness offers",
+    )
+    for name, (offer, entries) in sorted(offers.items()):
+        for _, destination in entries:
+            copied(paths[name] / destination)
+        if not entries:
+            files = [p for p in paths[name].rglob("*") if p.is_file() and not p.is_symlink()]
+            require(bool(files), f"{name}: nothing deployed from the {offer} offer")
+        print(f"{name}: {offer} harness deployed")
     for tool in ("peer", "issue"):
         copied(paths["bin"] / tool)
         require(os.access(paths["bin"] / tool, os.X_OK), f"{tool}: helper is not executable")
@@ -73,7 +75,7 @@ def check(root: Path) -> None:
         linked(paths["claude"] / relative, root / ".claude" / relative)
     linked(paths["codex"] / "config.toml", root / ".config/codex/config.toml")
     linked(paths["fas"] / "config.cue", root / ".config/fas/config.cue")
-    require("henia" not in targets.get("omp", {}).get("sources", {}), "OMP must read the Claude deployment")
+    require("tropos" not in targets.get("omp", {}).get("sources", {}), "OMP must read the Claude deployment")
     print("local configuration coexists with compiled output")
 
 
@@ -86,16 +88,18 @@ def check_lock(root: Path) -> None:
     ]
     package = [entry for entry in entries if entry["name"] == "tropos" and not entry.get("instance")]
     require(len(package) == 1, "Tropos must be locked once")
-    loqui = [entry for entry in entries if entry.get("instance") and entry["name"].endswith("%loqui")]
-    require(len(loqui) == 1 and bool(loqui[0]["commit"]), "Loqui must be pinned once as a Tropos dependency")
-    henia = [entry for entry in entries if entry["name"] == "henia"]
+    loqui = {entry["commit"] for entry in entries if entry.get("instance") and entry["name"].endswith("%loqui")}
+    require(len(loqui) == 1 and all(loqui), "Loqui must be pinned at one commit inside the package")
+    builds = [entry for entry in entries if entry["name"].endswith("%harnesses")]
     require(
-        len(henia) == 1 and henia[0]["resolved"] == "build" and henia[0].get("build", "").startswith("blake3:"),
-        "Henia must be locked once as a build",
+        bool(builds)
+        and all(entry["resolved"] == "build" and entry.get("build", "").startswith("blake3:") for entry in builds)
+        and len({entry["commit"] for entry in builds}) == 1,
+        "the Henia build must lock one output for every harness offer",
     )
     print("Tropos: one package pin")
-    print("Loqui: one transitive pin inside the package")
-    print("Henia: one build pin")
+    print("Loqui: one transitive commit inside the package")
+    print("Henia: one build output")
 
 
 if __name__ == "__main__":

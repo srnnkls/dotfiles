@@ -1,10 +1,13 @@
 [hooks]
 post_sync = ["mise install", "mise -C ~/.claude install", "scrut test tests/scrut/tropos.md"]
 
+[builders.henia]
+run = "henia build \"$PHORA_INPUT\" --output \"$PHORA_OUTPUT\" --harness claude,codex,pi"
+key = "henia --version"
+
 [sources]
 tropos = { repo = "srnnkls/tropos", branch = "main", transitive = true }
-tropos-fas = { repo = "srnnkls/tropos", branch = "main", transitive = true, root = "rules/fas" }
-henia = { build = { inputs = ["tropos"], run = "henia build \"$PHORA_INPUT/tropos\" --output \"$PHORA_OUTPUT\" --harness claude,codex,pi", key = "henia --version" } }
+tropos-fas = { repo = "srnnkls/tropos", branch = "main", transitive = true }
 config = { path = ".", root = ".config", deploy = "link", exclude = ["claude-code-proxy/README.md"] }
 bin = { path = ".", root = "bin", deploy = "link", include = ["emacsclient-server-edit", "emacs-server-up", "e", "ghostty-mode", "emacs-open-pwd", "herdr-focused-cwd", "limen", "doom-legacy", "emacs-legacy"] }
 cargo = { path = ".", root = ".cargo", deploy = "link" }
