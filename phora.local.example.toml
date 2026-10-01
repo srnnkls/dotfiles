@@ -30,6 +30,7 @@ take = [
   "herdr/",
   "karabiner/",
   "mise/",
+  "pitchfork/",
   "ripgrep/",
   "zellij/",
 ]
