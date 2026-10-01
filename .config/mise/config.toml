@@ -20,6 +20,9 @@ uv_venv_auto = true
 [settings.npm]
 bun = true
 
+[settings.github]
+credential_command = "gh auth token"
+
 [tools]
 bun = "latest"
 "cargo:emacs-lsp-booster" = "latest"
