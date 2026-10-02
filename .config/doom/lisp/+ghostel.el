@@ -6,13 +6,28 @@
   "Name prefix of workspace terminals.
 Doom's vterm and eshell popup rule matches it.")
 
-(defun +ghostel--term-name ()
-  "Return the base name of this workspace's terminals.
+(defvar-local +ghostel-term-root nil
+  "Directory the workspace terminal was started for.")
+
+(defun +ghostel--term-root ()
+  "Return the directory the current buffer's terminal belongs to.
+A pinned workspace keeps one terminal per worktree, any other workspace
+one per project."
+  (file-name-as-directory
+   (file-truename
+    (or (if (and (bound-and-true-p persp-mode) (+workspace-pinned-p))
+            (doom-project-root)
+          (+workspace-project-of default-directory))
+        default-directory))))
+
+(defun +ghostel--term-name (root)
+  "Return the base name of this workspace's terminals for ROOT.
 Ghostel appends <N> to every further one."
-  (format "%s%s*" +ghostel-term-prefix
+  (format "%s%s:%s*" +ghostel-term-prefix
           (if (bound-and-true-p persp-mode)
               (safe-persp-name (get-current-persp))
-            "main")))
+            "main")
+          (file-name-nondirectory (directory-file-name root))))
 
 (defun +ghostel--term-p (buffer)
   "Return non-nil when BUFFER is a workspace terminal."
@@ -38,6 +53,12 @@ Herdr agents are among them."
 (defun +ghostel-workspace-terms ()
   "Return this workspace's terminals, most recently used first."
   (seq-filter #'+ghostel--term-p (+ghostel-workspace-buffers)))
+
+(defun +ghostel--term-for (root)
+  "Return this workspace's latest terminal for ROOT."
+  (seq-find (lambda (buffer)
+              (equal (buffer-local-value '+ghostel-term-root buffer) root))
+            (+ghostel-workspace-terms)))
 
 (defun +ghostel--read (prompt buffers)
   "Read one of BUFFERS with PROMPT, in their order, the current one last.
@@ -68,28 +89,39 @@ The selected window is tried first."
             (window-list nil 'nomini)))
 
 ;;;###autoload
-(defun +ghostel/new ()
-  "Start another terminal of this workspace at project root.
-Returns its buffer."
+(defun +ghostel/new (&optional root)
+  "Start another terminal of this workspace at ROOT.
+ROOT defaults to the worktree in a pinned workspace and to the project
+anywhere else.  Returns its buffer."
   (interactive)
   (require 'ghostel)
-  (dlet ((default-directory (or (doom-project-root) default-directory))
-         (ghostel-buffer-name (+ghostel--term-name)))
-    (ghostel '(4))))
+  (let* ((root (or root (+ghostel--term-root)))
+         (buffer (dlet ((default-directory root)
+                        (ghostel-buffer-name (+ghostel--term-name root)))
+                   (ghostel '(4)))))
+    (with-current-buffer buffer
+      (setq +ghostel-term-root root))
+    buffer))
 
 ;;;###autoload
 (defun +ghostel/toggle (&optional choose)
-  "Hide the terminal on screen, or show this workspace's latest one.
-A workspace without a terminal starts one at project root.  CHOOSE, the
-prefix argument, reads a terminal whatever is on screen."
+  "Hide the terminal on screen, or show the one this buffer belongs to.
+A pinned workspace keeps a terminal per worktree, any other workspace
+one per project; a missing one is started.  CHOOSE, the prefix argument,
+reads a terminal whatever is on screen."
   (interactive "P")
   (require 'ghostel)
-  (let ((window (+ghostel--shown-term-window))
-        (latest (car (+ghostel-workspace-terms))))
+  (let* ((window (+ghostel--shown-term-window))
+         (root (+ghostel--term-root))
+         (term (+ghostel--term-for root)))
     (cond (choose (+ghostel/switch-term))
-          ((not window) (if latest (pop-to-buffer latest) (+ghostel/new)))
-          ((eq (window-deletable-p window) t) (delete-window window))
-          (t (switch-to-prev-buffer window 'bury)))))
+          ((and window (or (+ghostel--term-p (current-buffer))
+                           (eq (window-buffer window) term)))
+           (if (eq (window-deletable-p window) t)
+               (delete-window window)
+             (switch-to-prev-buffer window 'bury)))
+          (term (pop-to-buffer term))
+          (t (+ghostel/new root)))))
 
 ;;;###autoload
 (defun +ghostel/switch-term (&optional all)
