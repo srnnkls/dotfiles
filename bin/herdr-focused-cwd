@@ -28,11 +28,11 @@ PANE_SCOPE_VARIABLES = ("HERDR_PANE_ID", "HERDR_TAB_ID", "HERDR_WORKSPACE_ID")
 class HerdrInvocation:
     session: str | None
 
-    def pane_current_command(self, executable: str) -> list[str]:
+    def command(self, executable: str, *arguments: str) -> list[str]:
         command = [executable]
         if self.session is not None:
             command.extend(("--session", self.session))
-        return [*command, "pane", "current"]
+        return [*command, *arguments]
 
 
 def parse_herdr_invocation(command: str) -> HerdrInvocation | None:
@@ -92,7 +92,7 @@ def find_executable(name: str) -> str | None:
     return shutil.which(name, path=os.pathsep.join(search))
 
 
-def focused_cwd(invocation: HerdrInvocation) -> str | None:
+def query(invocation: HerdrInvocation, *arguments: str) -> dict | None:
     herdr = find_executable("herdr")
     if herdr is None:
         return None
@@ -101,16 +101,27 @@ def focused_cwd(invocation: HerdrInvocation) -> str | None:
         environment.pop(name, None)
     try:
         out = subprocess.run(
-            invocation.pane_current_command(herdr),
+            invocation.command(herdr, *arguments),
             capture_output=True,
             text=True,
             timeout=2,
             check=True,
             env=environment,
         ).stdout
-        pane = json.loads(out)["result"]["pane"]
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        result = json.loads(out)
+    except (OSError, subprocess.SubprocessError, ValueError):
         return None
+    return result if isinstance(result, dict) else None
+
+
+def focused_pane(invocation: HerdrInvocation) -> dict | None:
+    try:
+        return query(invocation, "pane", "current")["result"]["pane"]
+    except (KeyError, TypeError):
+        return None
+
+
+def pane_cwd(pane: dict) -> str | None:
     for field in ("cwd", "foreground_cwd"):
         cwd = pane.get(field)
         if isinstance(cwd, str) and cwd:
@@ -118,7 +129,40 @@ def focused_cwd(invocation: HerdrInvocation) -> str | None:
     return None
 
 
-def resolve(pid: int | None, session: str | None) -> str | None:
+def focused_cwd(invocation: HerdrInvocation) -> str | None:
+    pane = focused_pane(invocation)
+    return pane_cwd(pane) if isinstance(pane, dict) else None
+
+
+def running_sessions() -> list[str]:
+    listing = query(HerdrInvocation(session=None), "session", "list", "--json") or {}
+    return [
+        session["name"]
+        for session in listing.get("sessions", [])
+        if isinstance(session, dict) and session.get("running") and session.get("name")
+    ]
+
+
+# Herdr titles its terminal "{hostname}: {workspace}" by default, so the title of
+# a Ghostty tab names the focused workspace of the session attached there.
+def titled_cwd(title: str) -> str | None:
+    for session in running_sessions():
+        invocation = HerdrInvocation(session=session)
+        pane = focused_pane(invocation)
+        if not isinstance(pane, dict) or not pane.get("workspace_id"):
+            continue
+        try:
+            label = query(invocation, "workspace", "get", pane["workspace_id"])["result"]["workspace"]["label"]
+        except (KeyError, TypeError):
+            continue
+        if isinstance(label, str) and label and (title == label or title.endswith(f": {label}")):
+            return pane_cwd(pane)
+    return None
+
+
+def resolve(pid: int | None, session: str | None, title: str | None) -> str | None:
+    if title is not None:
+        return titled_cwd(title)
     if session is not None:
         return focused_cwd(HerdrInvocation(session=session))
     if pid is not None:
@@ -137,9 +181,13 @@ def main() -> int:
         help="pid of a terminal session; its foreground process must be a herdr client",
     )
     parser.add_argument("--session", help="named Herdr session to query")
+    parser.add_argument(
+        "--title",
+        help="terminal title Herdr wrote; the session whose focused workspace it names is queried",
+    )
     arguments = parser.parse_args()
 
-    cwd = resolve(arguments.pid, arguments.session)
+    cwd = resolve(arguments.pid, arguments.session, arguments.title)
     if cwd is None:
         return 1
     print(cwd)

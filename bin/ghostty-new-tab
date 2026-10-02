@@ -1,0 +1,21 @@
+#!/bin/sh
+# Open a Ghostty tab in the directory of the Herdr pane focused in the front tab.
+# Ghostty learns a tab's directory only from OSC 7, which Herdr does not pass up,
+# so anything other than a Herdr tab gets Ghostty's own new_tab.
+
+title=$(osascript -e 'tell application "Ghostty" to get name of focused terminal of selected tab of front window' 2>/dev/null)
+dir=$("$(dirname "$0")/herdr-focused-cwd" --title "$title" 2>/dev/null)
+
+if [ -n "$dir" ] && [ -d "$dir" ]; then
+    exec osascript - "$dir" <<'EOF'
+on run argv
+    tell application "Ghostty"
+        set config to new surface configuration
+        set initial working directory of config to item 1 of argv
+        new tab in front window with configuration config
+    end tell
+end run
+EOF
+fi
+
+exec osascript -e 'tell application "Ghostty" to perform action "new_tab" on focused terminal of selected tab of front window'

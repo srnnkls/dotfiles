@@ -62,6 +62,70 @@
           ]
         }
       ]
+    },
+    {
+      "description": "Ghostty: the new-tab chord opens the tab in the focused Herdr pane's directory",
+      "manipulators": [
+        {
+          "type": "basic",
+          "conditions": [
+            {
+              "type": "frontmost_application_if",
+              "bundle_identifiers": [
+                "^com\\.mitchellh\\.ghostty$"
+              ]
+            },
+            {
+              "type": "variable_unless",
+              "name": "ghostty_mode",
+              "value": "passthrough"
+            }
+          ],
+          "from": {
+            "key_code": "t",
+            "modifiers": {
+              "mandatory": [
+                "command"
+              ]
+            }
+          },
+          "to": [
+            {
+              "shell_command": "$HOME/.local/bin/ghostty-new-tab"
+            }
+          ]
+        },
+        {
+          "type": "basic",
+          "conditions": [
+            {
+              "type": "frontmost_application_if",
+              "bundle_identifiers": [
+                "^com\\.mitchellh\\.ghostty$"
+              ]
+            },
+            {
+              "type": "variable_if",
+              "name": "ghostty_mode",
+              "value": "passthrough"
+            }
+          ],
+          "from": {
+            "key_code": "t",
+            "modifiers": {
+              "mandatory": [
+                "command",
+                "control"
+              ]
+            }
+          },
+          "to": [
+            {
+              "shell_command": "$HOME/.local/bin/ghostty-new-tab"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
