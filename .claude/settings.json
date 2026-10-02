@@ -73,36 +73,6 @@
         ]
       },
       {
-        "matcher": "AskUserQuestion|request_user_input",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/srnnkls/.local/bin/limen hook claude",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "Edit|Write|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/srnnkls/.local/bin/limen hook claude",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "Edit|Write|MultiEdit|edit|write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/srnnkls/.local/bin/limen hook claude",
-            "timeout": 5
-          }
-        ]
-      },
-      {
         "hooks": [
           {
             "type": "command",

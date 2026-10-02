@@ -4,6 +4,4 @@ paths: "**/test_*.py, **/tests/**/*.py, **/*_test.py"
 
 # Python Tests
 
-Invoke `code-test` skill for TDD workflow.
-Invoke `code-implement` skill for Python language guidelines (also applicable for tests.)
-
+Use the `loqui` skill for Python language guidelines; they apply to tests as well. The `test` skill applies only when tests are explicitly requested.

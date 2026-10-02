@@ -25,6 +25,20 @@ phora sync --prune
 
 A sync builds the pinned Tropos package with Henia, deploys the compiled Claude, Codex and Pi harnesses, links program configuration into the home directory, and runs `tests/scrut/tropos.md`. Advance Tropos with `phora update tropos --fast-forward --prune`.
 
+For live Tropos development, override both sources in `phora.local.toml`:
+
+```toml
+[sources.tropos]
+path = "~/projects/tropos"
+deploy = "link"
+
+[sources.tropos-fas]
+path = "~/projects/tropos"
+deploy = "link"
+```
+
+FAS rules then link into the working tree and take effect on save. Skills and harnesses remain copied Henia build output, so run `phora sync` after editing them.
+
 ## Structure
 
 ```

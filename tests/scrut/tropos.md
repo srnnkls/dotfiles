@@ -9,6 +9,6 @@ bin: claude harness deployed
 claude: claude harness deployed
 codex: codex harness deployed
 pi: pi harness deployed
-fas: rules deployed from the Tropos pin
+fas: rules deployed from Tropos
 local configuration coexists with compiled output
 ```

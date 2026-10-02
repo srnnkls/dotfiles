@@ -1,9 +1,7 @@
 ---
-paths: "**/tests/**/*.rs, **/src/**/*.rs"
+paths: "**/tests/**/*.rs, **/benches/**/*.rs"
 ---
 
 # Rust Tests
 
-Invoke `code-test` skill for TDD workflow.
-Invoke `code-implement` skill for Python language guidelines (also applicable for tests.)
-
+Use the `loqui` skill for Rust language guidelines; they apply to tests as well. The `test` skill applies only when tests are explicitly requested.

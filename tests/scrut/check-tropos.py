@@ -70,7 +70,7 @@ def check(root: Path) -> None:
         require(os.access(paths["bin"] / tool, os.X_OK), f"{tool}: helper is not executable")
     rules = [p for p in (paths["fas"] / "rules").rglob("*") if p.is_file()]
     require(bool(rules), "FAS rules are missing")
-    print("fas: rules deployed from the Tropos pin")
+    print("fas: rules deployed from Tropos")
     for relative in (p.relative_to(root / ".claude") for p in (root / ".claude").rglob("*") if p.is_file()):
         linked(paths["claude"] / relative, root / ".claude" / relative)
     linked(paths["codex"] / "config.toml", root / ".config/codex/config.toml")

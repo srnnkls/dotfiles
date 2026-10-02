@@ -4,4 +4,4 @@ paths: "**/*.rs, **/Cargo.toml"
 
 # Rust
 
-Invoke `code-implement` skill for language-specific patterns.
+Use the `loqui` skill for Rust language guidelines.
