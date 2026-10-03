@@ -73,7 +73,7 @@ git-filter-repo = "latest"
 "github:jdx/fnox" = "latest"
 bat = "latest"
 "github:srnnkls/fas" = { version = "latest", prerelease = "true", minimum_release_age = "0s" }
-"github:srnnkls/henia" = { version = "0.1.0-alpha.5", prerelease = "true", minimum_release_age = "0s" }
+"github:srnnkls/henia" = { version = "0.1.0-alpha.6", prerelease = "true", minimum_release_age = "0s" }
 "github:srnnkls/phora" = { version = "0.4.1", minimum_release_age = "0s" }
 "github:srnnkls/moira" = { version = "0.1.0", minimum_release_age = "0s" }
 "npm:@googleworkspace/cli" = "latest"
