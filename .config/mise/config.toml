@@ -21,7 +21,7 @@ uv_venv_auto = true
 bun = true
 
 [settings.github]
-credential_command = "gh auth token"
+credential_command = "/opt/homebrew/bin/gh auth token"
 
 [tools]
 bun = "latest"
