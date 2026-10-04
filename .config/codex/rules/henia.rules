@@ -1,0 +1,2 @@
+prefix_rule(pattern=["henia", "show"], decision="allow")
+prefix_rule(pattern=["henia", "preload"], decision="allow")
