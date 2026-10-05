@@ -4,4 +4,4 @@ paths: "**/*.go, **/go.mod"
 
 # Go
 
-Use the `loqui` skill for Go language guidelines.
+Read the Go language guidelines with `henia show loqui/languages/go/README.md`.

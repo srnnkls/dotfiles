@@ -4,4 +4,4 @@ paths: "**/*.rs, **/Cargo.toml"
 
 # Rust
 
-Use the `loqui` skill for Rust language guidelines.
+Read the Rust language guidelines with `henia show loqui/languages/rust/README.md`.

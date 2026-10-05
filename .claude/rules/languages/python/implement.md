@@ -4,4 +4,4 @@ paths: "**/*.py, **/pyproject.toml"
 
 # Python
 
-Use the `loqui` skill for Python language guidelines.
+Read the Python language guidelines with `henia show loqui/languages/python/README.md`.
