@@ -1,0 +1,19 @@
+setupVersion: 2
+modelRoles:
+  default: openai-codex/gpt-5.6-luna
+composer:
+  shape: box
+statusLine:
+  transparent: true
+  separator: pipe
+symbolPreset: nerd
+theme:
+  dark: titanium-dots
+  light: light-dots
+skills:
+  enabled: true
+  enableClaudeProject: true
+  enableClaudeUser: false
+  enableSkillCommands: true
+enabledProviders:
+  - claude

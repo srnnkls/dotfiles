@@ -1,7 +1,3 @@
 [dependencies.tropos]
 git = "https://github.com/srnnkls/tropos.git"
 branch = "main"
-
-# OMP reads the Claude install.
-[install.omp]
-enabled = false

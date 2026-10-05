@@ -48,6 +48,7 @@ def check(root: Path) -> None:
     homes = {
         "claude": os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude",
         "codex": os.environ.get("CODEX_HOME") or "~/.codex",
+        "omp": "~/.omp/agent",
         "pi": "~/.pi/agent",
     }
     for name, home in homes.items():
@@ -68,9 +69,8 @@ def check(root: Path) -> None:
         linked(paths["claude"] / relative, root / ".claude" / relative)
     linked(paths["codex"] / "config.toml", root / ".config/codex/config.toml")
     linked(paths["fas"] / "config.cue", root / ".config/fas/config.cue")
-    require("tropos" not in targets.get("omp", {}).get("sources", {}), "OMP must read the Claude deployment")
-    require(install.get("omp", {}).get("enabled") is False, "OMP must read the Claude install, not its own")
-    require(not (state / "omp.json").exists(), "henia must not install into OMP")
+    settings = (root / ".omp/config.yml").read_text()
+    require("enableClaudeUser: false" in settings, "OMP must read its own henia install, not the Claude one")
     print("local configuration coexists with compiled output")
 
 
