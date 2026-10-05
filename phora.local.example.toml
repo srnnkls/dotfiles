@@ -2,16 +2,16 @@
 # These are home destinations; use temporary paths when testing.
 
 [targets]
-bin = { path = "~/.local/bin", sources.bin = {}, sources.tropos = { offer = "claude", take = [{ "skills/peer/scripts/peer" = "peer" }, { "skills/issue/scripts/issue" = "issue" }] } }
+bin = { path = "~/.local/bin", sources.bin = {}, sources.tropos = { take = [{ "skills/peer/scripts/peer" = "peer" }, { "skills/issue/scripts/issue" = "issue" }] } }
 cargo = { path = "~/.cargo", sources = ["cargo"] }
-claude = { path = "~/.claude", sources.claude = { collapse = false }, sources.tropos = { offer = "claude", collapse = false } }
-codex = { path = "~/.codex", sources.codex = { collapse = false }, sources.tropos = { offer = "codex", collapse = false } }
+claude = { path = "~/.claude", sources.claude = { collapse = false } }
+codex = { path = "~/.codex", sources.codex = { collapse = false } }
 fas = { path = "~/.config/fas", sources.fas = { collapse = false } }
 fas-rules = { path = "~/.config/fas/rules", sources.tropos-fas = { offer = "fas" } }
 iterm2 = { path = "~/.config/iterm2", sources.iterm2 = { take = [{ "autolaunch/" = "AppSupport/Scripts/AutoLaunch" }], collapse = false } }
 launchd = { path = "~/Library/LaunchAgents", sources.launchd = { collapse = false } }
 omp = { path = "~/.omp/agent", sources.omp = { collapse = false } }
-pi = { path = "~/.pi/agent", sources.pi = { collapse = false }, sources.tropos = { offer = "pi", collapse = false } }
+pi = { path = "~/.pi/agent", sources.pi = { collapse = false } }
 zsh = { path = "~", sources.zsh = { collapse = false } }
 
 [targets.config]

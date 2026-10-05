@@ -1,7 +1,7 @@
 # Replay the Tropos package and Loqui pins
 
 Run explicitly after `phora sync`; this test is not a post-sync hook.
-It replays the locked build output without running Henia or fetching.
+It replays the locked Phora deployment without fetching.
 
 ```scrut
 $ set -eu; \
@@ -10,9 +10,8 @@ $ set -eu; \
 > phora -C "$TESTDIR/../.." sync --frozen --no-hooks --no-progress > replay.log 2>&1 || { cat replay.log; exit 1; }; \
 > phora -C "$TESTDIR/../.." verify > verify.log 2>&1 || { cat verify.log; exit 1; }; \
 > phora -C "$TESTDIR/../.." list > after.txt; \
-> cmp before.txt after.txt && echo 'frozen repeat: unchanged; build output and copies verified'
+> cmp before.txt after.txt && echo 'frozen repeat: unchanged; copies verified'
 Tropos: one package pin
-Loqui: one transitive pin inside the package
-Henia: one build pin
-frozen repeat: unchanged; build output and copies verified
+henia: one Tropos pin
+frozen repeat: unchanged; copies verified
 ```
