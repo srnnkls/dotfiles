@@ -1,0 +1,3 @@
+[dependencies.tropos]
+git = "https://github.com/srnnkls/tropos.git"
+branch = "main"
