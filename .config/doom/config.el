@@ -1587,6 +1587,7 @@ again."
   (set-popup-rule! "^\\*herdr: " :quit nil :ttl nil :side 'right :width 120
     :slot +agent-window-slot)
   (setq herdr-use-side-window nil
+        herdr-executable (expand-file-name "~/projects/herdr.el/bin/herdr-yield")
         herdr-terminal-backend 'ghostel
         herdr-state-file (file-name-concat doom-state-dir "herdr/project-sessions.eld"))
   :config
@@ -1615,7 +1616,8 @@ again."
   :init
   (setq herdr-status-attached-glyph nil
         herdr-status-expanded-states nil
-        herdr-status-buffer-name-function #'herdr-status-workspace-buffer-name)
+        herdr-status-buffer-name-function #'herdr-status-workspace-buffer-name
+        herdr-status-sections '(herds agents panes sessions))
   :config
   (load! "lisp/+herdr-peers")
   (add-to-list 'evil-snipe-disabled-modes 'herdr-status-mode)
