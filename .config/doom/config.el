@@ -226,6 +226,8 @@ daemon serving only terminal clients has to ask the defaults database instead."
   :commands (+embark-act-mru +embark-act-mru-reset)
   :init (after! embark (require '+embark)))
 
+(setq mac-pass-command-to-system nil)
+
 (map!
  :nivg "s-<return>" #'+embark-act-mru
  :nivg "s-S-<return>" #'embark-act
@@ -239,7 +241,7 @@ daemon serving only terminal clients has to ask the defaults database instead."
  :g "s--" #'doom/decrease-font-size
  :gv "s-x"  #'execute-extended-command
  :g "s-z"   #'eval-expression
- :g "s-`"   #'other-frame
+ :g "s-`"   #'+popup/toggle
  :g "M-;"   #'+emacs-lisp/open-repl
  :g "s-/"   #'consult-line
  :g "s-f"   #'consult-ripgrep
