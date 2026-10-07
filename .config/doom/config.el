@@ -353,7 +353,9 @@ the protocol negotiated."
         :desc "Send session" "h s" #'scholia-herdr-send-session))
 
 (use-package! scholia-status
-  :commands (scholia-status scholia-status-filter))
+  :commands (scholia-status scholia-status-filter)
+  :config
+  (add-to-list 'evil-snipe-disabled-modes 'scholia-status-mode))
 
 (use-package! scholia-forge
   :commands (scholia-forge-diff-pullreq scholia-forge-open)
@@ -1626,54 +1628,22 @@ again."
   ;; memex adds the dashboard's searches; pull it in before remapping them.
   (when (require 'memex-herdr nil t)
     (memex-herdr-install-dashboard))
-  (transient-suffix-put 'herdr-status-dispatch "g" :key "gr")
-  (when (ignore-errors (transient-get-suffix 'herdr-status-dispatch "S"))
-    (transient-suffix-put 'herdr-status-dispatch "S" :key "m"))
-  (when (ignore-errors (transient-get-suffix 'herdr-status-dispatch "s"))
-    (transient-remove-suffix 'herdr-status-dispatch "s"))
-  (transient-append-suffix 'herdr-status-dispatch 'herdr-status-visit-other-window
+  (transient-append-suffix 'herdr-status-dispatch #'herdr-status-visit-other-window
     '("s" "switch" herdr-status-switch))
-  (transient-append-suffix 'herdr-status-dispatch 'herdr-status-visit-other-window
+  (transient-append-suffix 'herdr-status-dispatch #'herdr-status-visit-other-window
     '("V" "terminal" +herdr/status-visit-with-terminal))
-  (transient-suffix-put 'herdr-status-dispatch "h" :key "H")
   (map! :map herdr-status-mode-map
-        :n "c"   #'+herdr-peers/close-round
-        :n "RET" #'herdr-status-visit
-        :n [S-return] #'+ws-pin/herdr-attach-in-project-workspace
-        :n "o"   #'herdr-status-visit-other-window
-        :n "s"   #'herdr-status-switch
-        :n "m"   #'memex-herdr-dispatch
-        :n "P"   #'herdr-status-prompt
-        :n "R"   #'herdr-status-rename
-        :n "x"   #'herdr-status-stop
-        :n "d"   #'herdr-status-detach
-        :n "D"   #'herdr-status-detach
-        :n "f"   #'herdr-status-filter
-        :n "O"   #'herdr-status-sort
-        :n "u"   #'herdr-status-toggle-grouping
-        :n "U"   #'herdr-status-group-by
-        :n "h"   #'evil-backward-char
-        :n "l"   #'evil-forward-char
-        :n "H"   #'herdr-herd-dispatch
-        :n "e"   #'herdr-status-toggle-expanded
-        :n "p"   #'herdr-status-toggle-project
-        :n "t"   #'herdr-status-toggle-details
-        :n "gr"  #'herdr-status-refresh
-        :n "V"   #'+herdr/status-visit-with-terminal
-        :n "n"   #'herdr-status-new-agent
-        :n "N"   #'herdr-status-new-agent-of-harness
-        :n ","   #'herdr-transient
-        :n "q"   #'quit-window
-        :n "?"   #'herdr-status-dispatch))
+        "c"   #'+herdr-peers/close-round
+        [S-return] #'+ws-pin/herdr-attach-in-project-workspace
+        "s"   #'herdr-status-switch
+        "D"   #'herdr-status-detach
+        "V"   #'+herdr/status-visit-with-terminal
+        ","   #'herdr-transient))
 
 (use-package! tropos-status
   :commands (tropos-status)
   :config
-  (map! :map tropos-status-mode-map
-        :n "RET" #'tropos-status-visit
-        :n "q"   #'quit-window
-        :n "gr"  #'tropos-status-refresh
-        :n "?"   #'tropos-status-dispatch))
+  (add-to-list 'evil-snipe-disabled-modes 'tropos-status-mode))
 
 (use-package! tropos-transient
   :commands (tropos-dispatch tropos-new-scope tropos-work-on))
@@ -1852,23 +1822,7 @@ the search's own minibuffer is up.")
   :load-path "~/projects/memex.el"
   :commands (memex-status memex-project-status)
   :config
-  (add-to-list 'evil-snipe-disabled-modes 'memex-status-mode)
-  (transient-suffix-put 'memex-status-dispatch "g" :key "gr")
-  (transient-suffix-put 'memex-status-dispatch "P" :key "p")
-  (map! :map memex-status-mode-map
-        :n "RET" #'memex-status-visit
-        :n "o"   #'memex-status-visit-other-window
-        :n "r"   #'memex-status-resume
-        :n "w"   #'memex-status-copy-command
-        :n "s"   #'memex-status-search
-        :n "S"   #'memex-status-search-dispatch
-        :n "f"   #'memex-status-filter
-        :n "p"   #'memex-status-toggle-project
-        :n "O"   #'memex-status-sort
-        :n "L"   #'memex-status-set-limit
-        :n "gr"  #'memex-status-refresh
-        :n "q"   #'quit-window
-        :n "?"   #'memex-status-dispatch))
+  (add-to-list 'evil-snipe-disabled-modes 'memex-status-mode))
 
 (use-package! memex-herdr
   :load-path "~/projects/memex.el"
