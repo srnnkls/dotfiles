@@ -291,26 +291,46 @@ Returns the workspace they were opened in."
   (should (equal (substring-no-properties (+workspace--tabline))
                  " (1) main   [2] phora   (3) notes   (4) term ")))
 
-(defun pins-test--activate (window-buffers real-buffers)
-  "Run the activation hook over a frame showing WINDOW-BUFFERS.
-REAL-BUFFERS names the ones `doom-real-buffer-p' answers for.  Returns
-the buffer the hook switched to, or nil when it left the frame alone."
+(defun pins-test--find-file (find)
+  "Run the find-file step of attaching with FIND as `+project/find'.
+Returns the buffer it switched to, or nil when it showed none."
   (let (switched)
-    (cl-letf (((symbol-function 'window-list) (lambda (&rest _) window-buffers))
-              ((symbol-function 'window-buffer) #'identity)
-              ((symbol-function 'doom-real-buffer-p)
-               (lambda (b) (and (member b real-buffers) t)))
+    (cl-letf (((symbol-function '+project/find) find)
               ((symbol-function '+workspace-pins-root-buffer) (lambda (&rest _) "*scratch (phora)*"))
               ((symbol-function 'switch-to-buffer) (lambda (b &rest _) (setq switched b))))
-      (+workspace-pins-show-root-buffer))
+      (+workspace-pins--find-file pins-test--repo))
     switched))
 
-(ert-deftest pins-activation-leaves-a-restored-layout-alone ()
-  (should-not (pins-test--activate '("herdr" "notes.org") '("herdr"))))
-
-(ert-deftest pins-activation-opens-the-root-buffer-on-an-empty-frame ()
-  (should (equal (pins-test--activate '("*Messages*") nil)
+(ert-deftest pins-attach-opens-the-root-buffer-when-the-prompt-is-dismissed ()
+  (should (equal (pins-test--find-file (lambda (&rest _) (signal 'quit nil)))
                  "*scratch (phora)*")))
+
+(ert-deftest pins-attach-shows-only-the-chosen-file ()
+  (should-not (pins-test--find-file #'ignore)))
+
+(ert-deftest pins-activation-leaves-the-layout-alone ()
+  (should-not (memq '+workspace-pins--follow-project-h persp-activated-functions)))
+
+(ert-deftest pins-rename-reaches-a-saved-layout ()
+  (let ((state (copy-tree '(hc (leaf (buffer "*herdr: a*" (selected . t))
+                                     (prev-buffers ("*herdr: a*" 1 1) ("notes.org" 1 1))
+                                     (next-buffers "*herdr: a*"))
+                               (leaf (buffer "notes.org"))))))
+    (+workspace--rename-in-state state "*herdr: a*" "*herdr: b*")
+    (should (equal state
+                   '(hc (leaf (buffer "*herdr: b*" (selected . t))
+                              (prev-buffers ("*herdr: b*" 1 1) ("notes.org" 1 1))
+                              (next-buffers "*herdr: b*"))
+                        (leaf (buffer "notes.org")))))))
+
+;; The picker offers the repository in place of its worktrees, and skips vanished ones.
+(ert-deftest pins-picker-offers-only-project-roots ()
+  (dlet ((projectile-known-projects (list pins-test--worktree pins-test--repo "/nonexistent/gone/"
+                                          pins-test--other)))
+    (cl-letf (((symbol-function 'project-known-project-roots) #'ignore)
+              ((symbol-function '+workspace-list-names) #'ignore))
+      (should (equal (+workspace--known-projects)
+                     (mapcar #'file-truename (list pins-test--repo pins-test--other)))))))
 
 (pins-test--setup)
 

@@ -529,7 +529,7 @@ Falls back to `vertico-previous' when the candidate names no buffer."
 
 (map! :leader
       :prefix "g"
-      :n "w" #'magit-worktree-status
+      :desc "Find in worktree" :n "w" #'+project/find-worktree
       :n "W" #'+magit-worktree-checkout-or-branch)
 
 (setq +gptel-workspace-buffer-alist '())
@@ -1697,6 +1697,22 @@ again."
 (use-package! herdr-transient
   :commands herdr-transient)
 
+(defun +herdr-status--worktree-of (directory)
+  "Return the worktree DIRECTORY is in, or nil when it cannot be read."
+  (ignore-error file-error
+    (when-let* ((worktree (locate-dominating-file directory ".git")))
+      (file-name-as-directory (expand-file-name worktree)))))
+
+(defun +herdr-status--worktree-predicate ()
+  "Return a predicate keeping entries in this worktree alone.
+A project's dashboard takes in all of its repository's worktrees."
+  (let ((worktree (or (+herdr-status--worktree-of default-directory)
+                      (user-error "No worktree for %s"
+                                  (abbreviate-file-name default-directory)))))
+    (lambda (entry)
+      (when-let* ((cwd (herdr-entry-directory entry)))
+        (equal worktree (+herdr-status--worktree-of cwd))))))
+
 (use-package! herdr-status
   :commands (herdr-status herdr-project-status herdr-status-filter
                           herdr-status-switch herdr-status-toggle-project)
@@ -1706,6 +1722,8 @@ again."
         herdr-status-buffer-name-function #'herdr-status-workspace-buffer-name
         herdr-status-sections '(herds agents panes sessions))
   :config
+  (add-to-list 'herdr-status-predicates
+               (cons 'worktree #'+herdr-status--worktree-predicate))
   (load! "lisp/+herdr-peers")
   (add-to-list 'evil-snipe-disabled-modes 'herdr-status-mode)
   ;; memex adds the dashboard's searches; pull it in before remapping them.
@@ -1935,6 +1953,7 @@ the search's own minibuffer is up.")
 (defun +load-session-routing-h ()
   (load! "lisp/+server")
   (load! "lisp/+workspace-pins")
+  (load! "lisp/+recent")
   (+server-claim-socket-h))
 
 (add-hook 'doom-after-init-hook #'+load-session-routing-h 90)
@@ -2028,6 +2047,10 @@ breaks every hook that walks the buffer list, magit's auto-revert first."
 (map! :g "s-," #'+workspace/lift-buffer)
 (map! :leader
       :desc "Find in project" "SPC" #'+project/find
+      :desc "Find in worktree" "f w" #'+project/find-worktree
+      :desc "Recent in workspace" "f r" #'+recent/find-in-workspace
+      :desc "Recent in workspace" "b h" #'+recent/find-in-workspace
+      :desc "Recent anywhere" "b H" #'+recent/find
       (:prefix-map ("TAB" . "workspace")
        :desc "Switch workspace" "TAB" #'+workspace/switch
        :desc "New unpinned workspace" "n" #'+workspace/new

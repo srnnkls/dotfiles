@@ -73,6 +73,31 @@ A buffer the current workspace claims moves here instead."
 (advice-add 'switch-to-buffer :around #'+ws-pin--follow-a)
 (advice-add 'persp-add-buffer :before-while #'+ws-pin--allow-add-a)
 
+;;; Layouts across buffer renames
+
+(defun +workspace--rename-in-state (state old new)
+  "Replace buffer name OLD with NEW throughout window STATE, in place."
+  (while (consp state)
+    (if (equal (car state) old)
+        (setcar state new)
+      (+workspace--rename-in-state (car state) old new))
+    (setq state (cdr state))))
+
+(defun +workspace--rename-in-layouts-a (fn &rest args)
+  "Call FN, `rename-buffer', with ARGS and carry the rename into layouts.
+A saved layout names its buffers, so a buffer renamed while its
+workspace is in the background drops out of it, and herdr renames an
+agent's buffer whenever its session title changes."
+  (let ((old (buffer-name)))
+    (prog1 (apply fn args)
+      (when-let* (((bound-and-true-p persp-mode))
+                  (new (buffer-name))
+                  ((not (equal old new))))
+        (dolist (persp (delq nil (persp-persps)))
+          (+workspace--rename-in-state (persp-window-conf persp) old new))))))
+
+(advice-add 'rename-buffer :around #'+workspace--rename-in-layouts-a)
+
 ;;; Workspaces pinned to a project
 
 (defun +workspace-project-root (&optional workspace)
@@ -381,6 +406,7 @@ nothing to do, so it stays out of the way for the rest of the visit."
 ;;; Finding things in a project
 
 (defvar herdr-status-buffer-name-function)
+(defvar herdr-status--filters)
 
 (defvar +project-find-dashboards
   (list
@@ -391,35 +417,42 @@ nothing to do, so it stays out of the way for the rest of the visit."
                    (and (featurep 'magit-status)
                         (let ((default-directory root))
                           (ignore-errors (magit-get-mode-buffer 'magit-status-mode)))))
-         :open #'magit-status-setup-buffer)
+         :open (lambda (root _worktree) (magit-status-setup-buffer root)))
    (list :name "*herdr-status*"
          :command 'herdr-project-status
          :buffer (lambda (_root)
                    (and (featurep 'herdr-status)
                         (get-buffer (funcall herdr-status-buffer-name-function))))
-         :open (lambda (root)
+         :open (lambda (root worktree)
                  (let ((default-directory root))
-                   (herdr-project-status))))
+                   (herdr-project-status))
+                 (with-current-buffer (funcall herdr-status-buffer-name-function)
+                   (cond
+                    (worktree (let ((default-directory root))
+                                (herdr-status-add-filter 'worktree)))
+                    ((assq 'worktree herdr-status--filters)
+                     (herdr-status-remove-filter 'worktree))))))
    (list :name "*memex-status*"
          :command 'memex-project-status
          :buffer (lambda (root)
                    (and (featurep 'memex-status)
                         (get-buffer (memex-status-project-buffer-name root))))
-         :open #'memex-project-status)
+         :open (lambda (root _worktree) (memex-project-status root)))
    (list :name "*tropos-status*"
          :command 'tropos-status
          :buffer (lambda (root)
                    (and (featurep 'tropos-status)
                         (get-buffer (tropos-status-buffer-name (tropos-directory root)))))
-         :open #'tropos-status))
+         :open (lambda (root _worktree) (tropos-status root))))
   "Status dashboards `+project/find' offers for a project.
 Each entry is a plist.  :name labels the dashboard in the picker.
 :buffer takes a project root and returns the dashboard buffer already
-open for it, or nil.  :open takes a root and shows the dashboard,
-opening it when it is not; its package may not be loaded yet, and
-then nothing of it is open.  An entry is offered when its :command is
-defined and its optional :when accepts the root.  herdr keeps one
-dashboard for every project, which opening scopes to this one.")
+open for it, or nil.  :open takes a root and whether to scope to that
+worktree alone, and shows the dashboard, opening it when it is not; its
+package may not be loaded yet, and then nothing of it is open.  An entry
+is offered when its :command is defined and its optional :when accepts
+the root.  herdr keeps one dashboard for every project, which opening
+scopes to this one, and to the worktree when asked.")
 
 (defun +project-find--dashboards (root)
   "Return (NAME . (ENTRY . STATE)) for each dashboard ROOT can open.
@@ -438,8 +471,9 @@ dashboard updates it in place."
 (defvar magit-display-buffer-function)
 (defvar magit-display-buffer-noselect)
 
-(defun +project-find--start (entry root)
+(defun +project-find--start (entry root worktree)
   "Open ENTRY's dashboard for ROOT without showing it, and return its buffer.
+WORKTREE scopes it to ROOT's worktree alone.
 The package loads before the display bindings are made, so what its
 configuration sets while loading is not undone when they end."
   (let ((command (plist-get entry :command)))
@@ -452,7 +486,7 @@ configuration sets while loading is not undone when they end."
          (magit-display-buffer-function #'ignore)
          (magit-display-buffer-noselect t))
     (save-current-buffer
-      (funcall (plist-get entry :open) root)))
+      (funcall (plist-get entry :open) root worktree)))
   (funcall (plist-get entry :buffer) root))
 
 (defun +project-find--redraw (minibuffer)
@@ -469,8 +503,9 @@ are dropped first for a dashboard's new state to show."
 (defvar +project-find-history nil
   "Inputs `+project/find' was given.")
 
-(defun +project-find--dashboard-state (root dashboards)
+(defun +project-find--dashboard-state (root dashboards worktree)
   "Return the state constructor for the DASHBOARDS of ROOT.
+WORKTREE scopes them to ROOT's worktree alone.
 Once the picker is up, each dashboard not open yet starts off screen in
 turn, waiting while there is typing to handle, and the picker redraws
 as each one is ready.  Leaving the picker drops the ones still waiting.
@@ -488,7 +523,7 @@ Open dashboards are previewed."
                      (t
                       (let ((cell (cdr (pop waiting))))
                         (setcdr cell (condition-case err
-                                         (or (+project-find--start (car cell) root)
+                                         (or (+project-find--start (car cell) root worktree)
                                              "did not open")
                                        (error (error-message-string err))))
                         (+project-find--redraw minibuffer)
@@ -515,8 +550,9 @@ Open dashboards are previewed."
     ((and (pred stringp) message) message)
     (_ "not open")))
 
-(defun +project-find--sources (root)
-  "Return the consult sources for project ROOT, dashboards first."
+(defun +project-find--sources (root &optional worktree)
+  "Return the consult sources for project ROOT, dashboards first.
+WORKTREE scopes the dashboards to ROOT's worktree alone."
   (let* ((dashboards (+project-find--dashboards root))
          (dashboard-buffers (cl-remove-if-not #'bufferp (mapcar #'cddr dashboards))))
     (list
@@ -525,9 +561,9 @@ Open dashboards are previewed."
         :face     consult-buffer
         :items    ,dashboards
         :annotate ,#'+project-find--dashboard-annotation
-        :state    ,(+project-find--dashboard-state root dashboards)
+        :state    ,(+project-find--dashboard-state root dashboards worktree)
         :action   ,(lambda (cand)
-                     (funcall (plist-get (car cand) :open) root)))
+                     (funcall (plist-get (car cand) :open) root worktree)))
      `( :name     "Project Buffer"
         :narrow   ?b
         :category buffer
@@ -568,12 +604,14 @@ first, as Vertico would sort them."
       files)))
 
 ;;;###autoload
-(defun +project/find (&optional root invalidate)
+(defun +project/find (&optional root invalidate worktree)
   "Visit a status dashboard, buffer or file of project ROOT.
 The project's dashboards come first, whether or not they are open yet,
 then its buffers, then its files.  A name matching none of them opens as
 a new file.  ROOT defaults to the current project.  INVALIDATE, which a
-prefix argument asks for, rereads the project's files first."
+prefix argument asks for, rereads the project's files first.  WORKTREE
+scopes the dashboards to ROOT's worktree alone, where a repository's
+dashboard would otherwise take in all of its worktrees."
   (interactive (list nil current-prefix-arg))
   (require 'consult)
   (require 'projectile)
@@ -582,7 +620,7 @@ prefix argument asks for, rereads the project's files first."
     (when invalidate
       (let ((default-directory root))
         (projectile-invalidate-cache nil)))
-    (let ((selected (consult--multi (+project-find--sources root)
+    (let ((selected (consult--multi (+project-find--sources root worktree)
                                     :prompt (format "Find in %s: "
                                                     (projectile-project-name root))
                                     :require-match (confirm-nonexistent-file-or-buffer)
@@ -591,23 +629,56 @@ prefix argument asks for, rereads the project's files first."
       (unless (plist-get (cdr selected) :match)
         (find-file (expand-file-name (car selected) root))))))
 
+(defun +project-find--read-worktree ()
+  "Read a worktree of the current repository, offering it by branch."
+  (require 'magit)
+  (let* ((candidates (mapcar (lambda (worktree)
+                               (cons (abbreviate-file-name (car worktree)) worktree))
+                             (or (magit-list-worktrees)
+                                 (user-error "Not in a git repository"))))
+         (annotation (lambda (candidate)
+                       (when-let* ((worktree (cdr (assoc candidate candidates))))
+                         (concat "   " (or (nth 2 worktree)
+                                           (and (nth 1 worktree)
+                                                (substring (nth 1 worktree) 0 7))
+                                           "")))))
+         (choice (completing-read
+                  "Worktree: "
+                  (lambda (string predicate action)
+                    (if (eq action 'metadata)
+                        `(metadata (annotation-function . ,annotation)
+                                   (category . file))
+                      (complete-with-action action candidates string predicate)))
+                  nil t nil nil (abbreviate-file-name (magit-toplevel)))))
+    (car (cdr (assoc choice candidates)))))
+
+;;;###autoload
+(defun +project/find-worktree (worktree &optional invalidate)
+  "Visit a status dashboard, buffer or file of WORKTREE alone.
+INVALIDATE, which a prefix argument asks for, rereads its files first."
+  (interactive (list (+project-find--read-worktree) current-prefix-arg))
+  (+project/find worktree invalidate t))
+
 ;;; Opening workspaces by project
 
 (defun +workspace--known-projects ()
   "Return the project roots worth offering, most recent first.
 Both project systems keep their list in a file they only read once
-loaded, so this loads them rather than offering an empty picker."
+loaded, so this loads them rather than offering an empty picker.  A
+linked worktree is offered as the repository it was checked out from,
+and a directory that no longer exists is not offered."
   (require 'projectile nil t)
   (when (and (fboundp 'projectile-load-known-projects)
              (null (bound-and-true-p projectile-known-projects)))
     (projectile-load-known-projects))
   (delete-dups
-   (delq nil
-         (append (and (bound-and-true-p projectile-known-projects)
-                      (mapcar #'expand-file-name projectile-known-projects))
-                 (and (fboundp 'project-known-project-roots)
-                      (mapcar #'expand-file-name (project-known-project-roots)))
-                 (mapcar #'+workspace-project-root (+workspace-list-names))))))
+   (cl-loop for root in (append (bound-and-true-p projectile-known-projects)
+                                (and (fboundp 'project-known-project-roots)
+                                     (project-known-project-roots))
+                                (mapcar #'+workspace-project-root (+workspace-list-names)))
+            when (and root (file-directory-p root))
+            collect (file-name-as-directory
+                     (file-truename (+workspace--main-worktree (expand-file-name root)))))))
 
 (defun +workspace--project-annotation (root)
   "Return the annotation for project ROOT in the project picker."
@@ -654,7 +725,7 @@ a second workspace for the same directory instead.  FIND-FILE goes on to
 ask for a file in the project, and leaves the workspace on its scratch
 buffer when that prompt is dismissed."
   (interactive (list (+workspace--read-project) current-prefix-arg t))
-  (let* ((root (file-truename (expand-file-name root)))
+  (let* ((root (file-truename (+workspace--main-worktree (expand-file-name root))))
          (existing (+workspace-for-project root))
          (name (cond
                 ((not existing) (+workspace-create-for-project root))
@@ -664,7 +735,6 @@ buffer when that prompt is dismissed."
                  (+workspace-create-for-project root))
                 (t existing))))
     (+workspace-switch name)
-    (+workspace-pins-show-root-buffer)
     (+workspace-message (format "Workspace '%s' on %s" name (abbreviate-file-name root))
                         'success)
     (when find-file
@@ -676,7 +746,8 @@ buffer when that prompt is dismissed."
 Dismissing the prompt leaves the scratch buffer the workspace opened on."
   (condition-case nil
       (+project/find root)
-    (quit (+workspace-pins-show-root-buffer))))
+    (quit (when-let* ((buffer (+workspace-pins-root-buffer)))
+            (switch-to-buffer buffer)))))
 
 (defun +workspace-buffer-directory (buffer)
   "Return the directory BUFFER sits in.
@@ -859,24 +930,6 @@ opens the buffer empty rather than restoring what was left in it."
           (delete-window window)
         (pop-to-buffer buffer))
     (doom/toggle-scratch-buffer arg)))
-
-(defun +workspace-pins-show-root-buffer ()
-  "Show the current workspace's root buffer when nothing real is on screen.
-What the workspace shows is its windows, not the buffer that happened to
-be current when it was activated: an activation hook runs wherever the
-command that switched came from, and a restored layout full of work is
-still a layout to leave alone."
-  (when-let* (((not (cl-some (lambda (window)
-                               (doom-real-buffer-p (window-buffer window)))
-                             (window-list))))
-              (buffer (+workspace-pins-root-buffer)))
-    (switch-to-buffer buffer)))
-
-(defun +workspace-pins--follow-project-h (&rest _)
-  "Open the activated workspace on its own root buffer."
-  (+workspace-pins-show-root-buffer))
-
-(add-hook 'persp-activated-functions #'+workspace-pins--follow-project-h)
 
 ;;; Sessions
 
