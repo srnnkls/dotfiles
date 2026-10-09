@@ -226,7 +226,14 @@ daemon serving only terminal clients has to ask the defaults database instead."
 
 (setq mac-pass-command-to-system nil)
 
+(defun +macos/lock-screen ()
+  "Lock the screen, standing in for the Cmd-Ctrl-Q that Emacs now keeps."
+  (interactive)
+  (call-process "/usr/bin/python3" nil 0 nil "-c"
+                "import ctypes; ctypes.CDLL('/System/Library/PrivateFrameworks/login.framework/Versions/Current/login').SACLockScreenImmediate()"))
+
 (map!
+ :g "C-s-q" #'+macos/lock-screen
  :nivg "s-<return>" #'+embark-act-mru
  :nivg "s-S-<return>" #'embark-act
  :nivg [C-return] #'+embark-act-mru
@@ -265,12 +272,15 @@ daemon serving only terminal clients has to ask the defaults database instead."
    :g "s-6"   (λ! (+workspace/switch-to 5))
    :g "s-7"   (λ! (+workspace/switch-to 6))
    :g "s-8"   (λ! (+workspace/switch-to 7))
-   :g "s-9"   (λ! (+workspace/switch-to 8))
-   :g "s-0"   #'+workspace/switch-to-last
+   :ng "s-9"  (λ! (+workspace/switch-to 8))
+   :g "s-0"   #'+workspace/switch-to-final
    :g "s-t"   #'+workspace/new
    :g "s-T"   #'+workspace/display
-   :g "s-["   #'+workspace/swap-left
-   :g "s-]"   #'+workspace/swap-right))
+   :g "s-["   #'+workspace/switch-left
+   :g "s-]"   #'+workspace/switch-right
+   :g "s-{"   #'+workspace/swap-left
+   :g "s-}"   #'+workspace/swap-right
+   :n "C-t"   nil))
 
 (load! "lisp/+tty-super")
 (map! :nivg "s-<escape>" #'+ghostty/toggle-mode)
