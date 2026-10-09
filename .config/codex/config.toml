@@ -23,7 +23,7 @@ screen_reader_detection_done = true
 "gpt-5.5" = 4
 "gpt-5.6-sol" = 4
 gpt-6-astra = 4
-"gpt-6.1-sol" = 3
+"gpt-6.1-sol" = 4
 
 [hooks.state]
 
@@ -61,7 +61,7 @@ trusted_hash = "sha256:37d96d555dc8d2de106fa6f7b27a35cd06c69cee51084b24911ee7e5b
 enabled = true
 
 [hooks.state."/Users/srnnkls/.codex/hooks.json:post_tool_use:2:0"]
-trusted_hash = "sha256:7b0823b3237ebf90ae9db734e3e3df7df030175ad3bdca30e988de5af14eb0a7"
+trusted_hash = "sha256:ab7eb6b7b7898f2d1704be178ec964f2d0ad6e7636242557a4e7c5a36619ab32"
 
 [hooks.state."/Users/srnnkls/.codex/hooks.json:post_tool_use:3:0"]
 trusted_hash = "sha256:ab7eb6b7b7898f2d1704be178ec964f2d0ad6e7636242557a4e7c5a36619ab32"

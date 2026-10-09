@@ -19,7 +19,7 @@
   "permissions": {
     "defaultMode": "auto"
   },
-  "model": "claude-opus-5-5[1m]",
+  "model": "opus",
   "hooks": {
     "PostModelSwitch": [
       {
@@ -73,6 +73,16 @@
         ]
       },
       {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/srnnkls/.local/bin/limen hook claude",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "AskUserQuestion|request_user_input",
         "hooks": [
           {
             "type": "command",
@@ -263,5 +273,6 @@
   "autoCompactEnabled": true,
   "switchModelsOnFlag": false,
   "autoContinueAtUsageLimit": false,
-  "skipAutoPermissionPrompt": true
+  "skipAutoPermissionPrompt": true,
+  "crossSessionInbound": "refuse"
 }
