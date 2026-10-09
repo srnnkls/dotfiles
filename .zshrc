@@ -14,7 +14,8 @@ export XDG_DATA_HOME="$HOME/.local/share"
 export XDG_CACHE_HOME="$HOME/.cache"
 
 if [[ -n "$INSIDE_EMACS" ]]; then
-    stty -echo
+    # Terminal emulators echo for themselves; an echo-off pty reads as a password prompt to ghostel.
+    [[ $TERM == dumb ]] && stty -echo
     bindkey -e
 fi
 
