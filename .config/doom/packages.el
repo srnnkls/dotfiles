@@ -129,3 +129,18 @@
 ;; (package! org :recipe (:commit "1b3cc4e4631a07c41632040439b73c1938714308"))
 ;; (package! pdf-tools)
 ;; (package! some-package)
+
+(package! limen :recipe (:host github :repo "srnnkls/limen")
+  :pin "eb80d767d3b5a9fcb60042daeaac53c7a64fddb4")
+(package! scholia :recipe (:host github :repo "srnnkls/scholia")
+  :pin "bb5d4fd637917a39ba4b923dd3f422225e6ce4f2")
+(package! herdr :recipe (:host github :repo "srnnkls/herdr.el" :files (:defaults "bin"))
+  :pin "d375de803e0520aab087092e0abe5d07eca0e69a")
+(package! cera :recipe (:host github :repo "srnnkls/cera")
+  :pin "da1cdd04547c4cda5e57dee6036a258efceb8eb5")
+(package! lectio :recipe (:host github :repo "srnnkls/lectio")
+  :pin "f51e16983121f32414b5893f6b43dd59d35db07b")
+(package! memex :recipe (:host github :repo "srnnkls/memex.el")
+  :pin "a03e8fbe94de157883f4ef3439e7e894afad19af")
+
+(load (expand-file-name "packages.local.el" doom-user-dir) t t)

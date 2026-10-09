@@ -26,8 +26,6 @@
   (setq standard-display-table (make-display-table)))
 (set-display-table-slot standard-display-table 0 ?…)
 
-(add-to-list 'load-path (expand-file-name "~/projects/limen"))
-(add-to-list 'load-path (expand-file-name "~/projects/tropos.el"))
 
 (setq use-default-font-for-symbols nil)
 (setq doom-font (font-spec :family "Liga Monaco" :size 12))
@@ -307,7 +305,6 @@ the protocol negotiated."
 ;; scholia
 
 (use-package! scholia
-  :load-path "~/projects/scholia"
   :commands (scholia-mode
              scholia-annotate
              scholia-edit-annotation
@@ -1584,14 +1581,13 @@ again."
     (herdr-status)))
 
 (use-package! herdr
-  :load-path "~/projects/herdr.el"
   :commands (herdr-attach-agent herdr-attach-pane herdr-attach-session
                                 herdr-assign-project-session herdr-jump)
   :init
   (set-popup-rule! "^\\*herdr: " :quit nil :ttl nil :side 'right :width 120
     :slot +agent-window-slot)
   (setq herdr-use-side-window nil
-        herdr-executable (expand-file-name "~/projects/herdr.el/bin/herdr-yield")
+        herdr-executable (expand-file-name "bin/herdr-yield" (file-name-directory (locate-library "herdr")))
         herdr-terminal-backend 'ghostel
         herdr-state-file (file-name-concat doom-state-dir "herdr/project-sessions.eld"))
   :config
@@ -1727,7 +1723,6 @@ again."
   (limen-usage-mode 1))
 
 (use-package! cera
-  :load-path "~/projects/cera"
   :defer t
   :init
   (setq cera-input-fontifier #'cera-fontify-input-as-markdown
@@ -1811,7 +1806,6 @@ the search's own minibuffer is up.")
   (message "memex query: %s" +memex-query-style))
 
 (use-package! memex
-  :load-path "~/projects/memex.el"
   :commands (memex-search memex-search-messages memex-search-sessions
                           memex-view-session memex-usage)
   :init
@@ -1827,27 +1821,22 @@ the search's own minibuffer is up.")
         "M-s s" #'memex-search-in-selected-session))
 
 (use-package! memex-status
-  :load-path "~/projects/memex.el"
   :commands (memex-status memex-project-status)
   :config
   (add-to-list 'evil-snipe-disabled-modes 'memex-status-mode))
 
 (use-package! memex-herdr
-  :load-path "~/projects/memex.el"
   :commands (memex-herdr-resume memex-herdr-open-agent-session
                                 memex-herdr-switch-session
                                 memex-herdr-dispatch memex-herdr-search))
 
 (use-package! memex-anchor
-  :load-path "~/projects/memex.el"
   :commands (memex-anchor-show))
 
 (use-package! memex-org
-  :load-path "~/projects/memex.el"
   :commands memex-org-capture)
 
 (use-package! memex-embark
-  :load-path "~/projects/memex.el"
   :after (memex embark))
 
 (use-package! memex-evil
