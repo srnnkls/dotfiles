@@ -1706,6 +1706,13 @@ again."
   :config
   (limen-message-enable))
 
+(use-package! limen-herd
+  :after limen-hooks
+  :custom
+  (limen-herd-workspace-awareness t)
+  :config
+  (limen-herd-mode 1))
+
 (use-package! limen-model
   :after limen-hooks
   :config
