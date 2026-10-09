@@ -1746,6 +1746,7 @@ again."
   (limen-inbox-answer t)
   (limen-inbox-inline-notes t)
   (limen-inbox-answer-submit-eagerly t)
+  (limen-inbox-confirm-single-question nil)
   (limen-inbox-attached-only nil)
   :config
   (limen-inbox-mode 1))
