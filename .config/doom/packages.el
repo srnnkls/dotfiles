@@ -131,11 +131,11 @@
 ;; (package! some-package)
 
 (package! limen :recipe (:host github :repo "srnnkls/limen")
-  :pin "eb80d767d3b5a9fcb60042daeaac53c7a64fddb4")
+  :pin "d1c64fcc1aeb7355eda6b91610b1990f653fb857")
 (package! scholia :recipe (:host github :repo "srnnkls/scholia")
   :pin "bb5d4fd637917a39ba4b923dd3f422225e6ce4f2")
 (package! herdr :recipe (:host github :repo "srnnkls/herdr.el" :files (:defaults "bin"))
-  :pin "d375de803e0520aab087092e0abe5d07eca0e69a")
+  :pin "64089f84d1224d3fbc634f25f6f9bf68c2459da3")
 (package! cera :recipe (:host github :repo "srnnkls/cera")
   :pin "da1cdd04547c4cda5e57dee6036a258efceb8eb5")
 (package! lectio :recipe (:host github :repo "srnnkls/lectio")
