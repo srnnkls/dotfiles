@@ -1777,10 +1777,17 @@ A project's dashboard takes in all of its repository's worktrees."
 (use-package! limen-hooks
   :after limen-herdr
   :custom
-  (limen-hooks-review-edits t)
+  (limen-hooks-review-edits nil)
   (limen-hooks-context-attached-only t)
   :config
   (limen-hooks-mode 1))
+
+(use-package! limen-workon
+  :after limen-herdr
+  :config
+  (load! "lisp/+workon")
+  (setq limen-workon-providers (list +workon-issues +workon-scopes))
+  (limen-workon-mode 1))
 
 (use-package! limen-message
   :after limen-herdr
@@ -1873,9 +1880,13 @@ A project's dashboard takes in all of its repository's worktrees."
 (use-package! limen-herdr-transient
   :commands limen-herdr-transient)
 
+(use-package! limen-memex
+  :after limen-hooks
+  :config
+  (limen-memex-live-mode 1))
+
 ;; memex
 (use-package! lectio
-  :load-path "~/projects/lectio"
   :defer t)
 
 (defvar +memex-query-style 'evil
