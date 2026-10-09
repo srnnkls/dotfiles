@@ -5,7 +5,8 @@ ENABLE_CLAUDEAI_MCP_SERVERS = "false"
 GOPRIVATE = "github.com/srnnkls/*"
 GOBIN = "{{env.HOME}}/go/bin"
 GOG_HOME = "{{env.HOME}}/.local/share/gog/unscoped"
-GOG_KEYRING_BACKEND = "file"
+GOG_KEYRING_BACKEND = "keychain"
+GOG_ACCOUNT = "31724172+srnnkls@users.noreply.github.com"
 
 [settings]
 experimental = true
@@ -73,8 +74,8 @@ git-filter-repo = "latest"
 "github:jdx/fnox" = "latest"
 bat = "latest"
 "github:srnnkls/fas" = { version = "latest", prerelease = "true", minimum_release_age = "0s" }
-"github:srnnkls/henia" = { version = "0.1.0-alpha.17", prerelease = "true", minimum_release_age = "0s" }
-"github:srnnkls/phora" = { version = "0.4.1", minimum_release_age = "0s" }
+"github:srnnkls/henia" = { version = "0.1.0-alpha.18", prerelease = "true", minimum_release_age = "0s" }
+"github:srnnkls/phora" = { version = "0.4.2", minimum_release_age = "0s" }
 "github:srnnkls/moira" = { version = "0.1.0", minimum_release_age = "0s" }
 "npm:@googleworkspace/cli" = "latest"
 "npm:signal-db-cli" = "latest"
