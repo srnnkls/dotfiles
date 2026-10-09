@@ -131,7 +131,7 @@
 ;; (package! some-package)
 
 (package! limen :recipe (:host github :repo "srnnkls/limen")
-  :pin "d1c64fcc1aeb7355eda6b91610b1990f653fb857")
+  :pin "1dbe1081919abc45a3482ca1b177544dc3aa8b67")
 (package! scholia :recipe (:host github :repo "srnnkls/scholia")
   :pin "bb5d4fd637917a39ba4b923dd3f422225e6ce4f2")
 (package! herdr :recipe (:host github :repo "srnnkls/herdr.el" :files (:defaults "bin"))
