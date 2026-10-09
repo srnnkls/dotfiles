@@ -11,3 +11,6 @@ export PATH="$HOME/Library/Application Support/mbx/bin:$PATH"
 # mosh-server aborts without a UTF-8 locale; the non-interactive SSH env supplies none, so default one.
 : ${LANG:=en_US.UTF-8}
 export LANG
+
+# A mosh-server whose client has been gone for a day exits, along with the herdr client it hosts.
+export MOSH_SERVER_NETWORK_TMOUT=86400
