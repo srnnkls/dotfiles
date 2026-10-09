@@ -915,7 +915,10 @@ window it belongs in, and splitting that one is the thing to avoid."
   (add-hook 'ghostel-mode-hook #'+terminal/setup-fonts)
   (advice-add 'ghostel--open-link :around #'+ghostel-open-link-in-work-window-a)
   ;; Unforwarded, C-g stays `keyboard-quit'; Claude Code binds ^G to its external editor.
-  (setopt ghostel-keymap-exceptions (cons "C-g" ghostel-keymap-exceptions)))
+  (setopt ghostel-keymap-exceptions (cons "C-g" ghostel-keymap-exceptions))
+  ;; Evil state drives read-only mode; a stray C-g or RET in normal state must not leave it.
+  (setopt ghostel-readonly-fast-exit nil
+          ghostel-readonly-default-mode 'emacs))
 
 (defun +herdr/send-ctrl-b ()
   "Send one C-b to the program in a herdr pane, or pass it through elsewhere.
@@ -945,23 +948,89 @@ leaves insert state this sends it to the terminal."
       (evil-force-normal-state)
     (ghostel-send-key "escape")))
 
-(defun +herdr/escape-to-agent (buffer)
-  "Send a plain ESC in herdr terminal BUFFER to the agent it shows.
-An agent takes ESC as interrupt and dismiss, far more often than the
-pane needs normal state, which `C-c <escape>' still reaches."
-  (with-current-buffer buffer
-    (when (bound-and-true-p evil-ghostel-mode)
-      (setq evil-ghostel--escape-mode 'terminal))))
+(defun +ghostel/escape-to-terminal ()
+  "Send ESC to the terminal from normal state."
+  (interactive)
+  (ghostel-send-key "escape"))
+
+(defvar-local +ghostel--drawn-cursor-overlay nil
+  "Overlay painting over the cursor a program draws into its own text.")
+
+(defun +ghostel--mask-drawn-cursor ()
+  "Paint over the block a program draws in place of the hidden cursor.
+A program that hides the terminal cursor draws a static block of its own
+at the same cell, which would sit under the thin Emacs cursor."
+  (let ((pos ghostel--cursor-char-pos))
+    (if (and pos
+             (null ghostel--cursor-style)
+             (ghostel--terminal-input-mode-p)
+             (< pos (point-max))
+             (plist-get (ensure-list (get-text-property pos 'face)) :background))
+        (if +ghostel--drawn-cursor-overlay
+            (move-overlay +ghostel--drawn-cursor-overlay pos (1+ pos))
+          (setq +ghostel--drawn-cursor-overlay (make-overlay pos (1+ pos) nil t))
+          (overlay-put +ghostel--drawn-cursor-overlay 'face 'default))
+      (when +ghostel--drawn-cursor-overlay
+        (delete-overlay +ghostel--drawn-cursor-overlay)
+        (setq +ghostel--drawn-cursor-overlay nil)))))
+
+(defun +ghostel-cursor-h ()
+  "Let evil alone shape the cursor, thin wherever keys reach the terminal."
+  (when evil-ghostel-mode
+    (setq-local ghostel-ignore-cursor-change t)
+    (setq-local evil-emacs-state-cursor (list 'bar #'+evil-emacs-cursor-fn))
+    (evil-refresh-cursor)))
+
+(defun +ghostel-refresh-cursor-a (&rest _)
+  "Keep the evil cursor alone in a terminal buffer."
+  (when (bound-and-true-p evil-ghostel-mode)
+    (ghostel--cursor-blink-stop)
+    (evil-refresh-cursor)
+    (+ghostel--mask-drawn-cursor)))
+
+(defun +ghostel--enter-readonly-h ()
+  "Enter the read-only input mode on normal state entry."
+  (when (eq ghostel--input-mode 'semi-char)
+    (ghostel-readonly-enter)))
+
+(defun +ghostel--leave-readonly-h ()
+  "Return to terminal input on insert or Emacs state entry.
+Point keeps its column on the cursor row, which evil-ghostel then drives
+the terminal cursor to."
+  (when (memq ghostel--input-mode '(copy emacs))
+    (let ((column (and ghostel--cursor-char-pos
+                       (= (line-number-at-pos)
+                          (line-number-at-pos ghostel--cursor-char-pos))
+                       (current-column))))
+      (ghostel-readonly-exit)
+      (when (and column ghostel--cursor-char-pos)
+        (goto-char ghostel--cursor-char-pos)
+        (move-to-column column)))))
+
+(defun +ghostel-readonly-in-normal-h ()
+  "Keep this terminal read-only while evil is in normal state."
+  (if evil-ghostel-mode
+      (progn
+        (add-hook 'evil-normal-state-entry-hook #'+ghostel--enter-readonly-h nil t)
+        (add-hook 'evil-insert-state-entry-hook #'+ghostel--leave-readonly-h -10 t)
+        (add-hook 'evil-emacs-state-entry-hook #'+ghostel--leave-readonly-h -10 t))
+    (remove-hook 'evil-normal-state-entry-hook #'+ghostel--enter-readonly-h t)
+    (remove-hook 'evil-insert-state-entry-hook #'+ghostel--leave-readonly-h t)
+    (remove-hook 'evil-emacs-state-entry-hook #'+ghostel--leave-readonly-h t)))
 
 (use-package! evil-ghostel
   :after (ghostel evil)
   :hook (ghostel-mode . evil-ghostel-mode)
   :config
   (setq evil-ghostel-escape 'evil)
-  (add-hook 'herdr-buffer-functions #'+herdr/escape-to-agent)
+  (add-hook 'evil-ghostel-mode-hook #'+ghostel-cursor-h)
+  (add-hook 'evil-ghostel-mode-hook #'+ghostel-readonly-in-normal-h)
+  (advice-add 'ghostel--apply-cursor-style :after #'+ghostel-refresh-cursor-a)
+  (advice-add 'ghostel--enter-readonly-state :after #'+ghostel-refresh-cursor-a)
   (map! :map evil-ghostel-mode-map
         "C-c <escape>" #'+ghostel/escape-other
-        "C-c C-t" #'memex-herdr-open-agent-session
+        :n [escape] #'+ghostel/escape-to-terminal
+        :ni "C-t" #'memex-herdr-open-agent-session
         "C-c C-y" #'ghostel-copy-mode
         :i "C-h" (cmd! (ghostel-send-key "backspace"))
         :i "C-b" #'+herdr/send-ctrl-b
@@ -1840,8 +1909,10 @@ the search's own minibuffer is up.")
   :after (memex embark))
 
 (use-package! memex-evil
-  :load-path "~/projects/memex.el"
-  :after (memex-view evil))
+  :after (memex-view evil)
+  :config
+  (map! :map memex-session-mode-map
+        :n "C-t" #'memex-anchor-show))
 
 (defun +load-session-routing-h ()
   (load! "lisp/+server")
@@ -1972,7 +2043,6 @@ breaks every hook that walks the buffer list, magit's auto-revert first."
         :desc "Usage"          "u" #'memex-usage
         :desc "Toggle query style" "t" #'+memex/toggle-query-style
         :desc "Resume record"  "r" #'memex-herdr-resume
-        :desc "Show in agent"  "a" #'memex-anchor-show
         :desc "Capture to org" "c" #'memex-org-capture)))
 
 ;; agent-shell
