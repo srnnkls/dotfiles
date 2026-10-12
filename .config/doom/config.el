@@ -296,11 +296,75 @@ daemon serving only terminal clients has to ask the defaults database instead."
 (map! :nivg "C-." #'herdr-next-agent
       :nivg "C->" #'herdr-previous-agent)
 
-;; emacs-mac's mouse-position block calls an AppKit selector macOS 26.5 does not
-;; have: the GUI thread aborts in `doesNotRecognizeSelector:' and the Lisp thread
-;; waits on its semaphore forever.  Terminal frames go without a mouse until the
-;; port catches up.
-(remove-hook 'tty-setup-hook #'xterm-mouse-mode)
+(add-hook 'tty-setup-hook #'xterm-mouse-mode)
+
+(defun +tty-help-echo (message)
+  "Show help MESSAGE in GUI frames only; terminal frames stay quiet."
+  (when (display-graphic-p)
+    (tooltip-show-help-non-mode message)))
+
+(defun +tty-quiet-help-h ()
+  "Turn off terminal tooltips, which a tap on anything raises."
+  (when (bound-and-true-p tty-tip-mode)
+    (tty-tip-mode -1))
+  (setq show-help-function #'+tty-help-echo))
+
+(add-hook 'tty-setup-hook #'+tty-quiet-help-h 95)
+
+(defvar +tty-wheel-scroll-max-lines 6
+  "Most lines a terminal frame scrolls per wheel event, in a fast flick.")
+
+(defvar +tty-wheel-scroll-speed 0.03
+  "Seconds between wheel events at which each one scrolls a single line.
+Events arriving faster scroll proportionally more.")
+
+(defvar +tty-wheel--swipe nil
+  "Direction, time and smoothed event interval of the swipe in progress.")
+
+(defun +tty-wheel-lines (event)
+  "Return the lines EVENT scrolls, more the faster its swipe is going.
+The interval is smoothed so events the network delivers in a clump do not
+read as a flick."
+  (let* ((type (event-basic-type event))
+         (now (float-time))
+         (gap (pcase +tty-wheel--swipe
+                (`(,dir ,time ,avg)
+                 (if (and (eq dir type) (< (- now time) 0.15))
+                     (+ (* 0.5 avg) (* 0.5 (- now time)))
+                   0.05))
+                (_ 0.05))))
+    (setq +tty-wheel--swipe (list type now gap))
+    (max 1 (min +tty-wheel-scroll-max-lines
+                (round (/ +tty-wheel-scroll-speed (max gap 0.001)))))))
+
+(defun +tty-wheel-scroll-a (fn event &rest args)
+  "Scroll a terminal frame's window by `+tty-wheel-lines' a wheel event.
+A swipe on a touch screen reports its sideways drift as horizontal wheel
+events."
+  (let ((type (event-basic-type event)))
+    (cond ((display-graphic-p) (apply fn event args))
+          ((memq type '(wheel-up mouse-4 wheel-down mouse-5))
+           (let ((lines (+tty-wheel-lines event)))
+             (with-selected-window (posn-window (event-start event))
+               (ignore-errors
+                 (if (memq type '(wheel-down mouse-5))
+                     (scroll-up lines)
+                   (scroll-down lines)))))))))
+
+(dolist (fn '(mwheel-scroll mac-mwheel-scroll))
+  (advice-add fn :around #'+tty-wheel-scroll-a))
+
+(defun +tty-ghostel-scroll-forward-a (fn event button)
+  "Send a mouse-tracking program `+tty-wheel-lines' clicks per wheel event
+in a terminal frame, as it scrolls a line per click."
+  (if (display-graphic-p (window-frame (posn-window (event-start event))))
+      (funcall fn event button)
+    (let ((sent nil))
+      (dotimes (_ (+tty-wheel-lines event) sent)
+        (setq sent (or (funcall fn event button) sent))))))
+
+(with-eval-after-load 'ghostel
+  (advice-add 'ghostel--forward-scroll-event :around #'+tty-ghostel-scroll-forward-a))
 
 (defun +kkp-enable-early-h ()
   "Enable `global-kkp-mode' before any terminal frame exists.
@@ -313,6 +377,24 @@ the protocol negotiated."
     (global-kkp-mode 1)))
 
 (add-hook 'doom-after-init-hook #'+kkp-enable-early-h 95)
+
+(defun +kkp--translate-C-i (&rest _)
+  "Return [C-i] for a C-i that is not TAB, in a GUI frame or a KKP terminal.
+The tty module's KKP translation takes the global map's entry from the
+GUI one, which leaves C-i a TAB in every GUI frame."
+  (let ((keys (this-single-command-raw-keys)))
+    (if (and (> (length keys) 0)
+             (if (display-graphic-p)
+                 (not (or (cl-position 'tab keys) (cl-position 'kp-tab keys)))
+               (and (kkp--this-terminal-has-active-kkp-p)
+                    (> (length keys) 2)
+                    (equal (cl-subseq keys -3) [27 91 49])))
+             (key-binding (vconcat (cl-subseq keys 0 -1) [C-i]) nil t))
+        [C-i]
+      [?\C-i])))
+
+(after! kkp
+  (define-key key-translation-map [?\C-i] #'+kkp--translate-C-i))
 
 (use-package! mise
   :hook (after-init . global-mise-mode)
@@ -403,6 +485,16 @@ the protocol negotiated."
   (setq embark-indicators-bak embark-indicators)
   (setq embark-prompter #'embark-completing-read-prompter)
   (setq embark-indicators '(embark-highlight-indicator embark-isearch-highlight-indicator embark-minimal-indicator)))
+
+(after! vertico
+  (vertico-mouse-mode 1)
+  (defun +vertico-mouse-press (event)
+    "Choose the candidate pressed at EVENT, consuming its release first.
+A terminal reports the release without the candidate under it."
+    (interactive "e")
+    (read-key-sequence-vector nil)
+    (funcall (vertico-mouse--click "RET") event))
+  (define-key vertico-mouse-map [down-mouse-1] #'+vertico-mouse-press))
 
 (after! vertico-repeat
   (defun +vertico-repeat/get-candidate-from-session (session)
@@ -1731,6 +1823,18 @@ A project's dashboard takes in all of its repository's worktrees."
   '((herdr-status-label-foreground doom-modeline-buffer-file doom-modeline-buffer-modified)
     :foreground "#e5c07b"))
 
+(defun +herdr-status-recent-foreground-a (fn)
+  "Fall back to the agent shown most recently when no window shows one.
+A phone frame shows one buffer at a time, so herdr-status never sits
+beside the agent it was switched from."
+  (or (funcall fn)
+      (let ((entries (seq-filter #'herdr--entry-buffer
+                                 (herdr-status--agents herdr-status--entries))))
+        (when-let* ((buffer (cl-find-if (lambda (buffer)
+                                          (cl-find buffer entries :key #'herdr--entry-buffer))
+                                        (buffer-list))))
+          (herdr--entry-target (cl-find buffer entries :key #'herdr--entry-buffer))))))
+
 (use-package! herdr-status
   :commands (herdr-status herdr-project-status herdr-status-filter
                           herdr-status-switch herdr-status-toggle-project)
@@ -1746,6 +1850,7 @@ A project's dashboard takes in all of its repository's worktrees."
   (add-to-list 'evil-snipe-disabled-modes 'herdr-status-mode)
   ;; Each dashboard is named after the workspace current when it opens.
   (add-hook 'herdr-status-mode-hook #'+ws-pin-buffer-h)
+  (advice-add 'herdr-status--foreground-target :around #'+herdr-status-recent-foreground-a)
   ;; memex adds the dashboard's searches; pull it in before remapping them.
   (when (require 'memex-herdr nil t)
     (memex-herdr-install-dashboard))
@@ -1989,8 +2094,9 @@ the search's own minibuffer is up.")
 
 (add-hook 'doom-after-init-hook #'+load-session-routing-h 90)
 
-(defvar +term-workspace-name "term"
-  "Workspace that terminal (tty) frames live in.")
+;; tty frames
+
+(setq multiple-terminals-merge-keyboards t)
 
 (defun +term-frame-p (frame)
   "Non-nil when FRAME is an emacsclient tty frame.
@@ -1999,48 +2105,625 @@ The daemon's own initial frame is a tty frame too, but carries no client."
        (frame-parameter frame 'client)
        (not (display-graphic-p frame))))
 
-(defun +term-workspace-enter-h (frame)
-  "Put FRAME in the term workspace.
-`server-after-make-frame-hook' runs without selecting the new frame, so the
-frame has to come in as an argument."
-  (when (and (+term-frame-p frame)
-             (bound-and-true-p persp-mode))
-    (with-selected-frame frame
-      (+workspace-switch +term-workspace-name t))))
-
-(defun +term-workspace-exit-h (_frame)
-  "Drop the term workspace once its last tty frame is gone."
-  (when (and (bound-and-true-p persp-mode)
-             (+workspace-exists-p +term-workspace-name)
-             (not (cl-find-if #'+term-frame-p (frame-list))))
-    (+workspace-kill +term-workspace-name t)))
+(defun +term-gui-frame ()
+  "Return the GUI frame a tty frame mirrors, the focused one first."
+  (let ((frames (cl-remove-if-not
+                 (lambda (f) (and (display-graphic-p f) (frame-visible-p f)))
+                 (frame-list))))
+    (or (cl-find-if #'frame-focus-state frames) (car frames))))
 
 (defun +term-workspace-associate-a (fn frame &optional new-frame-p)
-  "Send tty frames straight to the term workspace.
-`+workspaces-associate-frame-fn' mints a fresh #N workspace per client frame,
-which the enter hook then switches away from, leaving it orphaned."
+  "Put tty frames in the workspace the GUI shows, or in main without one.
+`+workspaces-associate-frame-fn' mints a fresh #N workspace per client frame."
   (if (+term-frame-p frame)
       (when (bound-and-true-p persp-mode)
-        (with-selected-frame frame
-          (+workspace-switch +term-workspace-name t)
-          (persp-set-frame-buffer-predicate frame)))
+        (set-frame-parameter frame '+term-existing (buffer-list))
+        (let ((gui (+term-gui-frame)))
+          (with-selected-frame frame
+            (+workspace-switch (if gui
+                                   (with-selected-frame gui (+workspace-current-name))
+                                 +workspaces-main)
+                               t)
+            (persp-set-frame-buffer-predicate frame))))
     (funcall fn frame new-frame-p)))
 
 (advice-add '+workspaces-associate-frame-fn :around #'+term-workspace-associate-a)
 
-(defun +term-workspace-show-file-h (&rest _)
-  "Show the term workspace's own buffer instead of the fallback.
-A GUI frame switching into it restores the window configuration the workspace
-was born with, which is the dashboard the tty frame never displayed."
-  (when (and (equal (+workspace-current-name) +term-workspace-name)
-             (not (doom-real-buffer-p (current-buffer))))
-    (when-let* ((buf (cl-find-if #'doom-real-buffer-p (+workspace-buffer-list))))
-      (switch-to-buffer buf))))
+(defun +term-mirror-gui (frame)
+  "Show in tty FRAME what the GUI frame shows.
+A phone frame takes only the selected buffer; the GUI's layout does not fit."
+  (when-let* ((gui (+term-gui-frame)))
+    (let ((state (window-state-get (frame-root-window gui)))
+          (buffer (window-buffer (frame-selected-window gui))))
+      (with-selected-frame frame
+        (unless (and (not (frame-parameter frame '+phone))
+                     (ignore-errors
+                       (window-state-put state (frame-root-window frame) 'safe)
+                       t))
+          (delete-other-windows)
+          (switch-to-buffer buffer 'norecord))
+        (when-let* ((window (get-buffer-window buffer frame)))
+          (select-window window))))))
 
-(add-hook 'persp-activated-functions #'+term-workspace-show-file-h)
+;; Leaving a tty frame
 
-(add-hook 'after-make-frame-functions #'+term-workspace-enter-h 90)
-(add-hook 'after-delete-frame-functions #'+term-workspace-exit-h)
+(defvar +term-quit-kills-buffers t
+  "When non-nil, :q in a tty frame ends its client and kills the buffers it opened.
+A buffer counts as opened there when it was created during the session and
+shown in the frame; buffers with a live process or shown in another frame stay.")
+
+(defun +term-record-buffers-h (frame)
+  "Remember every buffer tty FRAME shows."
+  (when (+term-frame-p frame)
+    (let ((seen (frame-parameter frame '+term-buffers)))
+      (dolist (window (window-list frame 'nomini))
+        (cl-pushnew (window-buffer window) seen))
+      (set-frame-parameter frame '+term-buffers seen))))
+
+(add-hook 'window-buffer-change-functions #'+term-record-buffers-h)
+
+(defun +term-session-buffers (frame)
+  "Return the buffers tty FRAME opened that nothing else holds."
+  (let ((existing (frame-parameter frame '+term-existing)))
+    (cl-remove-if
+     (lambda (buffer)
+       (or (not (buffer-live-p buffer))
+           (memq buffer existing)
+           (get-buffer-process buffer)
+           (cl-some (lambda (window) (not (eq (window-frame window) frame)))
+                    (get-buffer-window-list buffer nil t))))
+     (frame-parameter frame '+term-buffers))))
+
+(defun +term-quit (&optional force)
+  "End the selected tty frame's client and kill the buffers it opened.
+Unsaved file buffers refuse without FORCE, as :q does."
+  (let* ((frame (selected-frame))
+         (buffers (+term-session-buffers frame)))
+    (unless force
+      (when-let* ((dirty (cl-find-if (lambda (b) (and (buffer-file-name b)
+                                                      (buffer-modified-p b)))
+                                     buffers)))
+        (user-error "No write since last change in %s (add ! to override)"
+                    (buffer-name dirty))))
+    (let ((kill-buffer-query-functions
+           (remq 'server-kill-buffer-query-function kill-buffer-query-functions)))
+      (dolist (buffer buffers)
+        (with-current-buffer buffer (set-buffer-modified-p nil))
+        (kill-buffer buffer)))
+    (server-delete-client (frame-parameter frame 'client))))
+
+(defun +term-quit-a (fn &optional force)
+  "Quit the tty session instead of a window when `+term-quit-kills-buffers'."
+  (if (and +term-quit-kills-buffers (+term-frame-p (selected-frame)))
+      (+term-quit force)
+    (funcall fn force)))
+
+(advice-add 'evil-quit :around #'+term-quit-a)
+
+(defun +term-skip-wconf-save-a (fn &optional frame &rest args)
+  "Keep tty frames from saving their layout into the workspace the GUI shares.
+Without a GUI frame the tty frame owns the layout, and a phone frame's
+single window never fits the workspace's."
+  (let ((frame (or frame (selected-frame))))
+    (unless (and (+term-frame-p frame)
+                 (or (frame-parameter frame '+phone) (+term-gui-frame)))
+      (apply fn frame args))))
+
+(advice-add 'persp-frame-save-state :around #'+term-skip-wconf-save-a)
+
+(defun +term-size-for-selected-frame (process windows)
+  "Size PROCESS to the smallest of WINDOWS on the selected frame.
+A terminal shown on the phone and in the GUI follows whichever is in use."
+  (window-adjust-process-window-size-smallest
+   process
+   (or (cl-remove-if-not (lambda (window) (eq (window-frame window) (selected-frame)))
+                         windows)
+       windows)))
+
+(defun +term-ghostel-size-a (fn &rest args)
+  "Size ghostel terminals to the selected frame's windows."
+  (let ((window-adjust-process-window-size-function #'+term-size-for-selected-frame))
+    (apply fn args)))
+
+(defun +term-ghostel-refit-h (&optional _frame)
+  "Refit the ghostel terminals the selected frame shows."
+  (dolist (window (window-list (selected-frame) 'nomini))
+    (when (with-current-buffer (window-buffer window) (derived-mode-p 'ghostel-mode))
+      (ghostel--adjust-size window))))
+
+(after! ghostel
+  (advice-add 'ghostel--adjust-size :around #'+term-ghostel-size-a)
+  (add-hook 'window-selection-change-functions #'+term-ghostel-refit-h)
+  (add-function :after after-focus-change-function #'+term-ghostel-refit-h))
+
+(defun +phone-remember-buffer-h (&rest _)
+  "Remember the buffer a phone frame shows in the workspace it leaves."
+  (let ((frame (selected-frame)))
+    (when-let* (((frame-parameter frame '+phone))
+                (name (safe-persp-name (get-frame-persp frame))))
+      (set-frame-parameter
+       frame '+phone-buffers
+       (cons (cons name (window-buffer (frame-selected-window frame)))
+             (assoc-delete-all name (frame-parameter frame '+phone-buffers)))))))
+
+(defun +phone-restore-buffer-h (frame persp &optional _new-frame-p)
+  "Show phone FRAME the buffer it left PERSP on, in place of PERSP's layout."
+  (when (frame-parameter frame '+phone)
+    (with-selected-frame frame
+      (let ((buffer (alist-get (safe-persp-name persp)
+                               (frame-parameter frame '+phone-buffers)
+                               nil nil #'equal)))
+        (delete-other-windows)
+        (set-window-buffer nil (if (buffer-live-p buffer)
+                                   buffer
+                                 (or (car (persp-buffer-list-restricted frame 2.5))
+                                     (doom-fallback-buffer))))))
+    t))
+
+(add-hook 'persp-before-deactivate-functions #'+phone-remember-buffer-h)
+(add-hook 'persp-restore-window-conf-filter-functions #'+phone-restore-buffer-h)
+
+(defun +term-route-files-to-main-a (fn files)
+  "Send the files a tty client hands over to main.
+Temp files stay where the edit was asked for."
+  (if (and (+term-frame-p (selected-frame))
+           (cl-some (lambda (entry)
+                      (let ((file (car-safe entry)))
+                        (and (stringp file)
+                             (not (+workspace-route--temp-file-p file)))))
+                    files))
+      +workspaces-main
+    (funcall fn files)))
+
+(with-eval-after-load '+workspaces
+  (advice-add '+workspace-route-destination-for-files :around #'+term-route-files-to-main-a))
+
+(defun +popup-normalize-copy-a (args)
+  "Hand `+popup--normalize-alist' a copy of the rule's alist.
+It clamps the width to the selected frame in place, so one popup in a narrow
+tty frame narrows that rule for every frame after it."
+  (cons (copy-tree (car args)) (cdr args)))
+
+(advice-add '+popup--normalize-alist :filter-args #'+popup-normalize-copy-a)
+
+;; phone frames: `e --phone' tags a tty frame with the +phone parameter
+
+(defvar +phone-popup-style 'full
+  "How a phone frame shows popups.
+`full': the popup fills the frame, and a mode line tag toggles between it
+and the buffer it covers.  `overlay': the popup is a side window that
+leaves the window underneath `window-safe-min-width' columns.")
+
+(defvar +phone-popup-min-width 0.98
+  "Least width of a left or right popup in a phone frame, as a frame fraction.
+The window underneath keeps `window-safe-min-width' columns.")
+
+(defun +phone-notify-size-change (window)
+  "Run WINDOW's buffer-local size change functions.
+Redisplay counts a resize made inside `window-size-change-functions' as
+already seen, so a terminal in WINDOW would keep its old width."
+  (dolist (fn (buffer-local-value 'window-size-change-functions (window-buffer window)))
+    (unless (eq fn t)
+      (funcall fn window))))
+
+(defun +phone-widen-side-windows-h (frame)
+  "Hold left and right side windows in phone FRAME to `+phone-popup-min-width'.
+A layout restored into the narrow frame scales its GUI-sized windows down."
+  (when (and (eq +phone-popup-style 'overlay) (frame-parameter frame '+phone))
+    (let* ((cols (frame-width frame))
+           (floor (min (- cols window-safe-min-width)
+                       (round (* +phone-popup-min-width cols)))))
+      (dolist (window (window-list frame 'nomini))
+        (when (memq (window-parameter window 'window-side) '(left right))
+          (let ((delta (- floor (window-total-width window))))
+            (when (and (> delta 0)
+                       (ignore-errors (window-resize window delta t t) t))
+              (+phone-notify-size-change window))))))))
+
+(add-hook 'window-size-change-functions #'+phone-widen-side-windows-h)
+
+(defun +phone-quiet-buffer-p (buffer _action)
+  "Return non-nil for log BUFFER a phone frame leaves to the echo area."
+  (and (frame-parameter nil '+phone)
+       (string-match-p "\\`\\*envrc\\*" (if (bufferp buffer) (buffer-name buffer) buffer))))
+
+(defun +phone-quiet-rule-h ()
+  "Keep `+phone-quiet-buffer-p' ahead of the rules `+popup-mode' installs."
+  (add-to-list 'display-buffer-alist
+               '(+phone-quiet-buffer-p display-buffer-no-window (allow-no-window . t))))
+
+(+phone-quiet-rule-h)
+(add-hook '+popup-mode-hook #'+phone-quiet-rule-h)
+
+(defun +phone-full-p (&optional frame)
+  "Return non-nil when FRAME shows popups full frame."
+  (and (eq +phone-popup-style 'full) (frame-parameter frame '+phone)))
+
+(defun +phone-popup-window (frame)
+  "Return the window FRAME shows its popup in: the selected one, unless a side
+window or the minibuffer."
+  (let ((window (frame-selected-window frame)))
+    (when (window-minibuffer-p window)
+      (setq window (or (with-selected-frame frame (minibuffer-selected-window))
+                       (frame-first-window frame))))
+    (if (or (window-minibuffer-p window) (window-parameter window 'window-side))
+        (get-largest-window frame)
+      window)))
+
+(defun +phone-set-window-buffer (window buffer)
+  "Show BUFFER in WINDOW and record it as the most recent buffer.
+`switch-to-buffer' would follow a pinned buffer to its workspace, and
+the restored layout's popups would fold back into here in turn."
+  (set-window-buffer window buffer)
+  (select-window window))
+
+(defun +phone-show (window buffer)
+  "Show popup BUFFER in WINDOW, remembering the buffer it covers."
+  (let ((frame (window-frame window))
+        (under (window-buffer window)))
+    (unless (eq under buffer)
+      (unless (eq under (frame-parameter frame '+phone-popup))
+        (set-frame-parameter frame '+phone-under under))
+      (+phone-set-window-buffer window buffer))
+    (set-frame-parameter frame '+phone-popup buffer)
+    window))
+
+(defun +phone-popup-buffer-a (fn buffer &optional alist)
+  "Show popups in a full phone frame as its one window."
+  (if (+phone-full-p)
+      (let ((frame (selected-frame)))
+        (+phone-flatten frame)
+        (select-window (+phone-show (+phone-popup-window frame) buffer)))
+    (funcall fn buffer alist)))
+
+(advice-add '+popup-buffer :around #'+phone-popup-buffer-a)
+
+(defun +phone-flatten (frame)
+  "Fold a full phone FRAME's popup windows into its popup.
+A side window that was selected keeps the frame showing its buffer."
+  (let* ((sides (cl-remove-if-not #'+popup-window-p (window-list frame 'nomini)))
+         (selected (frame-selected-window frame))
+         (popup (car (or (memq selected sides) sides))))
+    (when popup
+      (let ((buffer (window-buffer popup))
+            (raise (memq selected sides)))
+        (dolist (window sides)
+          (when (window-live-p window)
+            (ignore-errors (delete-window window))))
+        (if raise
+            (select-window (+phone-show (+phone-popup-window frame) buffer))
+          (set-frame-parameter frame '+phone-popup buffer))))))
+
+(defun +phone-under (frame)
+  "Return the buffer full phone FRAME's popup covers."
+  (let ((under (frame-parameter frame '+phone-under)))
+    (if (buffer-live-p under)
+        under
+      (other-buffer (frame-parameter frame '+phone-popup) t frame))))
+
+(defun +phone-toggle-popup (&optional event)
+  "Toggle the popup of the frame EVENT or the selected window is in.
+A full phone frame swaps between its popup and the buffer it covers;
+any other frame hides or restores its popup windows."
+  (interactive (list last-nonmenu-event))
+  (let* ((window (if (mouse-event-p event)
+                     (posn-window (event-start event))
+                   (selected-window)))
+         (frame (window-frame window)))
+    (if (not (+phone-full-p frame))
+        (with-selected-frame frame (+popup/toggle))
+      (let ((popup (frame-parameter frame '+phone-popup)))
+        (unless (buffer-live-p popup)
+          (user-error "No popup to toggle"))
+        (if (eq (window-buffer window) popup)
+            (+phone-set-window-buffer window (+phone-under frame))
+          (+phone-show window popup))
+        (select-window window)))))
+
+(map! :g "s-'" #'+phone-toggle-popup)
+
+(defun +phone-workspace-buffer-p (buffer)
+  "Return non-nil when BUFFER belongs to the current workspace.
+Status buffers such as magit's and herdr's are never added to it, so
+one whose directory lies in the workspace's project belongs too.  A
+remote directory is never asked, since asking opens a connection."
+  (or (+workspace-contains-buffer-p buffer)
+      (let ((directory (buffer-local-value 'default-directory buffer)))
+        (and (not (file-remote-p directory))
+             (equal (ignore-errors (+workspace-for-file directory))
+                    (+workspace-current-name))))))
+
+(defun +phone-recent-buffers (window)
+  "Return WINDOW's workspace buffers, most recently shown first, minus its own."
+  (cl-remove-if (lambda (buffer)
+                  (or (eq buffer (window-buffer window))
+                      (string-prefix-p " " (buffer-name buffer))
+                      (not (+phone-workspace-buffer-p buffer))))
+                (buffer-list (window-frame window))))
+
+(defun +phone-pick-recent (event)
+  "Show in EVENT's window a buffer read from its workspace's recent ones."
+  (interactive "e")
+  (let* ((window (posn-window (event-start event)))
+         (frame (window-frame window))
+         (names (mapcar #'buffer-name (+phone-recent-buffers window)))
+         (buffer (get-buffer
+                  (completing-read
+                   "Back to: "
+                   (lambda (string pred action)
+                     (if (eq action 'metadata)
+                         '(metadata (category . buffer) (display-sort-function . identity))
+                       (complete-with-action action names string pred)))
+                   nil t))))
+    (with-selected-window window
+      (switch-to-buffer buffer))
+    (unless (eq buffer (frame-parameter frame '+phone-popup))
+      (set-frame-parameter frame '+phone-under buffer))
+    (select-window window)))
+
+(defun +phone-back (event)
+  "Show in EVENT's window the workspace buffer shown before its own."
+  (interactive "e")
+  (let ((window (posn-window (event-start event))))
+    (when-let* ((buffer (car (+phone-recent-buffers window))))
+      (with-selected-window window
+        (switch-to-buffer buffer))
+      (select-window window))))
+
+(defvar +phone-popup-tag-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map [mode-line mouse-1] #'+phone-back)
+    (define-key map [mode-line s-mouse-1] #'+phone-pick-recent)
+    map)
+  "Mouse map of the mode line popup tag.")
+
+(defun +phone-leader-command (key)
+  "Call the command leader KEY runs, in the window clicked."
+  (let ((command (lookup-key doom-leader-map key)))
+    (call-interactively (or (command-remapping command) command))))
+
+(defun +mode-line-buffer-name-click (event)
+  "Switch workspace buffer from the mode line buffer name."
+  (interactive "e")
+  (with-selected-window (posn-window (event-start event))
+    (+phone-leader-command ",")))
+
+(defun +mode-line-buffer-name-super-click (event)
+  "Switch to any buffer from the mode line buffer name."
+  (interactive "e")
+  (with-selected-window (posn-window (event-start event))
+    (+phone-leader-command "<")))
+
+(define-key mode-line-buffer-identification-keymap [mode-line mouse-1] #'+mode-line-buffer-name-click)
+(define-key mode-line-buffer-identification-keymap [mode-line s-mouse-1] #'+mode-line-buffer-name-super-click)
+
+(defun +phone--previous-buffer (window)
+  "Return the buffer WINDOW showed before its current one.
+The mode line asks on every redisplay, so the answer is kept on WINDOW
+until its frame's buffer order, its buffer or the workspace changes."
+  (let ((key (list (+workspace-current-name) (window-buffer window)
+                   (buffer-list (window-frame window))))
+        (cache (window-parameter window '+phone-previous-buffer)))
+    (if (equal (car cache) key)
+        (cdr cache)
+      (let ((buffer (car (+phone-recent-buffers window))))
+        (set-window-parameter window '+phone-previous-buffer (cons key buffer))
+        buffer))))
+
+(defun +phone-popup-tag ()
+  "Return the mode line tag naming the buffer shown before the one being drawn."
+  (when-let* ((buffer (+phone--previous-buffer (selected-window)))
+              ((buffer-live-p buffer)))
+    (propertize (format " ◀ %s "
+                        (truncate-string-to-width
+                         (string-trim (buffer-name buffer) "[ *]+\\(?:herdr: \\)?" "[ *]+")
+                         14 nil nil "…"))
+                'face 'mode-line-emphasis
+                'mouse-face 'mode-line-highlight
+                'local-map +phone-popup-tag-map)))
+
+(defvar +phone-mode-line-format
+  '(:eval (list (+phone-popup-tag) (default-value 'mode-line-format)))
+  "Mode line of phone frame windows, popup buffers included.")
+
+(defvar +phone-flatten-runs nil
+  "Times of the latest popup folds, newest first.")
+
+(defun +phone-flatten-later (frame)
+  "Fold FRAME's popups, unless folding has run away with itself.
+A fold that shows a buffer can restore a layout holding another popup;
+more than five folds within a second stop with a message instead."
+  (when (frame-live-p frame)
+    (set-frame-parameter frame '+phone-flatten-pending nil)
+    (let ((now (float-time)))
+      (setq +phone-flatten-runs
+            (cons now (seq-take-while (lambda (time) (< (- now time) 1.0))
+                                      +phone-flatten-runs)))
+      (if (> (length +phone-flatten-runs) 5)
+          (message "Phone popup folding stopped: it kept re-triggering itself")
+        (with-selected-frame frame (+phone-flatten frame))))))
+
+(defun +phone-frame-h (frame)
+  "Give phone FRAME's windows the popup tag; keep a full one on one window."
+  (when (and (frame-live-p frame) (frame-parameter frame '+phone))
+    (when (and (+phone-full-p frame)
+               (not (frame-parameter frame '+phone-flatten-pending))
+               (cl-some #'+popup-window-p (window-list frame 'nomini)))
+      (set-frame-parameter frame '+phone-flatten-pending t)
+      (run-at-time 0 nil #'+phone-flatten-later frame))
+    (dolist (window (window-list frame 'nomini))
+      (unless (window-parameter window 'mode-line-format)
+        (set-window-parameter window 'mode-line-format +phone-mode-line-format)))))
+
+(add-hook 'window-state-change-functions #'+phone-frame-h)
+
+(defun +phone-backdrop-color (window)
+  "Return the background WINDOW's buffer paints, solaire's when it is dimmed."
+  (with-current-buffer (window-buffer window)
+    (face-background (if (bound-and-true-p solaire-mode) 'solaire-default-face 'default)
+                     (window-frame window) t)))
+
+(defun +phone-unsolaire (frame)
+  "Draw solaire's dimmed buffers and the mode line in FRAME on the plain background.
+Rootshell paints its status bar and keyboard tray in its theme's background,
+which only the plain one matches."
+  (dolist (face '(default fringe hl-line))
+    (let ((solaire (intern (format "solaire-%s-face" face))))
+      (when (facep solaire)
+        (set-face-background solaire (face-background face frame t) frame))))
+  (let ((plain (face-background 'default frame t)))
+    (dolist (face '(mode-line mode-line-active mode-line-inactive header-line
+                    solaire-mode-line-face solaire-mode-line-active-face
+                    solaire-mode-line-inactive-face solaire-header-line-face))
+      (when (facep face)
+        (set-face-background face plain frame)))))
+
+(defun +phone-backdrop-h (&optional frame force)
+  "Paint phone FRAME's terminal padding the selected window's background.
+FORCE resends the colour after a theme change."
+  (let ((frame (or frame (selected-frame))))
+    (when (and (frame-live-p frame) (frame-parameter frame '+phone)
+               (eq (terminal-live-p (frame-terminal frame)) t))
+      (when (or force (null (frame-parameter frame '+phone-backdrop)))
+        (+phone-unsolaire frame))
+      (let ((color (+phone-backdrop-color (frame-selected-window frame))))
+        (when (and (stringp color) (string-prefix-p "#" color)
+                   (or force (not (equal color (frame-parameter frame '+phone-backdrop)))))
+          (set-frame-parameter frame '+phone-backdrop color)
+          (send-string-to-terminal (format "\e]11;%s\a" color) (frame-terminal frame)))))))
+
+(defun +phone-backdrop-refresh-h ()
+  "Repaint every phone frame's padding in the new theme."
+  (dolist (frame (frame-list))
+    (+phone-backdrop-h frame t)))
+
+(defun +phone-backdrop-reset-h (frame)
+  "Give the terminal its own background back when phone FRAME goes."
+  (when (and (frame-parameter frame '+phone)
+             (eq (terminal-live-p (frame-terminal frame)) t))
+    (send-string-to-terminal "\e]111\a" (frame-terminal frame))))
+
+(add-hook 'window-buffer-change-functions #'+phone-backdrop-h)
+(add-hook 'window-selection-change-functions #'+phone-backdrop-h)
+(add-hook 'doom-load-theme-hook #'+phone-backdrop-refresh-h)
+(add-hook 'delete-frame-functions #'+phone-backdrop-reset-h)
+
+(defun +phone-strip-tap-a (fn event &rest args)
+  "Toggle the popup when a tap lands on the strip an overlay popup leaves."
+  (let* ((posn (event-start event))
+         (window (posn-window posn))
+         (frame (and (windowp window) (window-frame window))))
+    (if (and frame
+             (frame-parameter frame '+phone)
+             (not (+phone-full-p frame))
+             (null (posn-area posn))
+             (not (window-parameter window 'window-side))
+             (cl-some #'+popup-window-p (window-list frame 'nomini)))
+        (+phone-toggle-popup event)
+      (apply fn event args))))
+
+(dolist (fn '(mouse-drag-region evil-mouse-drag-region))
+  (advice-add fn :around #'+phone-strip-tap-a))
+
+(defun +phone-echo-area-click (event)
+  "Open *Messages* from a click on the echo area, except in a phone frame.
+On a phone the echo area sits right under the mode line a thumb aims for."
+  (interactive "e")
+  (unless (frame-parameter (window-frame (posn-window (event-start event))) '+phone)
+    (view-echo-area-messages)))
+
+(define-key minibuffer-inactive-mode-map [mouse-1] #'+phone-echo-area-click)
+
+(defun +phone-super-event (event)
+  "Return EVENT with super, ESC as the escape key the chords are bound to."
+  (event-apply-modifier (if (eq event ?\e) 'escape event) 'super 23 "s-"))
+
+(defun +phone-super-prefix (_prompt)
+  "Hand C-x @ s to `+phone-super-next', which reads with the full decoder."
+  [+phone-super-next])
+
+(defun +phone-super-next ()
+  "Run the next key, or tap, with super, prompting \"s-\".
+A second C-x @ s in a row locks super on instead."
+  (interactive)
+  (let ((keys (read-key-sequence-vector "s-")))
+    (if (equal keys [+phone-super-next])
+        (+phone-super-lock)
+      (when (let ((event (aref keys (1- (length keys)))))
+              (and (consp event) (memq 'down (event-modifiers event))))
+        (setq keys (read-key-sequence-vector nil)))
+      (let* ((keys (+phone-super-keys keys))
+             (command (key-binding keys t)))
+        (if (commandp command)
+            (progn (setq last-command-event (aref keys (1- (length keys)))
+                         this-command command)
+                   (call-interactively command nil keys))
+          (message "%s is undefined" (key-description keys)))))))
+
+(global-set-key [+phone-super-next] #'+phone-super-next)
+
+(defun +phone-super-keys (keys)
+  "Return KEYS with super on its last event, the one an area prefix leads to."
+  (let ((keys (copy-sequence keys)))
+    (aset keys (1- (length keys)) (+phone-super-event (aref keys (1- (length keys)))))
+    keys))
+
+(define-key function-key-map (kbd "C-x @ s") #'+phone-super-prefix)
+
+(defvar +phone-super-locked nil
+  "The terminal whose keys all get super, or nil.")
+
+(defun +phone-super-locked-key ()
+  "Run the command bound to the key just typed, with super."
+  (interactive)
+  (let* ((keys (vector (+phone-super-event last-input-event)))
+         (command (key-binding keys)))
+    (if (commandp command)
+        (progn (setq this-command command)
+               (call-interactively command nil keys))
+      (message "%s is undefined" (key-description keys)))))
+
+(defun +phone-super-lock-binding (command)
+  "Return COMMAND as a binding that exists only while super is locked here."
+  `(menu-item "" ,command :filter ,(lambda (cmd) (and (+phone-super-locked-here-p) cmd))))
+
+(defvar +phone-super-lock-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map [t] `(menu-item "" +phone-super-locked-key
+                          :filter ,(lambda (cmd)
+                                     (and (+phone-super-locked-here-p)
+                                          (not (consp last-input-event))
+                                          cmd))))
+    (define-key map (kbd "C-x @ s") (+phone-super-lock-binding #'+phone-super-unlock))
+    (define-key map (kbd "C-g") (+phone-super-lock-binding #'+phone-super-unlock))
+    map)
+  "Keymap active while super is locked; mouse events pass through.
+Its bindings vanish once the lock is off, so a copy left behind is inert.")
+
+(defun +phone-super-locked-here-p ()
+  "Return non-nil while the selected frame's terminal is super-locked."
+  (eq +phone-super-locked (frame-terminal)))
+
+(defun +phone-super-lock ()
+  "Give every key super until C-x @ s comes again."
+  (interactive)
+  (let ((terminal (frame-terminal)))
+    (setq +phone-super-locked terminal)
+    (when (eq (terminal-live-p terminal) t)
+      (send-string-to-terminal "\e]12;#ff8800\a" terminal))
+    (set-transient-map +phone-super-lock-map #'+phone-super-locked-here-p))
+  (message "s- locked"))
+
+(defun +phone-super-unlock ()
+  "Stop giving keys super."
+  (interactive)
+  (when (eq (terminal-live-p +phone-super-locked) t)
+    (send-string-to-terminal "\e]112\a" +phone-super-locked))
+  (setq +phone-super-locked nil)
+  (message "s- unlocked"))
+
+(add-to-list 'global-mode-string
+             '(:eval (when (+phone-super-locked-here-p) " s-🔒")))
 
 (defun +server-execute-in-frame-a (fn proc files nowait commands evalexprs dontkill frame tty-name)
   "Visit the client's files in the client's own FRAME.
@@ -2049,7 +2732,9 @@ selected, so with a GUI frame around, `et' opens a tty frame and then shows the
 file in the GUI window instead."
   (if (frame-live-p frame)
       (with-selected-frame frame
-        (funcall fn proc files nowait commands evalexprs dontkill frame tty-name))
+        (funcall fn proc files nowait commands evalexprs dontkill frame tty-name)
+        (when (and (+term-frame-p frame) (not files) (not commands))
+          (+term-mirror-gui frame)))
     (funcall fn proc files nowait commands evalexprs dontkill frame tty-name)))
 
 (advice-add 'server-execute :around #'+server-execute-in-frame-a)

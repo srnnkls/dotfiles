@@ -204,7 +204,7 @@ opens on a project switch are recognised by their name."
                 (+workspace-list-names))))
 
 (defvar +workspace-unpinnable-names
-  (delq nil (list +workspaces-main (bound-and-true-p +term-workspace-name)))
+  (list +workspaces-main)
   "Workspaces that never pin: they hold the session rather than a project.")
 
 (defun +workspace-pinnable-p (name)

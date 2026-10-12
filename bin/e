@@ -2,9 +2,37 @@
 
 "$(dirname "$0")/emacs-server-up" || exit 1
 
+# mosh-server drops the SSH variables, so the process tree has the last word.
+remote() {
+    [ -n "${SSH_CONNECTION:-}${SSH_TTY:-}" ] && return 0
+    pid=$$
+    while [ "${pid:-1}" -gt 1 ]; do
+        case "$(ps -o comm= -p "$pid")" in
+            *sshd*|*mosh-server*) return 0 ;;
+        esac
+        pid=$(ps -o ppid= -p "$pid" | tr -d ' ')
+    done
+    return 1
+}
+
+# A narrow terminal reached over ssh, tssh or mosh is a phone.
+remote_narrow() {
+    [ "$(tput cols 2>/dev/null || echo 0)" -lt "${E_PHONE_COLS:-120}" ] && remote
+}
+
+case "${1:-}" in
+    --phone) shift; phone=1 ;;
+    --gui) phone= ;;
+    *) remote_narrow && phone=1 ;;
+esac
+
+if [ -n "${phone:-}" ]; then
+    exec /usr/bin/env emacsclient -nw -F '((+phone . t))' "$@"
+fi
+
 if [ "${1:-}" != "--gui" ]; then
     exec "$(dirname "$0")/ghostty-mode" with passthrough \
-         /usr/bin/env emacsclient -nw "${@:-.}"
+         /usr/bin/env emacsclient -nw "$@"
 fi
 shift
 

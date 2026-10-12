@@ -1,0 +1,21 @@
+# rootshell: hand Emacs the cmd chords rootshell binds by default.
+# Copy, paste, font size and settings stay with rootshell.
+
+keybind = cmd+t=csi:116;9u
+keybind = cmd+s=csi:115;9u
+keybind = cmd+n=csi:110;9u
+keybind = cmd+w=csi:119;9u
+keybind = cmd+d=csi:100;9u
+keybind = cmd+f=csi:102;9u
+keybind = cmd+a=csi:97;9u
+keybind = cmd+k=csi:107;9u
+keybind = cmd+0=csi:48;9u
+keybind = cmd+1=csi:49;9u
+keybind = cmd+2=csi:50;9u
+keybind = cmd+3=csi:51;9u
+keybind = cmd+4=csi:52;9u
+keybind = cmd+5=csi:53;9u
+keybind = cmd+6=csi:54;9u
+keybind = cmd+7=csi:55;9u
+keybind = cmd+8=csi:56;9u
+keybind = cmd+9=csi:57;9u

@@ -12,7 +12,6 @@
 
 (defvar persp-mode t)
 (defvar +workspaces-main "main")
-(defvar +term-workspace-name "term")
 (defvar +workspace-new-functions nil)
 (defvar pins-test--workspaces nil)
 (defvar pins-test--current "main")
