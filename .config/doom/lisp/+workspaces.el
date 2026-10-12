@@ -663,28 +663,79 @@ dashboard would otherwise take in all of its worktrees."
       (unless (plist-get (cdr selected) :match)
         (find-file (expand-file-name (car selected) root))))))
 
+(defun +project-find--add-worktree (branch &optional start-point)
+  "Check BRANCH out under the repository's .worktrees and return the directory.
+START-POINT makes BRANCH a new branch from there, tracking it when it is
+a remote branch."
+  (let* ((root (car (car (magit-list-worktrees))))
+         (dir (file-name-as-directory
+               (expand-file-name (string-replace "/" "-" branch)
+                                 (expand-file-name ".worktrees" root))))
+         (args (if start-point
+                   (list "-b" branch (magit--expand-worktree dir) start-point)
+                 (list (magit--expand-worktree dir) branch))))
+    (unless (zerop (apply #'magit-run-git "worktree" "add" args))
+      (user-error "Could not add a worktree for %s" branch))
+    dir))
+
+(defun +project-find--worktree-sources ()
+  "Return the consult sources for the current repository's worktrees.
+Worktrees come first, the current one leading, then the local branches
+no worktree has checked out, then the remote branches with no local
+branch of their name."
+  (let* ((toplevel (or (magit-toplevel) (user-error "Not in a git repository")))
+         (worktrees (let* ((all (magit-list-worktrees))
+                           (current (cl-find toplevel all :key #'car :test #'file-equal-p)))
+                      (if current (cons current (remq current all)) all)))
+         (checked-out (delq nil (mapcar #'caddr worktrees)))
+         (locals (magit-list-local-branch-names)))
+    (list
+     `( :name     "Worktree"
+        :narrow   ?w
+        :category git-worktree
+        :face     consult-file
+        :items    ,(mapcar (lambda (worktree)
+                             (cons (abbreviate-file-name (car worktree)) (car worktree)))
+                           worktrees)
+        :annotate ,(lambda (candidate)
+                     (when-let* ((worktree (assoc (expand-file-name candidate) worktrees)))
+                       (concat "   "
+                               (or (nth 2 worktree)
+                                   (and (nth 1 worktree) (substring (nth 1 worktree) 0 7)))))))
+     `( :name     "Local Branch"
+        :narrow   ?l
+        :category magit-branch
+        :face     magit-branch-local
+        :items    ,(cl-set-difference locals checked-out :test #'equal))
+     `( :name     "Remote Branch"
+        :narrow   ?r
+        :category magit-branch
+        :face     magit-branch-remote
+        :items    ,(cl-remove-if
+                    (lambda (ref)
+                      (let ((branch (cdr (magit-split-branch-name ref))))
+                        (or (equal branch "HEAD") (member branch locals))))
+                    (magit-list-remote-branch-names))))))
+
 (defun +project-find--read-worktree ()
-  "Read a worktree of the current repository, offering it by branch."
+  "Read a worktree of the current repository, or a branch to give one.
+A branch without a worktree is checked out under the repository's
+.worktrees, a remote one as a local branch tracking it.  A name matching
+none of them becomes a new branch, from a starting point read next."
+  (require 'consult)
   (require 'magit)
-  (let* ((candidates (mapcar (lambda (worktree)
-                               (cons (abbreviate-file-name (car worktree)) worktree))
-                             (or (magit-list-worktrees)
-                                 (user-error "Not in a git repository"))))
-         (annotation (lambda (candidate)
-                       (when-let* ((worktree (cdr (assoc candidate candidates))))
-                         (concat "   " (or (nth 2 worktree)
-                                           (and (nth 1 worktree)
-                                                (substring (nth 1 worktree) 0 7))
-                                           "")))))
-         (choice (completing-read
-                  "Worktree: "
-                  (lambda (string predicate action)
-                    (if (eq action 'metadata)
-                        `(metadata (annotation-function . ,annotation)
-                                   (category . file))
-                      (complete-with-action action candidates string predicate)))
-                  nil t nil nil (abbreviate-file-name (magit-toplevel)))))
-    (car (cdr (assoc choice candidates)))))
+  (let* ((selected (consult--multi (+project-find--worktree-sources)
+                                   :prompt "Worktree: "
+                                   :sort nil))
+         (choice (car selected)))
+    (pcase (and (plist-get (cdr selected) :match)
+                (plist-get (cdr selected) :name))
+      ('nil (+project-find--add-worktree
+             choice (magit-read-starting-point (format "Create `%s' starting at" choice))))
+      ("Worktree" choice)
+      ("Local Branch" (+project-find--add-worktree choice))
+      ("Remote Branch"
+       (+project-find--add-worktree (cdr (magit-split-branch-name choice)) choice)))))
 
 ;;;###autoload
 (defun +project/find-worktree (worktree &optional invalidate)

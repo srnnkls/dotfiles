@@ -109,37 +109,10 @@ branch name with the start-point's name (sans remote prefix)."
            default-start)
         (list branch (magit-read-starting-point prompt branch default-start))))))
 
-(defun +magit-worktree-checkout-or-branch ()
-  "Hybrid worktree command: pick a local branch, remote branch, or new name.
-- Local branch  → check it out into a new worktree.
-- Remote branch → create a tracking local branch + worktree.
-- New name      → prompt for start-point, create new branch + worktree."
-  (interactive)
-  (let* ((locals  (magit-list-local-branch-names))
-         (remotes (magit-list-remote-branch-names))
-         (choices (delete-dups (append locals remotes)))
-         (input   (magit-completing-read
-                   "Worktree (branch / remote / new name)"
-                   choices nil nil nil 'magit-revision-history)))
-    (cond
-     ((member input locals)
-      (let ((dir (magit--read-worktree-directory input)))
-        (when (zerop (magit-run-git "worktree" "add"
-                                    (magit--expand-worktree dir) input))
-          (magit-diff-visit-directory dir))))
-     ((member input remotes)
-      (let* ((local-name (+magit--strip-remote-prefix input))
-             (dir (magit--read-worktree-directory local-name)))
-        (when (zerop (magit-run-git "worktree" "add" "-b" local-name
-                                    (magit--expand-worktree dir) input))
-          (magit-diff-visit-directory dir))))
-     (t
-      (let* ((start-point (magit-read-starting-point
-                           (format "Create `%s' starting at" input)))
-             (dir (magit--read-worktree-directory input)))
-        (when (zerop (magit-run-git "worktree" "add" "-b" input
-                                    (magit--expand-worktree dir) start-point))
-          (magit-diff-visit-directory dir)))))))
+(defun +magit-status-worktree (worktree)
+  "Show the status of WORKTREE, read like `+project/find-worktree' reads one."
+  (interactive (list (+project-find--read-worktree)))
+  (magit-status-setup-buffer worktree))
 
 (provide '+magit)
 ;;; +magit.el ends here

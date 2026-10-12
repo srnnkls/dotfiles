@@ -540,7 +540,7 @@ Falls back to `vertico-previous' when the candidate names no buffer."
 (map! :leader
       :prefix "g"
       :desc "Find in worktree" :n "w" #'+project/find-worktree
-      :n "W" #'+magit-worktree-checkout-or-branch)
+      :desc "Status of worktree" :n "W" #'+magit-status-worktree)
 
 (setq +gptel-workspace-buffer-alist '())
 
