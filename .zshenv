@@ -8,6 +8,9 @@ export PATH="/opt/homebrew/bin:$PATH"
 # Shells that never run `mise activate` would otherwise resolve rustup's cargo and bypass the mbx build cache.
 export PATH="$HOME/Library/Application Support/mbx/bin:$PATH"
 
+# `tssh --udp host` likewise runs `ssh host tsshd`, which mise installs; appended so `mise activate` keeps precedence.
+export PATH="$PATH:$HOME/.local/share/mise/shims"
+
 # mosh-server aborts without a UTF-8 locale; the non-interactive SSH env supplies none, so default one.
 : ${LANG:=en_US.UTF-8}
 export LANG

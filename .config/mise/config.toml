@@ -95,6 +95,8 @@ tombi = "latest"
 pitchfork = "latest"
 "go:tailscale.com/cmd/tailscaled" = "1.102.2"
 mr-boxington = "latest"
+tssh = "latest"
+"github:trzsz/tsshd" = "latest"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"
