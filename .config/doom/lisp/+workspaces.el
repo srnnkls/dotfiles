@@ -115,7 +115,7 @@ agent's buffer whenever its session title changes."
   (let ((dotgit (expand-file-name ".git" root)))
     (when (file-regular-p dotgit)
       (with-temp-buffer
-        (insert-file-contents dotgit)
+        (insert-file-contents-literally dotgit)
         (goto-char (point-min))
         (when (looking-at "gitdir:[ \t]*\\(.*\\)")
           (let ((worktree-gitdir (string-trim (match-string 1))))
@@ -139,11 +139,29 @@ directory the worktree sits in."
       (+workspace--worktree-parent-by-path root)
       root))
 
+(defvar +workspace--disk-cache (make-hash-table :test #'equal)
+  "Answers of filesystem lookups by key, each with the time it was made.")
+
+(defvar +workspace-disk-cache-ttl 60
+  "Seconds a filesystem lookup is reused before the disk is asked again.")
+
+(defun +workspace--cached (key compute)
+  "Return the answer cached under KEY, calling COMPUTE once it is stale."
+  (let ((cached (gethash key +workspace--disk-cache)))
+    (if (and cached (< (- (float-time) (car cached)) +workspace-disk-cache-ttl))
+        (cdr cached)
+      (let ((value (funcall compute)))
+        (puthash key (cons (float-time) value) +workspace--disk-cache)
+        value))))
+
 (defun +workspace-project-of (path)
   "Return the project root PATH belongs to.
 A linked git worktree resolves to the project it was checked out from."
-  (when-let* ((root (doom-project-root path)))
-    (file-truename (+workspace--main-worktree root))))
+  (+workspace--cached
+   (cons 'project path)
+   (lambda ()
+     (when-let* ((root (doom-project-root path)))
+       (file-truename (+workspace--main-worktree root))))))
 
 (defun +workspace--project-name (root)
   "Return the workspace name project ROOT gets."
@@ -157,7 +175,8 @@ project should not be taken over by it.  Workspaces opened for the
 project carry a flag, which survives renaming them, and the ones Doom
 opens on a project switch are recognised by their name."
   (and (when-let* ((pinned (+workspace-project-root name)))
-         (ignore-errors (file-equal-p pinned root)))
+         (+workspace--cached (list 'same pinned root)
+                             (lambda () (ignore-errors (file-equal-p pinned root)))))
        (or (persp-parameter '+workspace-project-owned (+workspace-get name t))
            (let ((expected (+workspace--project-name root)))
              (or (equal name expected)
