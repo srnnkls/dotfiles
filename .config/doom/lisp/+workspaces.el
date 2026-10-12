@@ -1,4 +1,4 @@
-;;; lisp/+workspace-pins.el -*- lexical-binding: t; -*-
+;;; lisp/+workspaces.el -*- lexical-binding: t; -*-
 
 (require 'cl-lib)
 (require 'server)
@@ -229,7 +229,7 @@ Directories outside a project stay put too."
               (root (+workspace-project-of directory)))
     (+workspace--destination-for root)))
 
-(defun +workspace-pins--pin-new-workspace-a (name &rest _)
+(defun +workspaces--pin-new-workspace-a (name &rest _)
   "Pin the workspace NAME to a project when nothing pinned it yet."
   (when-let* ((persp (+workspace-get name t))
               ((not (persp-parameter '+workspace-project persp))))
@@ -237,11 +237,11 @@ Directories outside a project stay put too."
                          (file-truename (or (doom-project-root) default-directory))
                          persp)))
 
-(advice-add '+workspace-new :after #'+workspace-pins--pin-new-workspace-a)
+(advice-add '+workspace-new :after #'+workspaces--pin-new-workspace-a)
 
 ;;; Showing which workspaces are pinned
 
-(defun +workspace-pins--tabline-a (&optional names)
+(defun +workspaces--tabline-a (&optional names)
   "Render the workspace tabs, bracketing pinned ones and parenthesising the rest."
   (let ((names (or names (+workspace-list-names)))
         (current (+workspace-current-name)))
@@ -257,7 +257,7 @@ Directories outside a project stay put too."
                                '+workspace-tab-face)))
      " ")))
 
-(advice-add '+workspace--tabline :override #'+workspace-pins--tabline-a)
+(advice-add '+workspace--tabline :override #'+workspaces--tabline-a)
 
 (defun +workspace--switch-affixation (names)
   "Prefix each of NAMES with its tab number, suffix pinned ones with their root."
@@ -738,15 +738,15 @@ buffer when that prompt is dismissed."
     (+workspace-message (format "Workspace '%s' on %s" name (abbreviate-file-name root))
                         'success)
     (when find-file
-      (+workspace-pins--find-file root))
+      (+workspaces--find-file root))
     name))
 
-(defun +workspace-pins--find-file (root)
+(defun +workspaces--find-file (root)
   "Ask for a file in project ROOT, or stay on the workspace's root buffer.
 Dismissing the prompt leaves the scratch buffer the workspace opened on."
   (condition-case nil
       (+project/find root)
-    (quit (when-let* ((buffer (+workspace-pins-root-buffer)))
+    (quit (when-let* ((buffer (+workspaces-root-buffer)))
             (switch-to-buffer buffer)))))
 
 (defun +workspace-buffer-directory (buffer)
@@ -900,7 +900,7 @@ This is the only way a workspace changes the project it belongs to."
     (message "Workspace '%s' pinned to %s"
              (+workspace-current-name) (abbreviate-file-name root))))
 
-(defun +workspace-pins-root-buffer (&optional workspace dont-restore)
+(defun +workspaces-root-buffer (&optional workspace dont-restore)
   "Return WORKSPACE's own scratch buffer, rooted at the project it holds.
 A workspace that holds no project has none: the fallback buffer serves
 it, and that one belongs to the session rather than to any workspace.
@@ -925,7 +925,7 @@ session workspaces hold no project and toggle the one Doom shares.  ARG
 opens the buffer empty rather than restoring what was left in it."
   (interactive "P")
   (if-let* (((bound-and-true-p persp-mode))
-            (buffer (+workspace-pins-root-buffer nil arg)))
+            (buffer (+workspaces-root-buffer nil arg)))
       (if-let* ((window (get-buffer-window buffer)))
           (delete-window window)
         (pop-to-buffer buffer))
@@ -1026,5 +1026,5 @@ second workspace for a project that already has one."
 (with-eval-after-load 'ghostel
   (add-hook 'ghostel-mode-hook #'+ws-pin-buffer-h))
 
-(provide '+workspace-pins)
-;;; +workspace-pins.el ends here
+(provide '+workspaces)
+;;; +workspaces.el ends here

@@ -1,9 +1,9 @@
-;;; test_workspace_pins.el --- Tests for +workspace-pins.el -*- lexical-binding: t; -*-
+;;; test_workspaces.el --- Tests for +workspaces.el -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 
 ;; Run with:
-;;   emacs -Q --batch -l tests/test_workspace_pins.el -f ert-run-tests-batch-and-exit
+;;   emacs -Q --batch -l tests/test_workspaces.el -f ert-run-tests-batch-and-exit
 
 ;;; Code:
 
@@ -67,11 +67,11 @@
              " "))
 
 (provide 'herdr)
-(load (expand-file-name "../.config/doom/lisp/+workspace-pins.el"
+(load (expand-file-name "../.config/doom/lisp/+workspaces.el"
                         (file-name-directory (or load-file-name buffer-file-name)))
       nil t)
 
-(add-hook '+workspace-new-functions #'+workspace-pins--pin-new-workspace-a)
+(add-hook '+workspace-new-functions #'+workspaces--pin-new-workspace-a)
 
 (defvar pins-test--repo nil)
 (defvar pins-test--worktree nil)
@@ -296,9 +296,9 @@ Returns the workspace they were opened in."
 Returns the buffer it switched to, or nil when it showed none."
   (let (switched)
     (cl-letf (((symbol-function '+project/find) find)
-              ((symbol-function '+workspace-pins-root-buffer) (lambda (&rest _) "*scratch (phora)*"))
+              ((symbol-function '+workspaces-root-buffer) (lambda (&rest _) "*scratch (phora)*"))
               ((symbol-function 'switch-to-buffer) (lambda (b &rest _) (setq switched b))))
-      (+workspace-pins--find-file pins-test--repo))
+      (+workspaces--find-file pins-test--repo))
     switched))
 
 (ert-deftest pins-attach-opens-the-root-buffer-when-the-prompt-is-dismissed ()
@@ -309,7 +309,7 @@ Returns the buffer it switched to, or nil when it showed none."
   (should-not (pins-test--find-file #'ignore)))
 
 (ert-deftest pins-activation-leaves-the-layout-alone ()
-  (should-not (memq '+workspace-pins--follow-project-h persp-activated-functions)))
+  (should-not (memq '+workspaces--follow-project-h persp-activated-functions)))
 
 (ert-deftest pins-rename-reaches-a-saved-layout ()
   (let ((state (copy-tree '(hc (leaf (buffer "*herdr: a*" (selected . t))
@@ -334,4 +334,4 @@ Returns the buffer it switched to, or nil when it showed none."
 
 (pins-test--setup)
 
-;;; test_workspace_pins.el ends here
+;;; test_workspaces.el ends here

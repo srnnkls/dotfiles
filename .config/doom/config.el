@@ -1963,7 +1963,7 @@ the search's own minibuffer is up.")
 
 (defun +load-session-routing-h ()
   (load! "lisp/+server")
-  (load! "lisp/+workspace-pins")
+  (load! "lisp/+workspaces")
   (load! "lisp/+recent")
   (+server-claim-socket-h))
 
