@@ -1737,6 +1737,8 @@ A project's dashboard takes in all of its repository's worktrees."
                (cons 'worktree #'+herdr-status--worktree-predicate))
   (load! "lisp/+herdr-peers")
   (add-to-list 'evil-snipe-disabled-modes 'herdr-status-mode)
+  ;; Each dashboard is named after the workspace current when it opens.
+  (add-hook 'herdr-status-mode-hook #'+ws-pin-buffer-h)
   ;; memex adds the dashboard's searches; pull it in before remapping them.
   (when (require 'memex-herdr nil t)
     (memex-herdr-install-dashboard))

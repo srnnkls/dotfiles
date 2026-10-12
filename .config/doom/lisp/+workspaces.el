@@ -73,6 +73,21 @@ A buffer the current workspace claims moves here instead."
 (advice-add 'switch-to-buffer :around #'+ws-pin--follow-a)
 (advice-add 'persp-add-buffer :before-while #'+ws-pin--allow-add-a)
 
+;;; Half-killed workspaces
+
+(defun +workspace--revive-a (name &optional phash)
+  "List workspace NAME again when a failed kill left it hashed but unlisted.
+`persp-remove-by-name' unlists a perspective before it switches frames
+away from it, so an error there leaves a perspective `persp-add-new'
+reuses and `+workspace-list-names' never shows."
+  (let ((persp (persp-get-by-name name (or phash *persp-hash*) 'none)))
+    (when (and (persp-p persp)
+               (memq phash (list nil *persp-hash*))
+               (not (member name persp-names-cache)))
+      (persp-add-to-menu persp))))
+
+(advice-add 'persp-add-new :before #'+workspace--revive-a)
+
 ;;; Layouts across buffer renames
 
 (defun +workspace--rename-in-state (state old new)
@@ -1044,6 +1059,12 @@ second workspace for a project that already has one."
 
 (with-eval-after-load 'ghostel
   (add-hook 'ghostel-mode-hook #'+ws-pin-buffer-h))
+
+;;; Closing windows without closing the workspace
+
+(with-eval-after-load 'persp-mode
+  (define-key persp-mode-map [remap delete-window] nil)
+  (define-key persp-mode-map [remap evil-window-delete] nil))
 
 (provide '+workspaces)
 ;;; +workspaces.el ends here
