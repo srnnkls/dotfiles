@@ -2068,6 +2068,43 @@ breaks every hook that walks the buffer list, magit's auto-revert first."
       doom-scratch-default-file "default")
 (map! :g "s-s" #'+workspace/toggle-scratch-buffer
       :leader :desc "Toggle scratch buffer" "x" #'+workspace/toggle-scratch-buffer)
+
+(defvar +switch-buffer--held nil
+  "Buffers the current workspace held before a buffer switch began.
+Consult's preview shows each candidate here, which adds it to the
+workspace, so membership is judged from before the switch.")
+
+(defun +buffer-home-workspace (buffer)
+  "Return the workspace BUFFER belongs in, by its pin, its project, or main.
+A buffer the current workspace already held stays where it is."
+  (or (+ws-pin-of buffer)
+      (and (memq buffer (or +switch-buffer--held (+workspace-buffer-list)))
+           (+workspace-current-name))
+      (+workspace-for-directory (+workspace-buffer-directory buffer))
+      (+workspace-main-or-create)))
+
+(defun +switch-to-buffer-home (buffer &rest args)
+  "Switch to BUFFER in its home workspace, passing ARGS to `switch-to-buffer'.
+A buffer that moves on leaves the workspace its preview added it to."
+  (let* ((buffer (get-buffer buffer))
+         (current (+workspace-current-name))
+         (home (+buffer-home-workspace buffer)))
+    (unless (equal home current)
+      (unless (memq buffer +switch-buffer--held)
+        (let ((persp-autokill-buffer-on-remove nil))
+          (persp-remove-buffer buffer (+workspace-get current)
+                               persp-remove-buffers-from-nil-persp-behaviour nil)))
+      (+workspace-switch home t))
+    (apply #'switch-to-buffer buffer args)))
+
+(defun +switch-buffer-global ()
+  "Pick any buffer and show it in its home workspace."
+  (interactive)
+  (let ((consult--buffer-display #'+switch-to-buffer-home)
+        (+switch-buffer--held (+workspace-buffer-list)))
+    (consult-buffer)))
+
+(map! :leader :desc "Switch buffer in its workspace" "<" #'+switch-buffer-global)
 (map! :g "s-," #'+workspace/lift-buffer)
 (map! :leader
       :desc "Find in project" "SPC" #'+project/find
