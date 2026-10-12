@@ -294,12 +294,17 @@ Directories outside a project stay put too."
 (advice-add '+workspace--tabline :override #'+workspaces--tabline-a)
 
 (defun +workspace--switch-affixation (names)
-  "Prefix each of NAMES with its tab number, suffix pinned ones with their root."
-  (let ((all (+workspace-list-names)))
+  "Prefix each of NAMES with its tab number, suffix pinned ones with their root.
+The current workspace is in the face herdr-status gives its foreground agent."
+  (let ((all (+workspace-list-names))
+        (current (+workspace-current-name))
+        (face (if (facep 'herdr-status-label-foreground)
+                  'herdr-status-label-foreground
+                'warning)))
     (mapcar (lambda (name)
               (let ((pinned (+workspace-pinned-p name))
                     (i (1+ (or (cl-position name all :test #'equal) -1))))
-                (list name
+                (list (if (equal name current) (propertize name 'face face) name)
                       (propertize (format (if pinned "[%d] " "(%d) ") i)
                                   'face 'completions-annotations)
                       (if pinned

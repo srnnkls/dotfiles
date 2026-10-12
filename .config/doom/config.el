@@ -1724,6 +1724,13 @@ A project's dashboard takes in all of its repository's worktrees."
       (when-let* ((cwd (herdr-entry-directory entry)))
         (equal worktree (+herdr-status--worktree-of cwd))))))
 
+(custom-theme-set-faces! +light-theme
+  '((herdr-status-label-foreground doom-modeline-buffer-file doom-modeline-buffer-modified)
+    :foreground "#f4c244"))
+(custom-theme-set-faces! +dark-theme
+  '((herdr-status-label-foreground doom-modeline-buffer-file doom-modeline-buffer-modified)
+    :foreground "#e5c07b"))
+
 (use-package! herdr-status
   :commands (herdr-status herdr-project-status herdr-status-filter
                           herdr-status-switch herdr-status-toggle-project)
