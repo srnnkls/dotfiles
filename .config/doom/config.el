@@ -888,6 +888,7 @@ Returns the eat buffer."
 
 ;; ghostel
 (load! "lisp/+ghostel")
+(load! "lisp/+lag")
 
 (map! :leader
       (:prefix-map ("e" . "terminal")
