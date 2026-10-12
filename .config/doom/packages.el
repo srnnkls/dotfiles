@@ -143,4 +143,7 @@
 (package! memex :recipe (:host github :repo "srnnkls/memex.el")
   :pin "a03e8fbe94de157883f4ef3439e7e894afad19af")
 
+(package! ultra-scroll :recipe (:host github :repo "jdtsmith/ultra-scroll")
+  :pin "8aa8e7496b06fd7c3585fcae8275300a77e57730")
+
 (load (expand-file-name "packages.local.el" doom-user-dir) t t)

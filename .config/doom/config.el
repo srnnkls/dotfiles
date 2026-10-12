@@ -354,17 +354,58 @@ events."
 (dolist (fn '(mwheel-scroll mac-mwheel-scroll))
   (advice-add fn :around #'+tty-wheel-scroll-a))
 
-(defun +tty-ghostel-scroll-forward-a (fn event button)
-  "Send a mouse-tracking program `+tty-wheel-lines' clicks per wheel event
-in a terminal frame, as it scrolls a line per click."
-  (if (display-graphic-p (window-frame (posn-window (event-start event))))
-      (funcall fn event button)
-    (let ((sent nil))
-      (dotimes (_ (+tty-wheel-lines event) sent)
-        (setq sent (or (funcall fn event button) sent))))))
+(defvar +ghostel-trackpad--swipe nil
+  "Direction, time and unsent pixels of the trackpad swipe in progress.")
+
+(defun +ghostel-trackpad-pixels (event)
+  "Return the pixels EVENT scrolls, or nil for a wheel without pixel data.
+emacs-mac keeps them in the event's plist, other builds in its PIXEL-DELTA."
+  (let ((plist (nth 3 event)))
+    (if-let* ((dy (and (listp plist) (plist-get plist :scrolling-delta-y))))
+        (abs dy)
+      (when-let* ((delta (nth 4 event)))
+        (abs (cdr delta))))))
+
+(defun +ghostel-trackpad-clicks (event lines)
+  "Return the clicks EVENT's trackpad pixels complete, one per LINES lines.
+Pixels short of a click carry over to the next event of the same swipe."
+  (let* ((type (event-basic-type event))
+         (now (float-time))
+         (step (* lines (frame-char-height
+                         (window-frame (posn-window (event-start event))))))
+         (pixels (+ (+ghostel-trackpad-pixels event)
+                    (pcase +ghostel-trackpad--swipe
+                      (`(,dir ,time ,rest)
+                       (if (and (eq dir type) (< (- now time) 0.15)) rest 0))
+                      (_ 0)))))
+    (setq +ghostel-trackpad--swipe (list type now (mod pixels step)))
+    (floor pixels step)))
+
+(defun +ghostel-scroll-forward-a (fn event button)
+  "Send one click per line a scroll EVENT covers to a mouse-tracking
+program, or per `herdr--wheel-lines' lines to herdr's history: trackpad
+pixels in a GUI frame, `+tty-wheel-lines' in a terminal frame."
+  (let ((lines (cond ((ghostel--terminal-input-mode-p) 1)
+                     ((and (fboundp 'herdr--scroll-history-p)
+                           (herdr--scroll-history-p))
+                      herdr--wheel-lines))))
+    (cond ((not (display-graphic-p (window-frame (posn-window (event-start event)))))
+           (let ((sent nil))
+             (dotimes (_ (+tty-wheel-lines event) sent)
+               (setq sent (or (funcall fn event button) sent)))))
+          ((and lines (+ghostel-trackpad-pixels event))
+           (dotimes (_ (+ghostel-trackpad-clicks event lines) t)
+             (funcall fn event button)))
+          (t (funcall fn event button)))))
 
 (with-eval-after-load 'ghostel
-  (advice-add 'ghostel--forward-scroll-event :around #'+tty-ghostel-scroll-forward-a))
+  (advice-add 'ghostel--forward-scroll-event :around #'+ghostel-scroll-forward-a
+              '((depth . -90))))
+
+(use-package! ultra-scroll
+  :hook (doom-first-input . ultra-scroll-mode)
+  :init
+  (setq mac-mouse-wheel-smooth-scroll t))
 
 (defun +kkp-enable-early-h ()
   "Enable `global-kkp-mode' before any terminal frame exists.
