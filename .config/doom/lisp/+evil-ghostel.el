@@ -409,29 +409,69 @@ cursor."
             (- pos +evil-ghostel--end)))
         (t (buffer-local-value 'ghostel--cursor-char-pos +evil-ghostel--term))))
 
+(defvar +evil-ghostel-view-commands '(herdr-message-send-here)
+  "Terminal commands that run in the view, anchored at its point.
+What they ask of the buffer they run in is answered for the terminal,
+at the same text.")
+
+(defvar +evil-ghostel--source nil
+  "The terminal, point and mark a view command speaks for, or nil.")
+
 (defun +evil-ghostel-passthrough ()
   "Run in the terminal what this key does in its normal or visual state.
 The window goes back to the terminal first, with point and a selection
-carried over, so the command finds it as it always does."
+carried over, so the command finds it as it always does.  A command of
+`+evil-ghostel-view-commands' stays in the view instead."
   (interactive)
   (let* ((keys (this-command-keys-vector))
          (window (selected-window))
          (term +evil-ghostel--term)
          (point (+evil-ghostel--term-position (point)))
          (type (and (evil-visual-state-p) (evil-visual-type)))
-         (mark (and type (+evil-ghostel--term-position (mark)))))
+         (mark (and type (+evil-ghostel--term-position (mark))))
+         (command (with-current-buffer term (key-binding keys t))))
+    (if (memq command +evil-ghostel-view-commands)
+        (let ((+evil-ghostel--source (list term point mark)))
+          (setq this-command command)
+          (call-interactively command nil keys))
+      (+evil-ghostel--hand-over keys window term point type mark))))
+
+(defun +evil-ghostel--hand-over (keys window term point type mark)
+  "Run KEYS in TERM, given back WINDOW, at POINT with a TYPE selection to MARK."
+  (when type
+    (evil-exit-visual-state))
+  (+evil-ghostel--leave window)
+  (with-current-buffer term
+    (goto-char point)
+    (set-window-point window point)
     (when type
-      (evil-exit-visual-state))
-    (+evil-ghostel--leave window)
-    (with-current-buffer term
-      (goto-char point)
-      (set-window-point window point)
-      (when type
-        (evil-visual-make-selection mark point type))
-      (when-let* ((command (key-binding keys t))
-                  ((commandp command)))
-        (setq this-command command)
-        (call-interactively command nil keys)))))
+      (evil-visual-make-selection mark point type))
+    (when-let* ((command (key-binding keys t))
+                ((commandp command)))
+      (setq this-command command)
+      (call-interactively command nil keys))))
+
+(defun +evil-ghostel--buffer-target-a (fn buffer)
+  "Answer for the terminal a view BUFFER stands in for."
+  (funcall fn (or (buffer-local-value '+evil-ghostel--term buffer) buffer)))
+
+(defun +evil-ghostel--context-a (fn &rest args)
+  "Take a view command's context from its terminal, at the same text."
+  (if-let* ((source +evil-ghostel--source))
+      (pcase-let ((`(,term ,point ,mark) source))
+        (with-current-buffer term
+          (save-mark-and-excursion
+            (goto-char point)
+            (let ((transient-mark-mode t))
+              (when mark
+                (set-mark mark)
+                (setq mark-active t))
+              (apply fn args)))))
+    (apply fn args)))
+
+(with-eval-after-load 'herdr-agent
+  (advice-add 'herdr-agent-buffer-target :around #'+evil-ghostel--buffer-target-a)
+  (advice-add 'herdr-message--context :around #'+evil-ghostel--context-a))
 
 (defun +evil-ghostel-wheel (event)
   "Scroll with EVENT as the terminal does, else scroll this view.
