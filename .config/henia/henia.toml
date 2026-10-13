@@ -2,6 +2,11 @@
 git = "https://github.com/srnnkls/tropos.git"
 branch = "main"
 
+[dependencies.gestalt]
+git = "https://github.com/srnnkls/gestalt.git"
+branch = "main"
+skills = ["gestalt"]
+
 [lint.semantic]
 enabled = true
 model_path = "../../.cache/huggingface/hub/models--minishlab--potion-retrieval-32M/snapshots/6fc8051fab2a1e0ee76689cf08c853792ac285e7"
