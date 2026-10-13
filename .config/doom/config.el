@@ -1285,6 +1285,7 @@ throws off the column count FN goes by."
   :hook (ghostel-mode . evil-ghostel-mode)
   :config
   (setq evil-ghostel-escape 'evil)
+  (load! "lisp/+evil-ghostel")
   (add-hook 'evil-ghostel-mode-hook #'+ghostel-cursor-h)
   (add-hook 'evil-ghostel-mode-hook #'+ghostel-readonly-in-normal-h)
   (advice-add 'ghostel--apply-cursor-style :after #'+ghostel-refresh-cursor-a)

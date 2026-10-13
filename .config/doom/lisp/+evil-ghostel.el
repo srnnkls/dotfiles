@@ -1,0 +1,679 @@
+;;; lisp/+evil-ghostel.el -*- lexical-binding: t; -*-
+
+(require 'evil)
+(require 'evil-ghostel)
+
+(declare-function +ghostel--agent-input-bounds "config")
+
+;;; Input: what the line editor holds, read off the screen
+
+(defconst +evil-ghostel-atom-regexp
+  "\\[\\(?:Pasted text #[0-9]+\\(?: \\+[0-9]+ lines\\)?\\|Image #[0-9]+\\)\\]"
+  "A placeholder an agent's line editor moves over and deletes as one.")
+
+(defun +evil-ghostel--atoms (string)
+  "Return the (BEG . END) spans of the placeholders in STRING."
+  (let ((start 0) atoms)
+    (while (string-match +evil-ghostel-atom-regexp string start)
+      (push (cons (match-beginning 0) (match-end 0)) atoms)
+      (setq start (match-end 0)))
+    (nreverse atoms)))
+
+(defun +evil-ghostel--units (string &optional end)
+  "Return how many keys move over STRING up to END.
+A placeholder counts once."
+  (let ((end (or end (length string))))
+    (- end
+       (seq-reduce (lambda (sum atom)
+                     (if (<= (cdr atom) end)
+                         (+ sum (- (cdr atom) (car atom) 1))
+                       sum))
+                   (+evil-ghostel--atoms string)
+                   0))))
+
+(defun +evil-ghostel--agent-text (rows width)
+  "Return the input the box ROWS hold, as a string.
+Each row carries two columns of prompt.  A row as long as WIDTH breaks
+a word, one that leaves no room for the next row's first word wraps at
+a space the box does not draw, and any other row ends a line, as does
+one before a word too long for any row."
+  (let ((lines (mapcar (lambda (row)
+                         (string-trim-right
+                          (if (> (length row) 2) (substring row 2) "")))
+                       rows))
+        (text ""))
+    (while lines
+      (let ((line (pop lines)))
+        (setq text (concat text line))
+        (when lines
+          (let ((next-word (car (split-string (car lines) " "))))
+            (setq text
+                  (concat text
+                          (cond ((>= (+ 2 (length line)) width) "")
+                                ((and (< (+ 2 (length next-word)) width)
+                                      (> (+ 2 (length line) 1 (length next-word)) width))
+                                 " ")
+                                (t "\n"))))))))
+    text))
+
+(defun +evil-ghostel--agent-offset (rows width row column)
+  "Return the offset into the text of ROWS at ROW and COLUMN."
+  (let ((line (string-trim-right (substring (nth row rows) (min 2 (length (nth row rows)))))))
+    (+ (- (length (+evil-ghostel--agent-text (seq-take rows (1+ row)) width))
+          (length line))
+       (min (max 0 (- column 2)) (length line)))))
+
+(defun +evil-ghostel--agent-input ()
+  "Return the input of an agent's box around the terminal cursor, or nil."
+  (when-let* ((bounds (+ghostel--agent-input-bounds)))
+    (save-excursion
+      (let* ((beg (car bounds))
+             (end (cdr bounds))
+             (rows (split-string (buffer-substring-no-properties beg end) "\n"))
+             (width (progn (goto-char beg)
+                           (forward-line -1)
+                           (- (- (line-end-position) (line-beginning-position)) 2)))
+             (cursor-row (- (line-number-at-pos ghostel--cursor-char-pos)
+                            (line-number-at-pos beg)))
+             (column (- ghostel--cursor-char-pos
+                        (save-excursion (goto-char ghostel--cursor-char-pos)
+                                        (line-beginning-position)))))
+        (list :kind 'agent
+              :origin 'agent
+              :beg beg
+              :end end
+              :width width
+              :text (+evil-ghostel--agent-text rows width)
+              :cursor (+evil-ghostel--agent-offset rows width cursor-row column))))))
+
+(defun +evil-ghostel--shell-input ()
+  "Return the input on a shell prompt's row, or nil."
+  (when-let* (((not (ghostel-alt-screen-p)))
+              (cursor ghostel--cursor-char-pos)
+              (beg (ghostel--cursor-row-input-start))
+              ((<= beg cursor)))
+    (let ((end (save-excursion
+                 (goto-char (max cursor (or (evil-ghostel--input-end) cursor)))
+                 (skip-chars-backward " \t" cursor)
+                 (point))))
+      (list :kind 'shell
+            :origin 'shell
+            :beg beg
+            :end end
+            :text (buffer-substring-no-properties beg end)
+            :cursor (- cursor beg)))))
+
+(defun +evil-ghostel--input ()
+  "Return the input the terminal cursor is in, or nil."
+  (when (and (bound-and-true-p evil-ghostel-mode)
+             ghostel--term
+             ghostel--process
+             (process-live-p ghostel--process)
+             ghostel--cursor-char-pos)
+    (if (bound-and-true-p herdr-agent-terminal-mode)
+        (+evil-ghostel--agent-input)
+      (+evil-ghostel--shell-input))))
+
+;;; Sync: one diff per command
+
+(defun +evil-ghostel--diff (old new)
+  "Return (START END TEXT): replace OLD's START to END with TEXT to get NEW.
+The span grows to whole placeholders, which go as one."
+  (let* ((max (min (length old) (length new)))
+         (start (or (seq-find (lambda (i) (/= (aref old i) (aref new i)))
+                              (number-sequence 0 (1- max)))
+                    max))
+         (suffix (let ((n 0))
+                   (while (and (< n (- (length old) start))
+                               (< n (- (length new) start))
+                               (= (aref old (- (length old) n 1))
+                                  (aref new (- (length new) n 1))))
+                     (setq n (1+ n)))
+                   n))
+         (end (- (length old) suffix)))
+    (dolist (atom (+evil-ghostel--atoms old))
+      (when (and (< (car atom) start) (< start (cdr atom)))
+        (setq start (car atom)))
+      (when (and (< (car atom) end) (< end (cdr atom)))
+        (setq end (cdr atom))))
+    (list start end (substring new start (+ (length new) (- end (length old)))))))
+
+(defun +evil-ghostel--keys (from to)
+  "Return the arrows that move the cursor from unit FROM to unit TO."
+  (make-list (abs (- to from)) (if (> to from) 'right 'left)))
+
+(defun +evil-ghostel--send (kind keys)
+  "Send KEYS to the terminal of a KIND input.
+A key is a symbol naming it, or a string of text to type."
+  (dolist (key keys)
+    (cond ((symbolp key)
+           (ghostel--send-encoded (symbol-name key) ""))
+          ((not (string-search "\n" key))
+           (ghostel--send-string key))
+          (t
+           (let ((lines (split-string key "\n")))
+             (ghostel--send-string (pop lines))
+             (dolist (line lines)
+               (if (eq kind 'agent)
+                   (ghostel--send-encoded "return" "shift")
+                 (ghostel--paste-text "\n"))
+               (ghostel--send-string line)))))))
+
+;;; The view
+
+(defvar-local +evil-ghostel-view nil
+  "The view buffer standing in for this terminal while it is edited.")
+
+(defvar-local +evil-ghostel--term nil
+  "The terminal buffer this view edits.")
+
+(defvar-local +evil-ghostel--kind nil
+  "The kind of input this view edits, `shell' or `agent'.")
+
+(defvar-local +evil-ghostel--beg nil
+  "Marker at the start of the input in this view.")
+
+(defvar-local +evil-ghostel--end nil
+  "Marker at the end of the input in this view.")
+
+(defvar-local +evil-ghostel--synced nil
+  "The input as the terminal last got it.")
+
+(defvar-local +evil-ghostel--cursor nil
+  "Where the terminal's cursor stands in `+evil-ghostel--synced', in units.")
+
+(defvar-local +evil-ghostel--history nil
+  "Inputs before each command's change, newest first.")
+
+(defvar-local +evil-ghostel--future nil
+  "Inputs undone, newest first.")
+
+(defvar-local +evil-ghostel--merge nil
+  "Non-nil when the next change the terminal reports joins the last step.")
+
+(defvar-local +evil-ghostel--sent-at 0
+  "When this view last sent the terminal keys.")
+
+(defvar-local +evil-ghostel--width nil
+  "How wide the agent's box draws a row, its prompt included.")
+
+(defvar-local +evil-ghostel--origin nil
+  "Where in the terminal the input this view edits begins.")
+
+(defvar-local +evil-ghostel--dedicated nil
+  "The window's dedication before the view took it.")
+
+(defvar +evil-ghostel--leaving nil
+  "Non-nil while the view hands its terminal back for insert state.")
+
+(defvar-keymap +evil-ghostel-view-mode-map
+  :doc "Keymap of `+evil-ghostel-view-mode'.")
+
+(define-minor-mode +evil-ghostel-view-mode
+  "Edit a terminal's input as text."
+  :keymap +evil-ghostel-view-mode-map)
+
+(defun +evil-ghostel--text ()
+  "Return the input in this view."
+  (buffer-substring-no-properties +evil-ghostel--beg +evil-ghostel--end))
+
+(defun +evil-ghostel--atom-guard (beg end)
+  "Refuse a change from BEG to END that cuts into a placeholder.
+A line editor only deletes one whole."
+  (let ((input (marker-position +evil-ghostel--beg)))
+    (dolist (atom (+evil-ghostel--atoms (+evil-ghostel--text)))
+      (let ((a (+ input (car atom)))
+            (b (+ input (cdr atom))))
+        (when (or (< a beg b) (< a end b))
+          (user-error "A placeholder goes whole or not at all"))))))
+
+(defun +evil-ghostel--guard-atoms ()
+  "Guard the placeholders in this view's input against cuts."
+  (let ((inhibit-read-only t)
+        (inhibit-modification-hooks t)
+        (beg (marker-position +evil-ghostel--beg))
+        (guard (list #'+evil-ghostel--atom-guard)))
+    (remove-text-properties beg +evil-ghostel--end
+                            '(modification-hooks nil insert-in-front-hooks nil))
+    (dolist (atom (+evil-ghostel--atoms (+evil-ghostel--text)))
+      (add-text-properties (+ beg (car atom)) (+ beg (cdr atom))
+                           (list 'modification-hooks guard
+                                 'insert-in-front-hooks guard)))))
+
+(defun +evil-ghostel--recreates-atom-p (old new)
+  "Return non-nil when turning OLD into NEW would type a placeholder."
+  (string-match-p +evil-ghostel-atom-regexp (nth 2 (+evil-ghostel--diff old new))))
+
+(defun +evil-ghostel--decorate ()
+  "Draw an agent's prompt and indent in front of the input's lines."
+  (+evil-ghostel--guard-atoms)
+  (when (eq +evil-ghostel--kind 'agent)
+    (let ((inhibit-read-only t)
+          (inhibit-modification-hooks t))
+      (save-excursion
+        (goto-char +evil-ghostel--beg)
+        (let ((first t))
+          (while (progn
+                   (put-text-property (line-beginning-position)
+                                      (min (1+ (line-end-position)) (point-max))
+                                      'line-prefix (if first "❯ " "  "))
+                   (setq first nil)
+                   (and (zerop (forward-line 1))
+                        (<= (point) +evil-ghostel--end)))))
+        (+evil-ghostel--wrap)))))
+
+(defun +evil-ghostel--wrap ()
+  "Break the input's long lines where the agent's box would.
+The breaks are drawn, not text: the view truncates rows as the
+terminal does, and a word that does not fit starts the next row."
+  (let ((room (- (or +evil-ghostel--width (window-body-width)) 2)))
+    (remove-text-properties +evil-ghostel--beg +evil-ghostel--end '(display nil))
+    (goto-char +evil-ghostel--beg)
+    (while (< (point) +evil-ghostel--end)
+      (let ((row (point))
+            (eol (min (line-end-position) +evil-ghostel--end)))
+        (if (<= (- eol row) room)
+            (goto-char (min (1+ eol) +evil-ghostel--end))
+          (let* ((limit (+ row room))
+                 (space (save-excursion
+                          (goto-char limit)
+                          (and (search-backward " " row t) (point)))))
+            (if (and space (> space row))
+                (progn (put-text-property space (1+ space) 'display "\n  ")
+                       (goto-char (1+ space)))
+              (put-text-property (1- limit) limit 'display
+                                 (concat (buffer-substring-no-properties (1- limit) limit)
+                                         "\n  "))
+              (goto-char limit))))))))
+
+(defun +evil-ghostel--insert-terminal (from to)
+  "Insert the terminal's text FROM to TO, read-only."
+  (let ((start (point)))
+    (insert-buffer-substring +evil-ghostel--term from to)
+    (add-text-properties start (point) '(read-only t rear-nonsticky t))))
+
+(defun +evil-ghostel--fill (input text)
+  "Fill this view with the terminal, holding TEXT where INPUT is."
+  (let ((inhibit-read-only t)
+        (inhibit-modification-hooks t)
+        (end-of-term (with-current-buffer +evil-ghostel--term (point-max))))
+    (erase-buffer)
+    (+evil-ghostel--insert-terminal 1 (plist-get input :beg))
+    (set-marker +evil-ghostel--beg (point))
+    (insert text)
+    (let ((end (point)))
+      (+evil-ghostel--insert-terminal (plist-get input :end) end-of-term)
+      (set-marker +evil-ghostel--end end))
+    (+evil-ghostel--decorate)))
+
+(defun +evil-ghostel--sync ()
+  "Send the terminal this view's input as one diff, cursor at point."
+  (let ((text (+evil-ghostel--text)))
+    (when (+evil-ghostel--recreates-atom-p +evil-ghostel--synced text)
+      (+evil-ghostel--replace +evil-ghostel--synced)
+      (user-error "A placeholder cannot be typed back"))
+    (setq +evil-ghostel--merge nil)
+    (+evil-ghostel--remember text)
+    (+evil-ghostel--push text)))
+
+(defun +evil-ghostel--remember (text)
+  "Make the change from the synced input to TEXT one step of undo."
+  (unless (equal text +evil-ghostel--synced)
+    (unless (or +evil-ghostel--merge
+                (equal (car +evil-ghostel--history) +evil-ghostel--synced))
+      (push +evil-ghostel--synced +evil-ghostel--history))
+    (setq +evil-ghostel--future nil)))
+
+(defun +evil-ghostel--push (text)
+  "Make the terminal's input TEXT, its cursor at point."
+  (let* ((old +evil-ghostel--synced)
+         (kind +evil-ghostel--kind)
+         (target (+evil-ghostel--units
+                  text (min (length text) (max 0 (- (point) +evil-ghostel--beg)))))
+         keys)
+    (unless (equal text old)
+      (pcase-let* ((`(,start ,end ,new) (+evil-ghostel--diff old text))
+                   (at (+evil-ghostel--units old start)))
+        (setq keys (append (+evil-ghostel--keys +evil-ghostel--cursor at)
+                           (make-list (- (+evil-ghostel--units old end) at) 'delete)
+                           (and (> (length new) 0) (list new))))
+        (setq +evil-ghostel--cursor (+ at (+evil-ghostel--units new)))))
+    (setq keys (append keys (+evil-ghostel--keys +evil-ghostel--cursor target)))
+    (setq +evil-ghostel--synced text
+          +evil-ghostel--cursor target)
+    (when keys
+      (setq +evil-ghostel--sent-at (float-time))
+      (with-current-buffer +evil-ghostel--term
+        (+evil-ghostel--send kind keys)))))
+
+(defun +evil-ghostel--post-command-h ()
+  "Send the terminal what this command changed."
+  (when (and +evil-ghostel-view-mode
+             (eq (window-buffer (selected-window)) (current-buffer))
+             (buffer-live-p +evil-ghostel--term)
+             (not (evil-visual-state-p)))
+    (+evil-ghostel--sync)
+    (+evil-ghostel--decorate)))
+
+(defun +evil-ghostel--replace (text)
+  "Replace this view's input with TEXT, point where they first differ."
+  (let ((start (car (+evil-ghostel--diff (+evil-ghostel--text) text)))
+        (inhibit-read-only t)
+        (inhibit-modification-hooks t))
+    (save-excursion
+      (goto-char +evil-ghostel--beg)
+      (delete-region +evil-ghostel--beg +evil-ghostel--end)
+      (insert text)
+      (set-marker +evil-ghostel--end (point)))
+    (goto-char (min (+ +evil-ghostel--beg start) +evil-ghostel--end))
+    (+evil-ghostel--decorate)
+    (+evil-ghostel--push text)))
+
+(defun +evil-ghostel-undo (count)
+  "Undo COUNT changes to the input."
+  (interactive "p")
+  (dotimes (_ count)
+    (if-let* ((text (car +evil-ghostel--history)))
+        (progn (when (+evil-ghostel--recreates-atom-p (+evil-ghostel--text) text)
+                 (user-error "Undo would type back a placeholder"))
+               (pop +evil-ghostel--history)
+               (push (+evil-ghostel--text) +evil-ghostel--future)
+               (+evil-ghostel--replace text))
+      (user-error "No further undo information"))))
+
+(defun +evil-ghostel-redo (count)
+  "Redo COUNT undone changes to the input."
+  (interactive "p")
+  (dotimes (_ count)
+    (if-let* ((text (car +evil-ghostel--future)))
+        (progn (when (+evil-ghostel--recreates-atom-p (+evil-ghostel--text) text)
+                 (user-error "Redo would type back a placeholder"))
+               (pop +evil-ghostel--future)
+               (push (+evil-ghostel--text) +evil-ghostel--history)
+               (+evil-ghostel--replace text))
+      (user-error "No further redo information"))))
+
+(defun +evil-ghostel-escape ()
+  "Send ESC to the terminal, as normal state there does."
+  (interactive)
+  (with-current-buffer +evil-ghostel--term
+    (ghostel-send-key "escape")))
+
+(defun +evil-ghostel--on-line-of (pos)
+  "Return non-nil when point is on the line POS is on."
+  (= (line-beginning-position)
+     (save-excursion (goto-char pos) (line-beginning-position))))
+
+(evil-define-motion +evil-ghostel-beginning-of-line ()
+  "Move to the start of the input on its first line, else of the line."
+  :type exclusive
+  (if (+evil-ghostel--on-line-of +evil-ghostel--beg)
+      (goto-char +evil-ghostel--beg)
+    (evil-beginning-of-line)))
+
+(evil-define-motion +evil-ghostel-first-non-blank ()
+  "Move to the first non-blank of the input on its first line."
+  :type exclusive
+  (if (+evil-ghostel--on-line-of +evil-ghostel--beg)
+      (progn (goto-char +evil-ghostel--beg)
+             (skip-chars-forward " \t" +evil-ghostel--end))
+    (evil-first-non-blank)))
+
+(evil-define-motion +evil-ghostel-end-of-line (count)
+  "Move to the end of the input on its last line, else of the line."
+  :type inclusive
+  (if (+evil-ghostel--on-line-of +evil-ghostel--end)
+      (goto-char (max +evil-ghostel--beg (1- +evil-ghostel--end)))
+    (evil-end-of-line count)))
+
+(evil-define-key* '(normal visual operator motion) +evil-ghostel-view-mode-map
+  [remap evil-beginning-of-line] #'+evil-ghostel-beginning-of-line
+  [remap evil-first-non-blank] #'+evil-ghostel-first-non-blank
+  [remap evil-end-of-line] #'+evil-ghostel-end-of-line)
+
+(evil-define-key* 'normal +evil-ghostel-view-mode-map
+  [remap evil-undo] #'+evil-ghostel-undo
+  [remap evil-redo] #'+evil-ghostel-redo
+  [remap undo-fu-only-undo] #'+evil-ghostel-undo
+  [remap undo-fu-only-redo] #'+evil-ghostel-redo
+  [escape] #'+evil-ghostel-escape)
+
+(defun +evil-ghostel--view-for (term)
+  "Return TERM's view buffer, made if need be."
+  (or (and (buffer-live-p (buffer-local-value '+evil-ghostel-view term))
+           (buffer-local-value '+evil-ghostel-view term))
+      (let ((view (get-buffer-create (format " *evil-ghostel: %s*" (buffer-name term)))))
+        (with-current-buffer view
+          (setq +evil-ghostel--term term
+                +evil-ghostel--beg (make-marker)
+                +evil-ghostel--end (make-marker))
+          (set-marker-insertion-type +evil-ghostel--end t)
+          (buffer-disable-undo)
+          (setq-local truncate-lines t)
+          (+evil-ghostel-view-mode 1)
+          (evil-local-mode 1)
+          (add-hook 'post-command-hook #'+evil-ghostel--post-command-h nil t)
+          (add-hook 'evil-insert-state-entry-hook #'+evil-ghostel--insert-h nil t))
+        (with-current-buffer term
+          (setq +evil-ghostel-view view)
+          (add-hook 'kill-buffer-hook #'+evil-ghostel--kill-view-h nil t))
+        view)))
+
+(defun +evil-ghostel--kill-view-h ()
+  "Kill this terminal's view with it."
+  (when (buffer-live-p +evil-ghostel-view)
+    (kill-buffer +evil-ghostel-view)))
+
+(defun +evil-ghostel--fit (window)
+  "Keep an agent's screen bottom on WINDOW's last line.
+The screen fills the window, and an input wrapping one line more than
+the box did would push its last rows out."
+  (when (eq +evil-ghostel--kind 'agent)
+    (set-window-start window
+                      (save-excursion
+                        (goto-char (point-max))
+                        (skip-chars-backward "\n")
+                        (vertical-motion (- 1 (window-body-height window)) window)
+                        (point))
+                      t)))
+
+(defun +evil-ghostel--swap (window to)
+  "Show TO in WINDOW, keeping its start and dedication."
+  (let ((start (window-start window))
+        (dedicated (window-dedicated-p window)))
+    (set-window-dedicated-p window nil)
+    (set-window-buffer window to t)
+    (set-window-start window (min start (with-current-buffer to (point-max))) t)
+    (set-window-dedicated-p window dedicated)))
+
+(defun +evil-ghostel-enter-h ()
+  "Edit the terminal's input in its view when normal state begins on it."
+  (when-let* (((not +evil-ghostel--leaving))
+              (window (get-buffer-window (current-buffer)))
+              ((eq window (selected-window)))
+              (input (+evil-ghostel--input)))
+    (let* ((term (current-buffer))
+           (view (+evil-ghostel--view-for term))
+           (text (plist-get input :text)))
+      (with-current-buffer view
+        (if (and +evil-ghostel--synced
+                 (equal +evil-ghostel--origin (plist-get input :origin)))
+            (progn (+evil-ghostel--remember text)
+                   (setq +evil-ghostel--merge t))
+          (setq +evil-ghostel--history nil
+                +evil-ghostel--future nil))
+        (dolist (var '(face-remapping-alist mode-line-format header-line-format))
+          (set (make-local-variable var) (buffer-local-value var term)))
+        (setq +evil-ghostel--width (plist-get input :width))
+        (setq +evil-ghostel--origin (plist-get input :origin)
+              +evil-ghostel--kind (plist-get input :kind)
+              +evil-ghostel--synced text
+              +evil-ghostel--cursor (+evil-ghostel--units text (plist-get input :cursor)))
+        (+evil-ghostel--fill input text)
+        (goto-char (+ +evil-ghostel--beg (plist-get input :cursor))))
+      (let ((inhibit-redisplay t))
+        (+evil-ghostel--swap window view)
+        (set-window-point window (with-current-buffer view (point)))
+        (with-current-buffer view
+          (+evil-ghostel--fit window)
+          (evil-normal-state))))))
+
+(defun +evil-ghostel--leave (window)
+  "Hand WINDOW back to the terminal this view edits."
+  (+evil-ghostel--swap window +evil-ghostel--term))
+
+(defun +evil-ghostel--insert-h ()
+  "Carry insert state over to the terminal, its cursor at point."
+  (let ((window (get-buffer-window (current-buffer) t))
+        (changed (not (equal (+evil-ghostel--text) +evil-ghostel--synced))))
+    (+evil-ghostel--sync)
+    (setq +evil-ghostel--merge changed)
+    (let ((+evil-ghostel--leaving t))
+      (+evil-ghostel--leave window)
+      (with-current-buffer (window-buffer window)
+        (when (memq ghostel--input-mode '(copy emacs))
+          (ghostel-readonly-exit))
+        (evil-insert-state)))
+    (evil-change-state 'normal)))
+
+(defun +evil-ghostel--leave-a (fn &rest args)
+  "Keep evil-ghostel's insert entry from moving a cursor the view placed."
+  (unless +evil-ghostel--leaving
+    (apply fn args)))
+
+(defun +evil-ghostel--adopt (input)
+  "Take the terminal's INPUT as this view's, one step of undo."
+  (let ((text (plist-get input :text)))
+    (+evil-ghostel--remember text)
+    (setq +evil-ghostel--merge t
+          +evil-ghostel--synced text
+          +evil-ghostel--cursor (+evil-ghostel--units text (plist-get input :cursor)))
+    (+evil-ghostel--fill input text)
+    (goto-char (+ +evil-ghostel--beg (plist-get input :cursor)))))
+
+(defun +evil-ghostel--return-h (buffer)
+  "Edit BUFFER's input in its view again once it shows one in normal state."
+  (when-let* (((buffer-live-p buffer))
+              (window (get-buffer-window buffer))
+              ((eq window (selected-window))))
+    (with-current-buffer buffer
+      (when (and (bound-and-true-p evil-ghostel-mode)
+                 (memq #'+evil-ghostel-enter-h evil-normal-state-entry-hook)
+                 (evil-normal-state-p))
+        (+evil-ghostel-enter-h)))))
+
+(defun +evil-ghostel--redraw-a (buffer &rest _)
+  "Refresh the terminal text in BUFFER's view, or end it once it is gone.
+An input the terminal shows half a second after the view last sent it
+anything is the line editor's word on it."
+  (+evil-ghostel--return-h buffer)
+  (when-let* (((buffer-live-p buffer))
+              (view (buffer-local-value '+evil-ghostel-view buffer))
+              ((buffer-live-p view))
+              (window (get-buffer-window view t)))
+    (with-current-buffer view
+      (unless (or (evil-visual-state-p) (evil-operator-state-p))
+        (if-let* ((input (with-current-buffer buffer (+evil-ghostel--input))))
+            (if (and (not (equal (plist-get input :text) +evil-ghostel--synced))
+                     (> (float-time) (+ +evil-ghostel--sent-at 0.5)))
+                (progn (+evil-ghostel--adopt input)
+                       (set-window-point window (point))
+                       (+evil-ghostel--fit window))
+            (let ((offset (- (point) +evil-ghostel--beg))
+                  (inside (<= +evil-ghostel--beg (point) +evil-ghostel--end))
+                  (line (line-number-at-pos))
+                  (column (current-column))
+                  (start (window-start window)))
+              (+evil-ghostel--fill input (+evil-ghostel--text))
+              (if inside
+                  (goto-char (+ +evil-ghostel--beg offset))
+                (goto-char (point-min))
+                (forward-line (1- line))
+                (move-to-column column))
+              (set-window-point window (point))
+              (set-window-start window (min start (point-max)) t)
+              (+evil-ghostel--fit window)))
+          (run-with-timer 0.6 nil #'+evil-ghostel--leave-if-gone view))))))
+
+(defun +evil-ghostel--leave-if-gone (view)
+  "End VIEW when its terminal still shows no input.
+A prompt redrawn in place is missing for a frame."
+  (when-let* (((buffer-live-p view))
+              (window (get-buffer-window view t))
+              (term (buffer-local-value '+evil-ghostel--term view))
+              ((buffer-live-p term))
+              ((not (with-current-buffer term (+evil-ghostel--input)))))
+    (with-current-buffer view
+      (+evil-ghostel--leave window))))
+
+(defun +evil-ghostel--operator-range-a (fn &rest args)
+  "Keep a range or text object inside the input it starts in."
+  (if (and +evil-ghostel-view-mode
+           (<= +evil-ghostel--beg (point) +evil-ghostel--end))
+      (save-restriction
+        (narrow-to-region +evil-ghostel--beg +evil-ghostel--end)
+        (apply fn args))
+    (apply fn args)))
+
+(defun +evil-ghostel--render-window-a (fn buffer)
+  "Render BUFFER in the window of its view when no window shows it."
+  (or (funcall fn buffer)
+      (when-let* ((view (buffer-local-value '+evil-ghostel-view buffer))
+                  ((buffer-live-p view)))
+        (get-buffer-window view t))))
+
+(defun +evil-ghostel--render-in-term-a (fn &rest args)
+  "Render the terminal in its own buffer while its view holds the window.
+The window shows the terminal for the render, which sizes glyphs only
+for a window showing it."
+  (if (bound-and-true-p +evil-ghostel-view-mode)
+      (let* ((window (selected-window))
+             (view (current-buffer))
+             (term +evil-ghostel--term)
+             (start (window-start window))
+             (point (window-point window))
+             (dedicated (window-dedicated-p window))
+             (inhibit-redisplay t))
+        (unwind-protect
+            (progn
+              (set-window-dedicated-p window nil)
+              (set-window-buffer window term t)
+              (with-current-buffer term
+                (apply fn ghostel--term (cdr args))))
+          (set-window-buffer window view t)
+          (set-window-start window start t)
+          (set-window-point window point)
+          (set-window-dedicated-p window dedicated)))
+    (apply fn args)))
+
+(defun +evil-ghostel--in-term-a (fn &rest args)
+  "Call FN with ARGS in the terminal a view stands in for."
+  (if (bound-and-true-p +evil-ghostel-view-mode)
+      (with-current-buffer +evil-ghostel--term
+        (apply fn args))
+    (apply fn args)))
+
+(with-eval-after-load 'herdr
+  (dolist (fn '(herdr--scroll-history-p herdr--scroll-history herdr--scroll-history-to))
+    (advice-add fn :around #'+evil-ghostel--in-term-a)))
+
+(defun +evil-ghostel-setup-h ()
+  "Edit the input in a view whenever normal state begins on it."
+  (if (bound-and-true-p evil-ghostel-mode)
+      (add-hook 'evil-normal-state-entry-hook #'+evil-ghostel-enter-h 90 t)
+    (remove-hook 'evil-normal-state-entry-hook #'+evil-ghostel-enter-h t)))
+
+(add-hook 'evil-ghostel-mode-hook #'+evil-ghostel-setup-h)
+(advice-add 'evil-ghostel--insert-state-entry :around #'+evil-ghostel--leave-a)
+(advice-add 'ghostel--redraw-now :after #'+evil-ghostel--redraw-a)
+(advice-add 'ghostel--get-render-window :around #'+evil-ghostel--render-window-a)
+(advice-add 'ghostel--redraw :around #'+evil-ghostel--render-in-term-a '((depth . -100)))
+(dolist (fn '(evil-motion-range
+              evil-select-inner-object evil-select-inner-restricted-object
+              evil-select-an-object evil-select-a-restricted-object
+              evil-select-block evil-select-paren evil-select-quote
+              evil-select-quote-thing evil-select-xml-tag))
+  (advice-add fn :around #'+evil-ghostel--operator-range-a))
+
+(provide '+evil-ghostel)
+;;; +evil-ghostel.el ends here
