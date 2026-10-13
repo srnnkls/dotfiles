@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Writes the fas `workflow` package's slot values from the henia slot providers.
+set -euo pipefail
+henia=$HOME/.local/share/mise/shims/henia
+mkdir -p "$1/workflow"
+printf 'package workflow\n\n#slots: orientation: %s\n' "$("$henia" slots --inline code.orientation | jq -Rs .)" > "$1/workflow/slots.cue"
