@@ -408,13 +408,13 @@ Pixels short of a click carry over to the next event of the same swipe."
     (floor pixels step)))
 
 (defun +ghostel-scroll-forward-a (fn event button)
-  "Send one click per line a scroll EVENT covers to a mouse-tracking
-program, or per `herdr--wheel-lines' lines to herdr's history: trackpad
-pixels in a GUI frame, `+tty-wheel-lines' in a terminal frame."
-  (let ((lines (cond ((ghostel--terminal-input-mode-p) 1)
-                     ((and (fboundp 'herdr--scroll-history-p)
-                           (herdr--scroll-history-p))
-                      herdr--wheel-lines))))
+  "Send one click per `herdr--wheel-lines' lines a scroll EVENT covers to
+herdr's history, or per `+tty-wheel-lines' in a terminal frame.  Ghostel
+itself banks a GUI trackpad's pixels for a mouse-tracking program."
+  (let ((lines (and (not (ghostel--terminal-input-mode-p))
+                    (fboundp 'herdr--scroll-history-p)
+                    (herdr--scroll-history-p)
+                    herdr--wheel-lines)))
     (cond ((not (display-graphic-p (window-frame (posn-window (event-start event)))))
            (let ((sent nil))
              (dotimes (_ (+tty-wheel-lines event) sent)
