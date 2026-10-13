@@ -469,6 +469,33 @@ carried over, so the command finds it as it always does.  A command of
               (apply fn args)))))
     (apply fn args)))
 
+(defun +evil-ghostel--yield-a (fn &rest args)
+  "Tell herdr a terminal is shown while its view is, as FN does for it.
+FN judges a terminal by the windows showing its own buffer, and a
+hidden terminal yields its size and drops its input."
+  (let ((focused (seq-some #'frame-focus-state (visible-frame-list)))
+        held)
+    (dolist (buffer (buffer-list))
+      (when-let* ((view (buffer-local-value '+evil-ghostel-view buffer))
+                  ((buffer-live-p view))
+                  ((get-buffer-window view 'visible))
+                  (state (buffer-local-value 'herdr--yield buffer)))
+        (push (cons buffer state) held)
+        (with-current-buffer buffer
+          (setq herdr--yield nil))))
+    (unwind-protect
+        (apply fn args)
+      (pcase-dolist (`(,buffer . ,state) held)
+        (with-current-buffer buffer
+          (let ((wanted (if focused 'shown 'hidden)))
+            (setq herdr--yield wanted)
+            (unless (eq state wanted)
+              (herdr-terminal-send (format "\e_herdr-yield;%s\e\\"
+                                           (if (eq wanted 'shown) "show" "hide"))))))))))
+
+(with-eval-after-load 'herdr
+  (advice-add 'herdr--yield-sync :around #'+evil-ghostel--yield-a))
+
 (with-eval-after-load 'herdr-agent
   (advice-add 'herdr-agent-buffer-target :around #'+evil-ghostel--buffer-target-a)
   (advice-add 'herdr-message--context :around #'+evil-ghostel--context-a))
@@ -830,6 +857,13 @@ Operators widen a selection to whole lines on their own."
                 (list (nth 0 args) (nth 1 args) (nth 2 args)))))
     (append range (nthcdr 3 args))))
 
+(defun +evil-ghostel--focused-a (fn buffer)
+  "Count terminal BUFFER focused while its view holds the focused window."
+  (or (funcall fn buffer)
+      (when-let* ((view (buffer-local-value '+evil-ghostel-view buffer))
+                  ((buffer-live-p view)))
+        (funcall fn view))))
+
 (defun +evil-ghostel-setup-h ()
   "Edit the input in a view whenever normal state begins on it."
   (if (bound-and-true-p evil-ghostel-mode)
@@ -839,6 +873,7 @@ Operators widen a selection to whole lines on their own."
 (add-hook 'evil-ghostel-mode-hook #'+evil-ghostel-setup-h)
 (advice-add 'evil-ghostel--insert-state-entry :around #'+evil-ghostel--leave-a)
 (advice-add 'ghostel--redraw-now :after #'+evil-ghostel--redraw-a)
+(advice-add 'ghostel--buffer-focused-p :around #'+evil-ghostel--focused-a)
 (advice-add 'ghostel--get-render-window :around #'+evil-ghostel--render-window-a)
 (advice-add 'ghostel--redraw :around #'+evil-ghostel--render-in-term-a '((depth . -100)))
 (advice-add 'evil-operator-range :filter-return #'+evil-ghostel--clamp-range-a)
