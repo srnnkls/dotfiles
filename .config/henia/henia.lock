@@ -9,7 +9,7 @@ name = 'gestalt'
 resolved = 'main'
 
 [[sources]]
-commit = 'eb80d767d3b5a9fcb60042daeaac53c7a64fddb4'
+commit = '1dbe1081919abc45a3482ca1b177544dc3aa8b67'
 config_digest = 'blake3:f0169ccff2f4033bb94d13d09900d73bd0628d808be2b4fafeba788e42bca8be'
 digest = 'blake3:def76e99f1696ae5dbc5fb1281ea1bc553860a7431192c712dfd4d539b2b9fde'
 git = 'https://github.com/srnnkls/limen.git'
@@ -23,6 +23,14 @@ digest = 'blake3:3c26d048bd8870523182b3e0b52727b052ba8be13f38797b1e2a28bf78f043f
 git = 'https://github.com/srnnkls/loqui.git'
 name = 'loqui'
 resolved = 'main'
+
+[[sources]]
+commit = '2961b52fc1fe6a5a87c7a959a79512e5c2f3ffe5'
+config_digest = 'blake3:5fe5e9f38897e5a4a6dfb0dc9f4f3438dc49727c1572cffbc54396fc08010a66'
+digest = 'blake3:9ce865cd47f25fa07f349203833fb45a2d030c8f9a7b7e88ba16cbe1f614af95'
+git = 'https://github.com/DietrichGebert/ponytail.git'
+name = 'ponytail'
+resolved = 'v5.2.0'
 
 [[sources]]
 commit = '885494d95bbe4a1cc62e9f22e19acf36d505717a'
