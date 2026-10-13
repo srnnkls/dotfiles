@@ -2634,6 +2634,7 @@ remote directory is never asked, since asking opens a connection."
 (defvar +phone-popup-tag-map
   (let ((map (make-sparse-keymap)))
     (define-key map [mode-line mouse-1] #'+phone-back)
+    (define-key map [mode-line mouse-2] #'+phone-back)
     (define-key map [mode-line s-mouse-1] #'+phone-pick-recent)
     map)
   "Mouse map of the mode line popup tag.")
@@ -2656,6 +2657,7 @@ remote directory is never asked, since asking opens a connection."
     (+phone-leader-command "<")))
 
 (define-key mode-line-buffer-identification-keymap [mode-line mouse-1] #'+mode-line-buffer-name-click)
+(define-key mode-line-buffer-identification-keymap [mode-line mouse-2] #'+mode-line-buffer-name-click)
 (define-key mode-line-buffer-identification-keymap [mode-line s-mouse-1] #'+mode-line-buffer-name-super-click)
 
 (defun +phone--previous-buffer (window)
@@ -2682,6 +2684,41 @@ until its frame's buffer order, its buffer or the workspace changes."
                 'face 'mode-line-emphasis
                 'mouse-face 'mode-line-highlight
                 'local-map +phone-popup-tag-map)))
+
+;; workspace tag: the window's workspace number, opening `SPC TAB TAB' when tapped
+(defun +mode-line-switch-workspace (event)
+  "Switch workspace from a click on the mode line workspace tag."
+  (interactive "e")
+  (with-selected-window (posn-window (event-start event))
+    (+phone-leader-command (kbd "TAB TAB"))))
+
+(defvar +mode-line-workspace-tag-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map [mode-line mouse-1] #'+mode-line-switch-workspace)
+    (define-key map [mode-line mouse-2] #'+mode-line-switch-workspace)
+    map)
+  "Mouse map of the mode line workspace tag.")
+
+(defun +mode-line-workspace-tag ()
+  "Return the mode line tag numbering the drawn window's workspace in a circle."
+  (when-let* ((name (safe-persp-name (get-current-persp (window-frame))))
+              (i (cl-position name (+workspace-list-names) :test #'equal)))
+    (propertize (concat (nerd-icons-mdicon
+                         (if (< i 9)
+                             (format "nf-md-numeric_%d_circle" (1+ i))
+                           "nf-md-numeric_9_plus_circle")
+                         :face (if (facep 'herdr-status-label-foreground)
+                                   'herdr-status-label-foreground
+                                 'warning))
+                        " ")
+                'mouse-face 'mode-line-highlight
+                'help-echo name
+                'local-map +mode-line-workspace-tag-map)))
+
+(after! doom-modeline
+  (advice-add 'doom-modeline-segment--bar :filter-return
+              (lambda (bar) (concat bar (+mode-line-workspace-tag)))
+              '((name . +mode-line-workspace-tag))))
 
 (defvar +phone-mode-line-format
   '(:eval (list (+phone-popup-tag) (default-value 'mode-line-format)))
