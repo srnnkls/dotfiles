@@ -2061,7 +2061,8 @@ beside the agent it was switched from."
   (limen-hooks-review-edits nil)
   (limen-hooks-context-attached-only t)
   :config
-  (limen-hooks-mode 1))
+  (limen-hooks-mode 1)
+  (limen-herdr-auto-name-mode 1))
 
 (use-package! limen-workon
   :after limen-herdr
