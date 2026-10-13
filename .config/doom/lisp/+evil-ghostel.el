@@ -412,6 +412,33 @@ it always does."
         (setq this-command command)
         (call-interactively command nil keys)))))
 
+(defun +evil-ghostel-wheel (event)
+  "Scroll with EVENT as the terminal does, else scroll this view.
+In normal state a terminal gives its wheel to whatever scrolls past its
+screen, herdr's history among them, and the window goes back to the
+terminal, whose screen that scrolls.  A shell's scrollback is in the
+view."
+  (interactive "e")
+  (let ((term +evil-ghostel--term)
+        (window (selected-window)))
+    (if (with-current-buffer term
+          (and (not (ghostel--terminal-input-mode-p))
+               (fboundp 'herdr--scroll-history-p)
+               (herdr--scroll-history-p)))
+        (progn
+          (+evil-ghostel--leave window)
+          (with-current-buffer term
+            (ghostel--forward-scroll-event
+             event (if (memq (event-basic-type event) '(wheel-up mouse-4)) 4 5))))
+      (let ((command (let ((+evil-ghostel-view-mode nil))
+                       (key-binding (this-command-keys-vector) t))))
+        (when (commandp command)
+          (setq this-command command)
+          (call-interactively command nil (this-command-keys-vector)))))))
+
+(dolist (event '([wheel-up] [wheel-down] [mouse-4] [mouse-5]))
+  (define-key +evil-ghostel-view-mode-map event #'+evil-ghostel-wheel))
+
 (defun +evil-ghostel--collect-keys (map prefix)
   "Return the keys under PREFIX that MAP binds to commands of its own.
 Remaps and evil's motions and operators stay with the view, which edits
@@ -594,8 +621,13 @@ the box did would push its last rows out."
     (goto-char (+ +evil-ghostel--beg (plist-get input :cursor)))))
 
 (defun +evil-ghostel--return-h (buffer)
-  "Edit BUFFER's input in its view again once it shows one in normal state."
+  "Edit BUFFER's input in its view again once it shows one in normal state.
+Not while the wheel scrolls it, which passes the input by on the way."
   (when-let* (((buffer-live-p buffer))
+              ((not (and (consp last-input-event)
+                         (memq (event-basic-type last-input-event)
+                               '(wheel-up wheel-down wheel-left wheel-right
+                                 mouse-4 mouse-5)))))
               (window (get-buffer-window buffer))
               ((eq window (selected-window))))
     (with-current-buffer buffer
