@@ -1407,9 +1407,11 @@ goes through `cooked--start' the way `cooked--start-session' does."
                  ">" #'chezmoi-magit-status)))
 
 ;; Projectile
-(defvar +buffer-switch-ignored-regexp "\\`\\*\\(?:herdr\\|memex\\)[-: ]"
-  "Buffers the buffer switchers leave out: herdr and memex panes and dashboards.
-Their own commands reach them, and the project picker offers the dashboards.")
+(defvar +buffer-switch-ignored-regexp
+  (rx bos "*" (or (seq "herdr" (or ":" (seq "-" (not "s"))))
+                  (seq "memex" (any "-: "))))
+  "Buffers the buffer switchers leave out: herdr panes and logs, and memex's.
+Their own commands reach them; herdr-status dashboards stay in.")
 
 (after! projectile
   (add-to-list 'projectile-globally-ignored-directories ".venv")
