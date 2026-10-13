@@ -103,6 +103,33 @@ one before a word too long for any row."
             :text (buffer-substring-no-properties beg end)
             :cursor (- cursor beg)))))
 
+(defvar-local +evil-ghostel--vim nil
+  "Non-nil once this terminal's agent has shown a vim mode.")
+
+(defun +evil-ghostel--agent-vim-mode ()
+  "Return the vim mode the agent's status rows show, or nil.
+An agent in vim's normal mode shows none."
+  (save-excursion
+    (goto-char ghostel--cursor-char-pos)
+    (when (re-search-forward "^─" nil t)
+      (cond ((search-forward "-- INSERT --" nil t) 'insert)
+            ((search-forward "-- VISUAL --" nil t) 'visual)))))
+
+(defun +evil-ghostel--agent-insert ()
+  "Put an agent whose line editor is in vim's normal mode in insert mode.
+Its normal mode reads the keys the view sends as commands."
+  (when (and (bound-and-true-p herdr-agent-terminal-mode)
+             ghostel--cursor-char-pos)
+    (if (+evil-ghostel--agent-vim-mode)
+        (setq +evil-ghostel--vim t)
+      (when +evil-ghostel--vim
+        (ghostel--send-string "i")
+        (let ((deadline (+ (float-time) 0.3)))
+          (while (and (not (+evil-ghostel--agent-vim-mode))
+                      (< (float-time) deadline))
+            (accept-process-output ghostel--process 0.02 nil t)
+            (ghostel--redraw-now (current-buffer))))))))
+
 (defun +evil-ghostel--input ()
   "Return the input the terminal cursor is in, or nil."
   (when (and (bound-and-true-p evil-ghostel-mode)
@@ -528,7 +555,8 @@ the box did would push its last rows out."
   (when-let* (((not +evil-ghostel--leaving))
               (window (get-buffer-window (current-buffer)))
               ((eq window (selected-window)))
-              (input (+evil-ghostel--input)))
+              (input (progn (+evil-ghostel--agent-insert)
+                            (+evil-ghostel--input))))
     (let* ((term (current-buffer))
            (view (+evil-ghostel--view-for term))
            (text (plist-get input :text)))
