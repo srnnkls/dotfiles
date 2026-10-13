@@ -2404,7 +2404,7 @@ A terminal shown on the phone and in the GUI follows whichever is in use."
                 (name (safe-persp-name (get-frame-persp frame))))
       (set-frame-parameter
        frame '+phone-buffers
-       (cons (cons name (window-buffer (frame-selected-window frame)))
+       (cons (cons name (window-buffer (get-mru-window frame t)))
              (assoc-delete-all name (frame-parameter frame '+phone-buffers)))))))
 
 (defun +phone-restore-buffer-h (frame persp &optional _new-frame-p)
@@ -2415,7 +2415,7 @@ A terminal shown on the phone and in the GUI follows whichever is in use."
                                (frame-parameter frame '+phone-buffers)
                                nil nil #'equal)))
         (delete-other-windows)
-        (set-window-buffer nil (if (buffer-live-p buffer)
+        (set-window-buffer nil (if (and (buffer-live-p buffer) (not (minibufferp buffer)))
                                    buffer
                                  (or (car (persp-buffer-list-restricted frame 2.5))
                                      (doom-fallback-buffer))))))
