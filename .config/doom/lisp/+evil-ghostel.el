@@ -292,7 +292,9 @@ A line editor only deletes one whole."
 (defun +evil-ghostel--wrap ()
   "Break the input's long lines where the agent's box would.
 The breaks are drawn, not text: the view truncates rows as the
-terminal does, and a word that does not fit starts the next row."
+terminal does, and a word that does not fit starts the next row.  A
+drawn newline starts a screen line of its own, which shows the
+`line-prefix' of the text after it."
   (let ((room (- (or +evil-ghostel--width (window-body-width)) 2)))
     (remove-text-properties +evil-ghostel--beg +evil-ghostel--end '(display nil))
     (goto-char +evil-ghostel--beg)
@@ -306,12 +308,14 @@ terminal does, and a word that does not fit starts the next row."
                           (goto-char limit)
                           (and (search-backward " " row t) (point)))))
             (if (and space (> space row))
-                (progn (put-text-property space (1+ space) 'display "\n  ")
+                (progn (put-text-property space (1+ space) 'display "\n")
                        (goto-char (1+ space)))
               (put-text-property (1- limit) limit 'display
                                  (concat (buffer-substring-no-properties (1- limit) limit)
-                                         "\n  "))
-              (goto-char limit))))))))
+                                         "\n"))
+              (goto-char limit))
+            (put-text-property (point) (min (1+ eol) +evil-ghostel--end)
+                               'line-prefix "  ")))))))
 
 (defun +evil-ghostel--insert-terminal (from to)
   "Insert the terminal's text FROM to TO, read-only."

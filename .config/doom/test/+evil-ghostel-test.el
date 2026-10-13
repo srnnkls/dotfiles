@@ -53,3 +53,21 @@
       (should (equal (mapcar #'string-trim (split-string shown "\n"))
                      (mapcar (lambda (row) (string-trim (substring row 2)))
                              +evil-ghostel-test-rows))))))
+
+(ert-deftest +evil-ghostel-test-wrap-prompts-only-the-first-row ()
+  (with-temp-buffer
+    (insert (+evil-ghostel--agent-text +evil-ghostel-test-rows 118))
+    (setq +evil-ghostel--beg (copy-marker (point-min))
+          +evil-ghostel--end (copy-marker (point-max) t)
+          +evil-ghostel--width 118
+          +evil-ghostel--kind 'agent)
+    (+evil-ghostel--decorate)
+    (let ((starts (list (point-min))))
+      (dolist (pos (number-sequence (point-min) (1- (point-max))))
+        (let ((display (get-text-property pos 'display)))
+          (when (or (eq (char-after pos) ?\n)
+                    (and (stringp display) (string-suffix-p "\n" display)))
+            (push (1+ pos) starts))))
+      (should (equal (mapcar (lambda (pos) (get-text-property pos 'line-prefix))
+                             (nreverse starts))
+                     '("❯ " "  " "  " "  " "  "))))))
