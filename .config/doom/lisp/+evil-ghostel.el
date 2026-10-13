@@ -605,7 +605,8 @@ the input itself."
                 +evil-ghostel--end (make-marker))
           (set-marker-insertion-type +evil-ghostel--end t)
           (buffer-disable-undo)
-          (setq-local truncate-lines t)
+          (setq-local truncate-lines t
+                      filter-buffer-substring-function #'ghostel--filter-buffer-substring)
           (+evil-ghostel-view-mode 1)
           (evil-local-mode 1)
           (add-hook 'post-command-hook #'+evil-ghostel--post-command-h nil t)
