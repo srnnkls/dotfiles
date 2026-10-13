@@ -38,7 +38,6 @@ node = "latest"
 "pipx:hatch" = "latest"
 "pipx:pyflakes" = "latest"
 rust = { version = "latest", mr_boxington = true }
-"github:SuperCuber/dotter" = "latest"
 yq = "latest"
 "github:facebookincubator/scrut" = "latest"
 "npm:openskills" = "latest"
