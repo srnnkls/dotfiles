@@ -249,7 +249,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "mise x -C $HOME/.claude -- dignity status"
+    "command": "~/.claude/statusline.sh"
   },
   "outputStyle": "Terse (ADHD)",
   "alwaysThinkingEnabled": true,
