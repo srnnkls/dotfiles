@@ -1303,6 +1303,10 @@ throws off the column count FN goes by."
         :i "S-<return>" (cmd! (ghostel-send-key "return" "shift"))
         :i "C-<return>" (cmd! (ghostel-send-key "return" "ctrl"))))
 
+(after! herdr-agent
+  (map! :map herdr-agent-terminal-mode-map
+        :n "t" #'memex-herdr-open-agent-session))
+
 ;; cooked
 (defun +cooked--popup-name ()
   "Return the name of this workspace's cooked popup buffer."
