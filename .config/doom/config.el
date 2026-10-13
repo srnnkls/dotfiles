@@ -380,9 +380,6 @@ events."
 (dolist (fn '(mwheel-scroll mac-mwheel-scroll))
   (advice-add fn :around #'+tty-wheel-scroll-a))
 
-(defvar +ghostel-trackpad--swipe nil
-  "Direction, time and unsent pixels of the trackpad swipe in progress.")
-
 (defun +ghostel-trackpad-pixels (event)
   "Return the pixels EVENT scrolls, or nil for a wheel without pixel data.
 emacs-mac keeps them in the event's plist, other builds in its PIXEL-DELTA."
@@ -392,35 +389,19 @@ emacs-mac keeps them in the event's plist, other builds in its PIXEL-DELTA."
       (when-let* ((delta (nth 4 event)))
         (abs (cdr delta))))))
 
-(defun +ghostel-trackpad-clicks (event lines)
-  "Return the clicks EVENT's trackpad pixels complete, one per LINES lines.
-Pixels short of a click carry over to the next event of the same swipe."
-  (let* ((type (event-basic-type event))
-         (now (float-time))
-         (step (* lines (frame-char-height
-                         (window-frame (posn-window (event-start event))))))
-         (pixels (+ (+ghostel-trackpad-pixels event)
-                    (pcase +ghostel-trackpad--swipe
-                      (`(,dir ,time ,rest)
-                       (if (and (eq dir type) (< (- now time) 0.15)) rest 0))
-                      (_ 0)))))
-    (setq +ghostel-trackpad--swipe (list type now (mod pixels step)))
-    (floor pixels step)))
-
 (defun +ghostel-scroll-forward-a (fn event button)
-  "Send one click per `herdr--wheel-lines' lines a scroll EVENT covers to
-herdr's history, or per `+tty-wheel-lines' in a terminal frame.  Ghostel
-itself banks a GUI trackpad's pixels for a mouse-tracking program."
-  (let ((lines (and (not (ghostel--terminal-input-mode-p))
-                    (fboundp 'herdr--scroll-history-p)
-                    (herdr--scroll-history-p)
-                    herdr--wheel-lines)))
+  "Scroll herdr's history with EVENT in normal state as insert state does.
+Insert state hands a GUI trackpad's pixels to the terminal, which herdr
+scrolls by; a terminal frame sends `+tty-wheel-lines' clicks."
+  (let ((history (and (not (ghostel--terminal-input-mode-p))
+                      (fboundp 'herdr--scroll-history-p)
+                      (herdr--scroll-history-p))))
     (cond ((not (display-graphic-p (window-frame (posn-window (event-start event)))))
            (let ((sent nil))
              (dotimes (_ (+tty-wheel-lines event) sent)
                (setq sent (or (funcall fn event button) sent)))))
-          ((and lines (+ghostel-trackpad-pixels event))
-           (dotimes (_ (+ghostel-trackpad-clicks event lines) t)
+          ((and history (+ghostel-trackpad-pixels event))
+           (let ((ghostel--input-mode 'semi-char))
              (funcall fn event button)))
           (t (funcall fn event button)))))
 
