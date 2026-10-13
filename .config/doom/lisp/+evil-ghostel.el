@@ -719,9 +719,19 @@ for a window showing it."
         (apply fn args))
     (apply fn args)))
 
+(defun +evil-ghostel--measuring-a (fn &rest args)
+  "Answer nil while a range is measured in the input alone.
+The input narrowed to is one row, whose edges are not the screen's, so
+moving past them must not scroll herdr's history."
+  (unless (and (bound-and-true-p +evil-ghostel-view-mode)
+               (buffer-narrowed-p))
+    (apply fn args)))
+
 (with-eval-after-load 'herdr
   (dolist (fn '(herdr--scroll-history-p herdr--scroll-history herdr--scroll-history-to))
-    (advice-add fn :around #'+evil-ghostel--in-term-a)))
+    (advice-add fn :around #'+evil-ghostel--in-term-a))
+  (advice-add 'herdr--scroll-history-p :around #'+evil-ghostel--measuring-a
+              '((depth . -100))))
 
 (defun +evil-ghostel--clamp-range-a (range)
   "Clamp an operator's RANGE to the input it overlaps.
