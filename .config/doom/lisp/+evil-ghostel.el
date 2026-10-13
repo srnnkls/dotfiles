@@ -695,6 +695,33 @@ for a window showing it."
   (dolist (fn '(herdr--scroll-history-p herdr--scroll-history herdr--scroll-history-to))
     (advice-add fn :around #'+evil-ghostel--in-term-a)))
 
+(defun +evil-ghostel--clamp-range-a (range)
+  "Clamp an operator's RANGE to the input it overlaps.
+A line range that no longer spans whole lines, as one on a shell
+prompt's row does, changes characters instead."
+  (if-let* (((bound-and-true-p +evil-ghostel-view-mode))
+            (beg (car range))
+            (end (cadr range))
+            ((< beg +evil-ghostel--end))
+            ((> end +evil-ghostel--beg)))
+      (let ((from (max beg +evil-ghostel--beg))
+            (to (min end +evil-ghostel--end)))
+        (setcar range from)
+        (setcar (cdr range) to)
+        (when (and (eq (nth 2 range) 'line)
+                   (not (and (save-excursion (goto-char from) (bolp))
+                             (save-excursion (goto-char to) (or (bolp) (eolp))))))
+          (setcar (nthcdr 2 range) 'exclusive))
+        range)
+    range))
+
+(defun +evil-ghostel--clamp-args-a (args)
+  "Clamp the range in an operator's ARGS, BEG END TYPE first, to the input.
+Operators widen a selection to whole lines on their own."
+  (let ((range (+evil-ghostel--clamp-range-a
+                (list (nth 0 args) (nth 1 args) (nth 2 args)))))
+    (append range (nthcdr 3 args))))
+
 (defun +evil-ghostel-setup-h ()
   "Edit the input in a view whenever normal state begins on it."
   (if (bound-and-true-p evil-ghostel-mode)
@@ -706,6 +733,9 @@ for a window showing it."
 (advice-add 'ghostel--redraw-now :after #'+evil-ghostel--redraw-a)
 (advice-add 'ghostel--get-render-window :around #'+evil-ghostel--render-window-a)
 (advice-add 'ghostel--redraw :around #'+evil-ghostel--render-in-term-a '((depth . -100)))
+(advice-add 'evil-operator-range :filter-return #'+evil-ghostel--clamp-range-a)
+(dolist (fn '(evil-change evil-delete))
+  (advice-add fn :filter-args #'+evil-ghostel--clamp-args-a))
 (dolist (fn '(evil-motion-range
               evil-select-inner-object evil-select-inner-restricted-object
               evil-select-an-object evil-select-a-restricted-object
