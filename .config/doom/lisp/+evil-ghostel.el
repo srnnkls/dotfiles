@@ -397,16 +397,37 @@ drawn newline starts a screen line of its own, which shows the
                (+evil-ghostel--replace text))
       (user-error "No further redo information"))))
 
+(defun +evil-ghostel--term-position (pos)
+  "Return where POS in this view lies in its terminal.
+Text before the input is the terminal's own, text after it is shifted
+by the input's length, and a spot inside the input is the terminal's
+cursor."
+  (cond ((< pos +evil-ghostel--beg) pos)
+        ((> pos +evil-ghostel--end)
+         (+ (with-current-buffer +evil-ghostel--term
+              (plist-get (+evil-ghostel--input) :end))
+            (- pos +evil-ghostel--end)))
+        (t (buffer-local-value 'ghostel--cursor-char-pos +evil-ghostel--term))))
+
 (defun +evil-ghostel-passthrough ()
-  "Run in the terminal what this key does in its normal state there.
-The window goes back to the terminal first, so the command finds it as
-it always does."
+  "Run in the terminal what this key does in its normal or visual state.
+The window goes back to the terminal first, with point and a selection
+carried over, so the command finds it as it always does."
   (interactive)
-  (let ((keys (this-command-keys-vector))
-        (window (selected-window))
-        (term +evil-ghostel--term))
+  (let* ((keys (this-command-keys-vector))
+         (window (selected-window))
+         (term +evil-ghostel--term)
+         (point (+evil-ghostel--term-position (point)))
+         (type (and (evil-visual-state-p) (evil-visual-type)))
+         (mark (and type (+evil-ghostel--term-position (mark)))))
+    (when type
+      (evil-exit-visual-state))
     (+evil-ghostel--leave window)
     (with-current-buffer term
+      (goto-char point)
+      (set-window-point window point)
+      (when type
+        (evil-visual-make-selection mark point type))
       (when-let* ((command (key-binding keys t))
                   ((commandp command)))
         (setq this-command command)
@@ -457,13 +478,13 @@ the input itself."
      map)
     keys))
 
-(defun +evil-ghostel--passthrough-map (term)
-  "Return a keymap handing TERM's own normal-state keys to TERM."
+(defun +evil-ghostel--passthrough-map (term state)
+  "Return a keymap handing TERM's own STATE keys to TERM."
   (let ((map (make-sparse-keymap)))
     (with-current-buffer term
       (dolist (mode-map (cons (current-local-map) (current-minor-mode-maps)))
         (when-let* (((keymapp mode-map))
-                    (aux (evil-get-auxiliary-keymap mode-map 'normal)))
+                    (aux (evil-get-auxiliary-keymap mode-map state)))
           (dolist (key (+evil-ghostel--collect-keys aux []))
             (define-key map key #'+evil-ghostel-passthrough)))))
     map))
@@ -572,7 +593,8 @@ the box did would push its last rows out."
                 +evil-ghostel--future nil))
         (dolist (var '(face-remapping-alist mode-line-format header-line-format))
           (set (make-local-variable var) (buffer-local-value var term)))
-        (setq-local evil-normal-state-local-map (+evil-ghostel--passthrough-map term))
+        (setq-local evil-normal-state-local-map (+evil-ghostel--passthrough-map term 'normal)
+                    evil-visual-state-local-map (+evil-ghostel--passthrough-map term 'visual))
         (setq +evil-ghostel--width (plist-get input :width))
         (setq +evil-ghostel--origin (plist-get input :origin)
               +evil-ghostel--kind (plist-get input :kind)
