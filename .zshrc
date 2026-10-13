@@ -146,7 +146,14 @@ alias arrange='displayplacer "id:3B84CDBA-74BC-E804-5314-7C013F497060 res:3840x1
 # editor
 export ALTERNATE_EDITOR='/usr/bin/env nvim'
 export EDITOR="$HOME/.local/bin/emacsclient-server-edit"
-alias E='e --gui'
+alias E='command e --gui'
+
+if [[ ${INSIDE_EMACS%%,*} == ghostel ]]; then
+    e() {
+        local f
+        for f in "${@:-.}"; do ghostel_cmd find-file-other-window "${f:a}"; done
+    }
+fi
 
 [[ $TERM_PROGRAM == ghostty ]] && ghostty-mode init
 
