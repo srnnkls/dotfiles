@@ -296,6 +296,34 @@ daemon serving only terminal clients has to ask the defaults database instead."
 
 (add-hook 'tty-setup-hook #'xterm-mouse-mode)
 
+(defun +mouse-paragraph-bounds (start end)
+  "Return the bounds of the paragraphs START to END reach into."
+  (save-excursion
+    (list (progn (goto-char (min start end))
+                 (backward-paragraph)
+                 (skip-chars-forward " \t\n")
+                 (line-beginning-position))
+          (progn (goto-char (max start end))
+                 (forward-paragraph)
+                 (skip-chars-backward " \t\n")
+                 (line-end-position)))))
+
+(defun +mouse-start-end-a (fn start end mode)
+  "Select whole paragraphs on a triple click rather than lines."
+  (if (= (mod mode 3) 2)
+      (+mouse-paragraph-bounds start end)
+    (funcall fn start end mode)))
+
+(defun +evil-mouse-start-end-a (fn start end mode)
+  "Select whole paragraphs on a triple click rather than lines."
+  (if (= (mod mode 4) 2)
+      (+mouse-paragraph-bounds start end)
+    (funcall fn start end mode)))
+
+(advice-add 'mouse-start-end :around #'+mouse-start-end-a)
+(after! evil
+  (advice-add 'evil-mouse-start-end :around #'+evil-mouse-start-end-a))
+
 (defun +tty-help-echo (message)
   "Show help MESSAGE in GUI frames only; terminal frames stay quiet."
   (when (display-graphic-p)
