@@ -147,6 +147,21 @@ bottom, any other buffer in the selected window."
                  display-buffer--same-window-action))
 
 ;;;###autoload
+(defun +ghostel/switch-buffer-global ()
+  "Switch to a ghostel buffer of any workspace, in its home workspace.
+Popup rules still place it, split or not: a terminal is brought next to
+something else only by `+switch-buffer-global'."
+  (interactive)
+  (require 'ghostel)
+  (let ((buffer (+ghostel--read "Ghostel buffer: "
+                                (seq-filter (lambda (buffer)
+                                              (provided-mode-derived-p
+                                               (buffer-local-value 'major-mode buffer)
+                                               'ghostel-mode))
+                                            (buffer-list)))))
+    (+show-buffer-in buffer (+buffer-home-workspace buffer) #'pop-to-buffer)))
+
+;;;###autoload
 (defun +ghostel/here (arg)
   "Open a ghostel terminal in the current window at project root.
 If prefix ARG is non-nil, cd into `default-directory' instead.  Returns

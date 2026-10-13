@@ -1037,7 +1037,8 @@ Returns the eat buffer."
        :desc "New term"           "n" #'+ghostel/new
        :desc "Term here"          "h" #'+ghostel/here
        :desc "Term in project"    "p" #'+ghostel/start-in-project
-       :desc "Ghostel buffers"    "b" #'+ghostel/switch-workspace-buffer))
+       :desc "Ghostel buffers"    "b" #'+ghostel/switch-workspace-buffer
+       :desc "All ghostel buffers" "B" #'+ghostel/switch-buffer-global))
 
 (defconst +agent-window-slot 1
   "Side-window slot every agent terminal shares.
@@ -3027,6 +3028,23 @@ rather than taking you to its workspace, unless a window here shows it."
 
 (advice-add '+vertico/switch-workspace-buffer :around
             #'+switch-workspace-buffer-in-split-a)
+
+(defun +workspace-sources-without-ghostel-a (sources)
+  "Leave ghostel buffers out of the workspace buffer SOURCES.
+`+ghostel/switch-workspace-buffer' is where they are picked."
+  (mapcar (lambda (source)
+            (let ((items (plist-get source :items)))
+              (plist-put (copy-sequence source) :items
+                         (lambda ()
+                           (seq-remove (lambda (name)
+                                         (provided-mode-derived-p
+                                          (buffer-local-value 'major-mode (get-buffer name))
+                                          'ghostel-mode))
+                                       (funcall items))))))
+          sources))
+
+(advice-add '+vertico--workspace-generate-sources :filter-return
+            #'+workspace-sources-without-ghostel-a)
 
 (defun +switch-buffer-global ()
   "Pick any buffer and show it in its home workspace, or next to this one in a split."
