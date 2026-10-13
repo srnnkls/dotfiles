@@ -393,11 +393,49 @@ terminal does, and a word that does not fit starts the next row."
                (+evil-ghostel--replace text))
       (user-error "No further redo information"))))
 
-(defun +evil-ghostel-escape ()
-  "Send ESC to the terminal, as normal state there does."
+(defun +evil-ghostel-passthrough ()
+  "Run in the terminal what this key does in its normal state there.
+The window goes back to the terminal first, so the command finds it as
+it always does."
   (interactive)
-  (with-current-buffer +evil-ghostel--term
-    (ghostel-send-key "escape")))
+  (let ((keys (this-command-keys-vector))
+        (window (selected-window))
+        (term +evil-ghostel--term))
+    (+evil-ghostel--leave window)
+    (with-current-buffer term
+      (when-let* ((command (key-binding keys t))
+                  ((commandp command)))
+        (setq this-command command)
+        (call-interactively command nil keys)))))
+
+(defun +evil-ghostel--collect-keys (map prefix)
+  "Return the keys under PREFIX that MAP binds to commands of its own.
+Remaps and evil's motions and operators stay with the view, which edits
+the input itself."
+  (let (keys)
+    (map-keymap
+     (lambda (event binding)
+       (let ((key (vconcat prefix (vector event))))
+         (cond ((eq event 'remap))
+               ((keymapp binding)
+                (setq keys (append (+evil-ghostel--collect-keys binding key) keys)))
+               ((and (commandp binding)
+                     (not (and (symbolp binding)
+                               (evil-get-command-properties binding))))
+                (push key keys)))))
+     map)
+    keys))
+
+(defun +evil-ghostel--passthrough-map (term)
+  "Return a keymap handing TERM's own normal-state keys to TERM."
+  (let ((map (make-sparse-keymap)))
+    (with-current-buffer term
+      (dolist (mode-map (cons (current-local-map) (current-minor-mode-maps)))
+        (when-let* (((keymapp mode-map))
+                    (aux (evil-get-auxiliary-keymap mode-map 'normal)))
+          (dolist (key (+evil-ghostel--collect-keys aux []))
+            (define-key map key #'+evil-ghostel-passthrough)))))
+    map))
 
 (defun +evil-ghostel--on-line-of (pos)
   "Return non-nil when point is on the line POS is on."
@@ -435,8 +473,7 @@ terminal does, and a word that does not fit starts the next row."
   [remap evil-undo] #'+evil-ghostel-undo
   [remap evil-redo] #'+evil-ghostel-redo
   [remap undo-fu-only-undo] #'+evil-ghostel-undo
-  [remap undo-fu-only-redo] #'+evil-ghostel-redo
-  [escape] #'+evil-ghostel-escape)
+  [remap undo-fu-only-redo] #'+evil-ghostel-redo)
 
 (defun +evil-ghostel--view-for (term)
   "Return TERM's view buffer, made if need be."
@@ -504,6 +541,7 @@ the box did would push its last rows out."
                 +evil-ghostel--future nil))
         (dolist (var '(face-remapping-alist mode-line-format header-line-format))
           (set (make-local-variable var) (buffer-local-value var term)))
+        (setq-local evil-normal-state-local-map (+evil-ghostel--passthrough-map term))
         (setq +evil-ghostel--width (plist-get input :width))
         (setq +evil-ghostel--origin (plist-get input :origin)
               +evil-ghostel--kind (plist-get input :kind)
