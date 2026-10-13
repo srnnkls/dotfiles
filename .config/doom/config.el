@@ -23,12 +23,10 @@
 
 ;; Doom tunes gcmh under `use-package! gcmh-mode', a feature that never loads,
 ;; so gcmh keeps its 1GB threshold and each sweep stalls for most of a second.
-;; gcmh's 800KB idle threshold collects every few frames of a streaming terminal.
 (after! gcmh
-  (setq gcmh-idle-delay 'auto
-        gcmh-auto-idle-delay-factor 10
+  (setq gcmh-idle-delay 15
         gcmh-high-cons-threshold (* 64 1024 1024)
-        gcmh-low-cons-threshold (* 16 1024 1024)))
+        gcmh-low-cons-threshold (* 64 1024 1024)))
 
 ;; The 1px right fringe cannot draw the truncation arrow, so this glyph is used.
 (unless standard-display-table
