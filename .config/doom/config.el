@@ -228,7 +228,7 @@ daemon serving only terminal clients has to ask the defaults database instead."
 
 (use-package! +embark
   :load-path (lambda () (expand-file-name "lisp" doom-user-dir))
-  :commands (+embark-act-mru +embark-act-mru-reset)
+  :commands (+embark-act-mru +embark-act-mru-reset +embark-act-at-mouse)
   :init (after! embark (require '+embark)))
 
 (setq mac-pass-command-to-system nil)
@@ -247,7 +247,7 @@ daemon serving only terminal clients has to ask the defaults database instead."
  :nivg [C-S-return] #'embark-act
  :nivg [C-M-return] #'embark-act
  :nivg "s-M-<return>" #'+embark-act-mru-reset
- :nivg "s-<mouse-1>" #'+embark-act-mru
+ :nivg "s-<mouse-1>" #'+embark-act-at-mouse
  :nivg "s-S-<mouse-1>" #'browse-url-at-mouse
  :g "s-=" #'doom/increase-font-size
  :g "s--" #'doom/decrease-font-size

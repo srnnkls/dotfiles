@@ -64,5 +64,12 @@ on, so it still toggles whether the minibuffer quits.
     (message "Forgot %d remembered action%s" forgotten
              (if (= forgotten 1) "" "s"))))
 
+;;;###autoload
+(defun +embark-act-at-mouse (event)
+  "Run `embark-act' on the target at the position of mouse EVENT."
+  (interactive "e")
+  (mouse-set-point event)
+  (call-interactively #'embark-act))
+
 (provide '+embark)
 ;;; +embark.el ends here
