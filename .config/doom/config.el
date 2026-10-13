@@ -2001,7 +2001,8 @@ beside the agent it was switched from."
   (setq herdr-status-attached-glyph nil
         herdr-status-expanded-states nil
         herdr-status-buffer-name-function #'herdr-status-workspace-buffer-name
-        herdr-status-sections '(herds agents panes sessions))
+        herdr-status-sections '(herds agents panes sessions)
+        herdr-status-input-settle 3)
   :config
   (add-to-list 'herdr-status-predicates
                (cons 'worktree #'+herdr-status--worktree-predicate))
