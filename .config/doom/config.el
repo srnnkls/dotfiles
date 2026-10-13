@@ -1198,6 +1198,88 @@ the terminal cursor to."
     (remove-hook 'evil-insert-state-entry-hook #'+ghostel--leave-readonly-h t)
     (remove-hook 'evil-emacs-state-entry-hook #'+ghostel--leave-readonly-h t)))
 
+(defun +ghostel--agent-input-bounds ()
+  "Return the start and end of the agent's input box around the cursor.
+The box is the run of rows between the two rules drawn around it."
+  (save-excursion
+    (goto-char ghostel--cursor-char-pos)
+    (let ((rule "^─"))
+      (when (re-search-backward rule nil t)
+        (let ((beg (line-beginning-position 2)))
+          (goto-char ghostel--cursor-char-pos)
+          (when (re-search-forward rule nil t)
+            (cons beg (line-end-position 0))))))))
+
+(defun +ghostel--click-target (event)
+  "Return where a click EVENT moves the terminal's cursor, or nil.
+In an agent pane that is a spot in its input box, past the two columns
+of its prompt.  In a shell it is a spot on the cursor's row, past the
+prompt."
+  (let ((pos (posn-point (event-end event))))
+    (when (and pos
+               (= (event-click-count event) 1)
+               (eq (posn-window (event-end event)) (selected-window))
+               (bound-and-true-p evil-ghostel-mode)
+               (evil-ghostel--terminal-live-p)
+               ghostel--cursor-char-pos)
+      (save-excursion
+        (goto-char pos)
+        (cond
+         ((bound-and-true-p herdr-agent-terminal-mode)
+          (when-let* ((bounds (+ghostel--agent-input-bounds))
+                      ((<= (car bounds) pos (cdr bounds))))
+            (max pos (+ (line-beginning-position) 2))))
+         ((and (not (ghostel-alt-screen-p))
+               (= (line-beginning-position)
+                  (save-excursion (goto-char ghostel--cursor-char-pos)
+                                  (line-beginning-position))))
+          (max pos (or (evil-ghostel--input-start) pos))))))))
+
+(defun +ghostel-click-to-move-press-a (fn event &rest args)
+  "Keep a click that moves the terminal's cursor from the program.
+Every other press, and one that focuses its window or frame, goes to FN."
+  (let ((frame (window-frame (posn-window (event-start event)))))
+    (if (and (eq (posn-window (event-start event)) (selected-window))
+             (not (frame-parameter frame 'ghostel--frame-refocused))
+             (frame-focus-state frame)
+             (+ghostel--click-target event))
+        (setq ghostel--mouse-press-was-selected t)
+      (apply fn event args))))
+
+(defun +ghostel-click-to-move-a (fn event &rest args)
+  "Move the terminal's cursor to a click on its input.
+Rows go first, then the column on the row they reach.  Every other
+click, and one that only focuses the window, goes to FN."
+  (if-let* (((bound-and-true-p ghostel--mouse-press-was-selected))
+            (pos (+ghostel--click-target event)))
+      (progn
+        (deactivate-mark)
+        (evil-ghostel-goto-input-position pos)
+        (evil-ghostel-goto-input-position pos))
+    (apply fn event args)))
+
+(defun +evil-ghostel-goto-input-position-a (fn pos)
+  "Count a move along the cursor's row in characters.
+A glyph the terminal draws two cells wide is one Emacs column, which
+throws off the column count FN goes by."
+  (if (and ghostel--term
+           ghostel--cursor-char-pos
+           (= (save-excursion (goto-char pos) (line-beginning-position))
+              (save-excursion (goto-char ghostel--cursor-char-pos)
+                              (line-beginning-position))))
+      (let* ((cursor ghostel--cursor-char-pos)
+             (pos (if (> pos cursor)
+                      (min pos (or (evil-ghostel--input-end) pos))
+                    pos))
+             (dx (- pos cursor)))
+        (dotimes (_ (abs dx))
+          (ghostel--send-encoded (if (> dx 0) "right" "left") ""))
+        (unless (zerop dx)
+          (evil-ghostel--sync-render))
+        (goto-char pos)
+        t)
+    (funcall fn pos)))
+
 (use-package! evil-ghostel
   :after (ghostel evil)
   :hook (ghostel-mode . evil-ghostel-mode)
@@ -1207,6 +1289,9 @@ the terminal cursor to."
   (add-hook 'evil-ghostel-mode-hook #'+ghostel-readonly-in-normal-h)
   (advice-add 'ghostel--apply-cursor-style :after #'+ghostel-refresh-cursor-a)
   (advice-add 'ghostel--enter-readonly-state :after #'+ghostel-refresh-cursor-a)
+  (advice-add 'ghostel-mouse-press-or-copy-mode :around #'+ghostel-click-to-move-press-a)
+  (advice-add 'ghostel-mouse-release-or-set-point :around #'+ghostel-click-to-move-a)
+  (advice-add 'evil-ghostel-goto-input-position :around #'+evil-ghostel-goto-input-position-a)
   (map! :map evil-ghostel-mode-map
         "C-c <escape>" #'+ghostel/escape-other
         :n [escape] #'+ghostel/escape-to-terminal
