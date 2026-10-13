@@ -53,10 +53,33 @@ A buffer the current workspace claims moves here instead."
       (+workspace-switch pin)
       pin)))
 
+(defun +workspace-split-p ()
+  "Return non-nil when the selected frame shows more than one work window.
+Popups and side windows do not count.  A split is where buffers are put
+side by side, so one from another workspace is shown there as it is."
+  (cdr (seq-remove (lambda (window)
+                     (or (+popup-window-p window)
+                         (window-parameter window 'window-side)))
+                   (window-list nil 'nomini))))
+
+(defvar +ws-pin-comparing nil
+  "Non-nil while a buffer is put next to another one for comparison.
+That is the one way a terminal leaves its workspace.")
+
+(defun +ws-pin--stays-p (buffer)
+  "Return non-nil when showing BUFFER here should not follow its pin.
+A split is for comparing, but a terminal comes into one only when asked
+to, by `+ws-pin-comparing'."
+  (or +ws-pin-comparing
+      (and (+workspace-split-p)
+           (not (provided-mode-derived-p (buffer-local-value 'major-mode buffer)
+                                         'ghostel-mode)))))
+
 (defun +ws-pin--follow-a (fn buffer-or-name &rest args)
   "Follow BUFFER-OR-NAME's pin, then call FN with it and ARGS."
   (when (bound-and-true-p persp-mode)
-    (when-let* ((buffer (get-buffer buffer-or-name)))
+    (when-let* ((buffer (get-buffer buffer-or-name))
+                ((not (+ws-pin--stays-p buffer))))
       (+ws-pin-follow buffer)))
   (apply fn buffer-or-name args))
 
@@ -389,7 +412,8 @@ is followed by.  A nil SOURCE only arrives."
   (let ((buffer +workspace-route--pending))
     (setq +workspace-route--pending nil)
     (when (and (buffer-live-p buffer)
-               (get-buffer-window buffer t))
+               (get-buffer-window buffer t)
+               (not (+workspace-split-p)))
       (+workspace-route-buffer buffer))))
 
 (defun +workspace-route-file-h ()

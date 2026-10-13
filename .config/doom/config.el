@@ -2962,30 +2962,74 @@ Consult's preview shows each candidate here, which adds it to the
 workspace, so membership is judged from before the switch.")
 
 (defun +buffer-home-workspace (buffer)
-  "Return the workspace BUFFER belongs in, by its pin, its project, or main.
-A buffer the current workspace already held stays where it is."
-  (or (+ws-pin-of buffer)
-      (and (memq buffer (or +switch-buffer--held (+workspace-buffer-list)))
-           (+workspace-current-name))
-      (+workspace-for-directory (+workspace-buffer-directory buffer))
-      (+workspace-main-or-create)))
+  "Return the workspace BUFFER belongs in.
+That is its pin, the workspace of its file's project, a workspace holding
+it, or main, in that order.  A file shown next to another project's for
+comparison is held there too, and still goes home to its own project.  A
+buffer the current workspace already held stays where it is."
+  (let ((current (+workspace-current-name))
+        (file (buffer-local-value 'buffer-file-name buffer)))
+    (or (+ws-pin-of buffer)
+        (and file (+workspace-for-project
+                   (+workspace-project-of (file-name-directory file))))
+        (and (memq buffer (or +switch-buffer--held (+workspace-buffer-list)))
+             current)
+        (car (remove current (+workspace--holders buffer)))
+        (+workspace-main-or-create))))
+
+(defun +show-buffer-home (buffer show)
+  "Show BUFFER in its home workspace, calling SHOW with it there.
+A split is for comparing, so there a buffer not shown yet is shown here,
+whatever workspace it belongs to; one already shown here for comparison
+goes home."
+  (let ((buffer (get-buffer buffer)))
+    (if (and (+workspace-split-p) (not (get-buffer-window buffer)))
+        (dlet ((+ws-pin-comparing t))
+          (funcall show buffer))
+      (+show-buffer-in buffer (+buffer-home-workspace buffer) show))))
+
+(defun +show-buffer-in (buffer workspace show)
+  "Show BUFFER in WORKSPACE, calling SHOW with it there.
+A buffer already shown there is selected where it is, and SHOW is not
+called.  A buffer that moves on leaves the workspace its preview added it
+to, and the windows showing it there keep it."
+  (let ((current (+workspace-current-name)))
+    (unless (equal workspace current)
+      (unless (memq buffer +switch-buffer--held)
+        (let ((persp-autokill-buffer-on-remove nil)
+              (persp-when-remove-buffer-switch-to-other-buffer nil))
+          (persp-remove-buffer buffer (+workspace-get current))))
+      (+workspace-switch workspace t))
+    (+show-buffer-here buffer show)))
+
+(defun +show-buffer-here (buffer show)
+  "Select the window showing BUFFER, or call SHOW with it."
+  (if-let* ((window (get-buffer-window buffer)))
+      (select-window window)
+    (funcall show buffer)))
 
 (defun +switch-to-buffer-home (buffer &rest args)
-  "Switch to BUFFER in its home workspace, passing ARGS to `switch-to-buffer'.
-A buffer that moves on leaves the workspace its preview added it to."
-  (let* ((buffer (get-buffer buffer))
-         (current (+workspace-current-name))
-         (home (+buffer-home-workspace buffer)))
-    (unless (equal home current)
-      (unless (memq buffer +switch-buffer--held)
-        (let ((persp-autokill-buffer-on-remove nil))
-          (persp-remove-buffer buffer (+workspace-get current)
-                               persp-remove-buffers-from-nil-persp-behaviour nil)))
-      (+workspace-switch home t))
-    (apply #'switch-to-buffer buffer args)))
+  "Switch to BUFFER in its home workspace, passing ARGS to `switch-to-buffer'."
+  (+show-buffer-home buffer (lambda (buffer) (apply #'switch-to-buffer buffer args))))
+
+(defun +switch-to-buffer-shown (buffer &rest args)
+  "Select the window showing BUFFER, or show it in the selected one with ARGS."
+  (+show-buffer-here buffer (lambda (buffer) (apply #'switch-to-buffer buffer args))))
+
+(defun +switch-workspace-buffer-in-split-a (fn &optional force-same-workspace)
+  "Call FN, keeping the buffer picked in the current workspace in a split.
+A split is for comparing, so the buffer comes to the selected window
+rather than taking you to its workspace, unless a window here shows it."
+  (if (and (not force-same-workspace) (+workspace-split-p))
+      (let ((consult--buffer-display #'+switch-to-buffer-shown))
+        (funcall fn t))
+    (funcall fn force-same-workspace)))
+
+(advice-add '+vertico/switch-workspace-buffer :around
+            #'+switch-workspace-buffer-in-split-a)
 
 (defun +switch-buffer-global ()
-  "Pick any buffer and show it in its home workspace."
+  "Pick any buffer and show it in its home workspace, or next to this one in a split."
   (interactive)
   (let ((consult--buffer-display #'+switch-to-buffer-home)
         (+switch-buffer--held (+workspace-buffer-list)))
