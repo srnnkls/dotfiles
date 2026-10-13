@@ -2301,7 +2301,8 @@ A terminal shown on the phone and in the GUI follows whichever is in use."
 (after! ghostel
   (advice-add 'ghostel--adjust-size :around #'+term-ghostel-size-a)
   (add-hook 'window-selection-change-functions #'+term-ghostel-refit-h)
-  (add-function :after after-focus-change-function #'+term-ghostel-refit-h))
+  (add-function :after after-focus-change-function #'+term-ghostel-refit-h)
+  (setq ghostel--pixel-anchor-supported-p nil))
 
 (defun +phone-remember-buffer-h (&rest _)
   "Remember the buffer a phone frame shows in the workspace it leaves."
