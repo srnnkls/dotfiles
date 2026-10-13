@@ -1929,6 +1929,19 @@ again."
           (user-error (herdr-status))))
     (herdr-status)))
 
+(defun +herdr-await-scroll-a (scrolled)
+  "Wait until the terminal draws the history herdr SCROLLED to.
+Point would otherwise move on the screen it is about to replace."
+  (when (and scrolled ghostel--process)
+    (let ((tick (buffer-chars-modified-tick))
+          (deadline (+ (float-time) 0.3)))
+      (while (and (= tick (buffer-chars-modified-tick))
+                  (< (float-time) deadline))
+        (accept-process-output ghostel--process 0.02 nil t)
+        (when ghostel--pending-redraw
+          (ghostel--redraw-now (current-buffer))))))
+  scrolled)
+
 (use-package! herdr
   :commands (herdr-attach-agent herdr-attach-pane herdr-attach-session
                                 herdr-assign-project-session herdr-jump)
@@ -1941,6 +1954,8 @@ again."
         herdr-state-file (file-name-concat doom-state-dir "herdr/project-sessions.eld"))
   :config
   (advice-add 'herdr--terminal-exec-1 :around #'+herdr-terminal-exec-cooked)
+  (advice-add 'herdr--scroll-history-to :filter-return #'+herdr-await-scroll-a
+              '((depth . 100)))
   (with-eval-after-load 'cooked
     (advice-add 'cooked--report-focus :around #'+herdr-cooked-report-focus)))
 
