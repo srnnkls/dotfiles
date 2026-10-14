@@ -12,6 +12,7 @@ type = "shell"
 command = "sh -c '$HOME/.local/bin/emacs-open-pwd'"
 
 [ui]
+mouse_scroll_lines = 1
 agent_panel_sort = "priority"
 show_agent_labels_on_pane_borders = false
 

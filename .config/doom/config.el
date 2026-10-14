@@ -344,45 +344,18 @@ daemon serving only terminal clients has to ask the defaults database instead."
 
 (add-hook 'tty-setup-hook #'+tty-quiet-help-h 95)
 
-(defvar +tty-wheel-scroll-max-lines 6
-  "Most lines a terminal frame scrolls per wheel event, in a fast flick.")
-
-(defvar +tty-wheel-scroll-speed 0.03
-  "Seconds between wheel events at which each one scrolls a single line.
-Events arriving faster scroll proportionally more.")
-
-(defvar +tty-wheel--swipe nil
-  "Direction, time and smoothed event interval of the swipe in progress.")
-
-(defun +tty-wheel-lines (event)
-  "Return the lines EVENT scrolls, more the faster its swipe is going.
-The interval is smoothed so events the network delivers in a clump do not
-read as a flick."
-  (let* ((type (event-basic-type event))
-         (now (float-time))
-         (gap (pcase +tty-wheel--swipe
-                (`(,dir ,time ,avg)
-                 (if (and (eq dir type) (< (- now time) 0.15))
-                     (+ (* 0.5 avg) (* 0.5 (- now time)))
-                   0.05))
-                (_ 0.05))))
-    (setq +tty-wheel--swipe (list type now gap))
-    (max 1 (min +tty-wheel-scroll-max-lines
-                (round (/ +tty-wheel-scroll-speed (max gap 0.001)))))))
-
 (defun +tty-wheel-scroll-a (fn event &rest args)
-  "Scroll a terminal frame's window by `+tty-wheel-lines' a wheel event.
-A swipe on a touch screen reports its sideways drift as horizontal wheel
-events."
+  "Scroll a terminal frame's window one line a wheel event.
+The terminal sends one per row a swipe travels, and reports its sideways
+drift as horizontal wheel events."
   (let ((type (event-basic-type event)))
     (cond ((display-graphic-p) (apply fn event args))
           ((memq type '(wheel-up mouse-4 wheel-down mouse-5))
-           (let ((lines (+tty-wheel-lines event)))
-             (with-selected-window (posn-window (event-start event))
-               (ignore-errors
-                 (if (memq type '(wheel-down mouse-5))
-                     (scroll-up lines)
-                   (scroll-down lines)))))))))
+           (with-selected-window (posn-window (event-start event))
+             (ignore-errors
+               (if (memq type '(wheel-down mouse-5))
+                   (scroll-up 1)
+                 (scroll-down 1))))))))
 
 (dolist (fn '(mwheel-scroll mac-mwheel-scroll))
   (advice-add fn :around #'+tty-wheel-scroll-a))
@@ -399,15 +372,11 @@ emacs-mac keeps them in the event's plist, other builds in its PIXEL-DELTA."
 (defun +ghostel-scroll-forward-a (fn event button)
   "Scroll herdr's history with EVENT in normal state as insert state does.
 Insert state hands a GUI trackpad's pixels to the terminal, which herdr
-scrolls by; a terminal frame sends `+tty-wheel-lines' clicks."
+scrolls by; a terminal frame's wheel event is one row."
   (let ((history (and (not (ghostel--terminal-input-mode-p))
                       (fboundp 'herdr--scroll-history-p)
                       (herdr--scroll-history-p))))
-    (cond ((not (display-graphic-p (window-frame (posn-window (event-start event)))))
-           (let ((sent nil))
-             (dotimes (_ (+tty-wheel-lines event) sent)
-               (setq sent (or (funcall fn event button) sent)))))
-          ((and history (+ghostel-trackpad-pixels event))
+    (cond ((and history (+ghostel-trackpad-pixels event))
            (let ((ghostel--input-mode 'semi-char))
              (funcall fn event button)))
           (t (funcall fn event button)))))
@@ -1943,6 +1912,7 @@ Point would otherwise move on the screen it is about to replace."
   (setq herdr-use-side-window nil
         herdr-executable (expand-file-name "bin/herdr-yield" (file-name-directory (locate-library "herdr")))
         herdr-terminal-backend 'ghostel
+        herdr-wheel-lines 1
         herdr-state-file (file-name-concat doom-state-dir "herdr/project-sessions.eld"))
   :config
   (advice-add 'herdr--terminal-exec-1 :around #'+herdr-terminal-exec-cooked)
@@ -2027,7 +1997,7 @@ beside the agent it was switched from."
   (transient-append-suffix 'herdr-status-dispatch #'herdr-status-visit-other-window
     '("V" "terminal" +herdr/status-visit-with-terminal))
   (map! :map herdr-status-mode-map
-        "c"   #'+herdr-peers/close-round
+        "C"   #'+herdr-peers/close-round
         [S-return] #'+ws-pin/herdr-attach-in-project-workspace
         "s"   #'herdr-status-switch
         "D"   #'herdr-status-detach
