@@ -37,6 +37,9 @@
 (setq use-default-font-for-symbols nil)
 (setq doom-font (font-spec :family "Liga Monaco" :size 12))
 
+;; Nerd Font glyphs are drawn larger than the text around them.
+(add-to-list 'face-font-rescale-alist '("Symbols Nerd Font Mono" . 0.9))
+
 ;; Collapse the minor-mode soup.
 (setopt mode-line-collapse-minor-modes t)
 
@@ -50,8 +53,12 @@
   (set-face-attribute 'shr-text nil :inherit 'default))
 
 (defun set-unicode-meslo (&rest _)
-  "Add MesloLGS NF as fallback for unicode (Nerd Font symbols)."
-  (set-fontset-font t 'unicode "MesloLGS NF" nil 'prepend))
+  "Add MesloLGS NF as fallback for unicode, and draw Nerd Font icons from one font.
+The icons' Private Use Areas go to Symbols Nerd Font Mono, which
+`face-font-rescale-alist' scales, so every icon is sized once."
+  (set-fontset-font t 'unicode "MesloLGS NF" nil 'prepend)
+  (dolist (range '((#xE000 . #xF8FF) (#xF0000 . #xFFFFD)))
+    (set-fontset-font t range "Symbols Nerd Font Mono" nil 'prepend)))
 
 (after! doom-themes
   (setq doom-themes-enable-bold t
@@ -1069,6 +1076,9 @@ window it belongs in, and splitting that one is the thing to avoid."
   ;; Outside the straight tree, which `doom sync' rebuilds under a loaded module.
   (setq ghostel-module-directory (file-name-concat doom-data-dir "ghostel/")
         ghostel-max-scrollback (* 50 1024 1024))
+  ;; Never shrink a glyph below its font size, so icons in one column match
+  ;; the `face-font-rescale-alist' size used everywhere else.
+  (setq-default ghostel-glyph-scale-floor 1.0)
   (map! :g "s-t" #'+ghostel/toggle
         :g "s-g" #'+ghostel/toggle
         :g "s-e" #'+ghostel/toggle
@@ -1996,6 +2006,7 @@ beside the agent it was switched from."
                           herdr-status-switch herdr-status-toggle-project)
   :init
   (setq herdr-status-attached-glyph nil
+        herdr-status-nerd-font 'auto
         herdr-status-expanded-states nil
         herdr-status-buffer-name-function #'herdr-status-workspace-buffer-name
         herdr-status-sections '(herds agents panes sessions)

@@ -56,15 +56,8 @@ human() {
 }
 
 elapsed=$((duration_ms / 1000))
-if ((elapsed >= 3600)); then
-  duration="$((elapsed / 3600))h$((elapsed % 3600 / 60))m"
-elif ((elapsed >= 60)); then
-  duration="$((elapsed / 60))m"
-elif ((elapsed > 0)); then
-  duration="${elapsed}s"
-else
-  duration=""
-fi
+duration=""
+((elapsed > 0)) && printf -v duration '%02d:%02d' $((elapsed / 3600)) $((elapsed % 3600 / 60))
 
 tokens="$(human "$used")/$(human "$size")"
 
@@ -73,29 +66,56 @@ if [[ $cache_seen == true ]] && ((cache_expires > 0)); then
   cache="$(date -r "$cache_expires" "+%d %b %H:%M" 2>/dev/null || date -d "@$cache_expires" "+%d %b %H:%M")"
 fi
 misses=""
-((cache_misses == 1)) && misses="1 miss"
-((cache_misses > 1)) && misses="$cache_misses misses"
+((cache_misses > 0)) && misses=$cache_misses
 
-plain="i  $model   i  $root   i     i  $effort   i  $tokens ($pct%)"
-[[ -n $duration ]] && plain+="   i  $duration"
-[[ -n $cache ]] && plain+="   i  $cache"
-[[ -n $misses ]] && plain+="  $misses"
-room=$((cols - ${#plain}))
+# Nerd Font glyphs; model, directory and branch match herdr-status-field-glyphs.
+# The context glyph is a pie filled in eighths, empty below one eighth.
+slices=(󰄰 󰪞 󰪟 󰪠 󰪡 󰪢 󰪣 󰪤 󰪥)
+slice=$(((pct > 100 ? 100 : pct) * 8 / 100))
+# A no-break space after each icon keeps ghostel from widening it over the gap.
+readonly ICON_WIDTH=1 GAP=$'\u00a0' SEP="  " BRANCH_MIN=24
+field() { printf '%s%s%s%s%s' "$1" "$2" "$GAP" "$3" "$reset"; }
+# Columns a field takes on screen: its icon, the gap and its text.
+width() { echo $((ICON_WIDTH + ${#GAP} + ${#1})); }
+
+# Model and token usage always show. Project and effort come next, then the
+# branch at up to BRANCH_MIN columns, then duration and cache while they fit;
+# the branch grows into whatever room is left.
+context="$tokens ($pct%)"
+fixed=$(($(width "$model") + ${#SEP} + $(width "$context")))
+[[ -n $misses ]] && fixed=$((fixed + ${#SEP} + $(width "$misses")))
+keep() {
+  local name=$1 reserve=${2:-0}
+  [[ -n ${!name} ]] || return 0
+  if ((fixed + ${#SEP} + $(width "${!name}") + reserve > cols)); then
+    printf -v "$name" '%s' ""
+  else
+    fixed=$((fixed + ${#SEP} + $(width "${!name}")))
+  fi
+}
+keep root
+keep effort
+[[ -z $root ]] && branch=""
+reserve=0
+if [[ -n $branch ]]; then
+  held=$((cols - fixed - ${#SEP} - ICON_WIDTH - ${#GAP}))
+  ((held > BRANCH_MIN)) && held=$BRANCH_MIN
+  ((held > ${#branch})) && held=${#branch}
+  ((held >= 4)) && reserve=$((${#SEP} + ICON_WIDTH + ${#GAP} + held))
+fi
+keep duration "$reserve"
+keep cache "$reserve"
+room=$((cols - fixed - ${#SEP} - ICON_WIDTH - ${#GAP}))
 if [[ -n $branch ]] && ((${#branch} > room)); then
   if ((room > 1)); then branch="${branch:0:room-1}…"; else branch=""; fi
 fi
 
-# Nerd Font glyphs; model, directory and branch match herdr-status-field-glyphs.
-# Two spaces follow each one, since a patched glyph is drawn wider than its column.
-# The context glyph is a pie filled in eighths, empty below one eighth.
-slices=(󰄰 󰪞 󰪟 󰪠 󰪡 󰪢 󰪣 󰪤 󰪥)
-slice=$(((pct > 100 ? 100 : pct) * 8 / 100))
-field() { printf '%s%s  %s%s' "$1" "$2" "$3" "$reset"; }
-sep="   "
-line="$(field "$orange" 󰍛 "$model")${sep}$(field "$grey" 󱐋 "$effort")${sep}$(field "$blue"  "$root")"
-[[ -n $branch ]] && line+="${sep}$(field "$green"  "$branch")"
-[[ -n $duration ]] && line+="${sep}$(field "$grey" 󰔛 "$duration")"
-[[ -n $cache ]] && line+="${sep}$(field "$grey" 󱘥 "$cache")"
-[[ -n $misses ]] && line+="  ${orange}${misses}${reset}"
-line+="${sep}$(field "$grey" "${slices[slice]}" "$tokens ($pct%)")"
+line="$(field "$orange" 󰍛 "$model")"
+[[ -n $effort ]] && line+="${SEP}$(field "$grey" 󱐋 "$effort")"
+[[ -n $root ]] && line+="${SEP}$(field "$blue"  "$root")"
+[[ -n $branch ]] && line+="${SEP}$(field "$green"  "$branch")"
+[[ -n $duration ]] && line+="${SEP}$(field "$grey" 󰔛 "$duration")"
+[[ -n $cache ]] && line+="${SEP}$(field "$grey" 󱘥 "$cache")"
+[[ -n $misses ]] && line+="${SEP}$(field "$orange" 󱘵 "$misses")"
+line+="${SEP}$(field "$grey" "${slices[slice]}" "$context")"
 printf '%s\n' "$line"
