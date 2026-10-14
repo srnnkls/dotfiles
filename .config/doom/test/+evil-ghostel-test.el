@@ -71,3 +71,23 @@
       (should (equal (mapcar (lambda (pos) (get-text-property pos 'line-prefix))
                              (nreverse starts))
                      '("❯ " "  " "  " "  " "  "))))))
+
+(defun +evil-ghostel-test--prompt-row (typed)
+  "Insert a shell row with TYPED input and a right prompt, marked as zsh marks them.
+Return the position the input starts at."
+  (insert (propertize " ~/dotfiles ❯ " 'ghostel-prompt t))
+  (let ((beg (point)))
+    (insert (propertize typed 'ghostel-input t)
+            (make-string 20 ?\s)
+            (propertize "srnnkls@gmb-006" 'ghostel-input t))
+    beg))
+
+(ert-deftest +evil-ghostel-test-shell-input-leaves-out-the-right-prompt ()
+  (with-temp-buffer
+    (let ((beg (+evil-ghostel-test--prompt-row "echo a  b")))
+      (should (equal (buffer-substring-no-properties
+                      beg (+evil-ghostel--shell-input-end beg (+ beg 9)))
+                     "echo a  b"))))
+  (with-temp-buffer
+    (let ((beg (+evil-ghostel-test--prompt-row "")))
+      (should (= (+evil-ghostel--shell-input-end beg beg) beg)))))

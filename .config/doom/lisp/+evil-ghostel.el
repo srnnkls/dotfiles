@@ -86,6 +86,21 @@ one before a word too long for any row."
               :text (+evil-ghostel--agent-text rows width)
               :cursor (+evil-ghostel--agent-offset rows width cursor-row column))))))
 
+(defun +evil-ghostel--shell-input-end (beg cursor)
+  "Return where the input from BEG ends, the cursor at CURSOR, or nil.
+A shell marking its input marks a right prompt drawn after it too, so
+only the marked run starting at BEG is input; none there means the
+input ends at the cursor.  A greyed suggestion past the cursor is not
+input either."
+  (let ((eol (save-excursion (goto-char cursor) (line-end-position))))
+    (cond ((get-text-property beg 'ghostel-input)
+           (let ((end (next-single-property-change beg 'ghostel-input nil eol)))
+             (if (and (< cursor end) (evil-ghostel--suggestion-p cursor end))
+                 cursor
+               end)))
+          ((text-property-any beg eol 'ghostel-input t) cursor)
+          (t (evil-ghostel--input-end)))))
+
 (defun +evil-ghostel--shell-input ()
   "Return the input on a shell prompt's row, or nil."
   (when-let* (((not (ghostel-alt-screen-p)))
@@ -93,7 +108,8 @@ one before a word too long for any row."
               (beg (ghostel--cursor-row-input-start))
               ((<= beg cursor)))
     (let ((end (save-excursion
-                 (goto-char (max cursor (or (evil-ghostel--input-end) cursor)))
+                 (goto-char (max cursor (or (+evil-ghostel--shell-input-end beg cursor)
+                                            cursor)))
                  (skip-chars-backward " \t" cursor)
                  (point))))
       (list :kind 'shell
@@ -643,6 +659,16 @@ the box did would push its last rows out."
     (set-window-start window (min start (with-current-buffer to (point-max))) t)
     (set-window-dedicated-p window dedicated)))
 
+(defvar-local +evil-ghostel--insert-from nil
+  "The input as it stood when insert state began in this terminal.")
+
+(defun +evil-ghostel--insert-from-h ()
+  "Note the input insert state begins on, which undo goes back to.
+An insert begun in the view starts from what the view sent."
+  (unless +evil-ghostel--leaving
+    (setq +evil-ghostel--insert-from
+          (plist-get (+evil-ghostel--input) :text))))
+
 (defun +evil-ghostel-enter-h ()
   "Edit the terminal's input in its view when normal state begins on it."
   (when-let* (((not +evil-ghostel--leaving))
@@ -653,12 +679,19 @@ the box did would push its last rows out."
            (view (+evil-ghostel--view-for term))
            (text (plist-get input :text)))
       (with-current-buffer view
-        (if (and +evil-ghostel--synced
-                 (equal +evil-ghostel--origin (plist-get input :origin)))
-            (progn (+evil-ghostel--remember text)
-                   (setq +evil-ghostel--merge t))
-          (setq +evil-ghostel--history nil
-                +evil-ghostel--future nil))
+        (let ((same (and +evil-ghostel--synced
+                         (equal +evil-ghostel--origin (plist-get input :origin))))
+              (from (buffer-local-value '+evil-ghostel--insert-from term)))
+          (unless same
+            (setq +evil-ghostel--history nil
+                  +evil-ghostel--future nil))
+          (when from
+            (setq +evil-ghostel--synced from))
+          (when (or same from)
+            (+evil-ghostel--remember text)
+            (setq +evil-ghostel--merge t))
+          (with-current-buffer term
+            (setq +evil-ghostel--insert-from nil)))
         (dolist (var '(face-remapping-alist mode-line-format header-line-format))
           (set (make-local-variable var) (buffer-local-value var term)))
         (setq-local evil-normal-state-local-map (+evil-ghostel--passthrough-map term 'normal)
@@ -868,8 +901,11 @@ Operators widen a selection to whole lines on their own."
 (defun +evil-ghostel-setup-h ()
   "Edit the input in a view whenever normal state begins on it."
   (if (bound-and-true-p evil-ghostel-mode)
-      (add-hook 'evil-normal-state-entry-hook #'+evil-ghostel-enter-h 90 t)
-    (remove-hook 'evil-normal-state-entry-hook #'+evil-ghostel-enter-h t)))
+      (progn
+        (add-hook 'evil-normal-state-entry-hook #'+evil-ghostel-enter-h 90 t)
+        (add-hook 'evil-insert-state-entry-hook #'+evil-ghostel--insert-from-h 90 t))
+    (remove-hook 'evil-normal-state-entry-hook #'+evil-ghostel-enter-h t)
+    (remove-hook 'evil-insert-state-entry-hook #'+evil-ghostel--insert-from-h t)))
 
 (add-hook 'evil-ghostel-mode-hook #'+evil-ghostel-setup-h)
 (advice-add 'evil-ghostel--insert-state-entry :around #'+evil-ghostel--leave-a)
