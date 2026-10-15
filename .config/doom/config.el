@@ -3032,7 +3032,11 @@ rather than taking you to its workspace, unless a window here shows it."
   (interactive)
   (let ((consult--buffer-display #'+switch-to-buffer-home)
         (+switch-buffer--held (+workspace-buffer-list)))
-    (consult-buffer)))
+    ;; Don't follow pins while previewing.  Otherwise previewing a buffer
+    ;; pinned to another workspace switches there, and the workspace you
+    ;; leave keeps the previous preview (e.g. *Messages*) in its window.
+    (dlet ((+ws-pin-comparing t))
+      (consult-buffer))))
 
 (map! :leader :desc "Switch buffer in its workspace" "<" #'+switch-buffer-global)
 (map! :g "s-," #'+workspace/lift-buffer)
