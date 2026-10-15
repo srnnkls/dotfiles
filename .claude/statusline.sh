@@ -69,11 +69,12 @@ misses=""
 ((cache_misses > 0)) && misses=$cache_misses
 
 # Nerd Font glyphs; model, directory and branch match herdr-status-field-glyphs.
-# The context glyph is a pie filled in eighths, empty below one eighth.
+# The context glyph is a pie filled to the nearest eighth, full only at 100%.
 slices=(󰄰 󰪞 󰪟 󰪠 󰪡 󰪢 󰪣 󰪤 󰪥)
-slice=$(((pct > 100 ? 100 : pct) * 8 / 100))
-# A no-break space after each icon keeps ghostel from widening it over the gap.
-readonly ICON_WIDTH=1 GAP=$'\u00a0' SEP="  " BRANCH_MIN=24
+slice=$((((pct > 100 ? 100 : pct) * 8 + 50) / 100))
+((slice == 8 && pct < 100)) && slice=7
+# Ghostel widens an icon over the space after it; the icon's own size leaves the gap.
+readonly ICON_WIDTH=1 GAP=" " SEP="  " BRANCH_MIN=24
 field() { printf '%s%s%s%s%s' "$1" "$2" "$GAP" "$3" "$reset"; }
 # Columns a field takes on screen: its icon, the gap and its text.
 width() { echo $((ICON_WIDTH + ${#GAP} + ${#1})); }
@@ -115,7 +116,7 @@ line="$(field "$orange" 󰍛 "$model")"
 [[ -n $root ]] && line+="${SEP}$(field "$blue"  "$root")"
 [[ -n $branch ]] && line+="${SEP}$(field "$green"  "$branch")"
 [[ -n $duration ]] && line+="${SEP}$(field "$grey" 󰔛 "$duration")"
-[[ -n $cache ]] && line+="${SEP}$(field "$grey" 󱘥 "$cache")"
+[[ -n $cache ]] && line+="${SEP}$(field "$grey" 󱘪 "$cache")"
 [[ -n $misses ]] && line+="${SEP}$(field "$orange" 󱘵 "$misses")"
 line+="${SEP}$(field "$grey" "${slices[slice]}" "$context")"
 printf '%s\n' "$line"
