@@ -1907,7 +1907,7 @@ Point would otherwise move on the screen it is about to replace."
   :commands (herdr-attach-agent herdr-attach-pane herdr-attach-session
                                 herdr-assign-project-session herdr-jump)
   :init
-  (set-popup-rule! "^\\*herdr: " :quit nil :ttl nil :side 'right :width 120
+  (set-popup-rule! "^\\*herdr \\(?:agent\\|pane\\): " :quit nil :ttl nil :side 'right :width 120
     :slot +agent-window-slot)
   (setq herdr-use-side-window nil
         herdr-executable (expand-file-name "bin/herdr-yield" (file-name-directory (locate-library "herdr")))
@@ -2659,7 +2659,7 @@ until its frame's buffer order, its buffer or the workspace changes."
               ((buffer-live-p buffer)))
     (propertize (format " ◀ %s "
                         (truncate-string-to-width
-                         (string-trim (buffer-name buffer) "[ *]+\\(?:herdr: \\)?" "[ *]+")
+                         (string-trim (buffer-name buffer) "[ *]+\\(?:herdr \\(?:agent\\|pane\\): \\)?" "[ *]+")
                          14 nil nil "…"))
                 'face 'mode-line-emphasis
                 'mouse-face 'mode-line-highlight
