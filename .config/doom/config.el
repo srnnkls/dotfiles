@@ -1953,8 +1953,8 @@ A project's dashboard takes in all of its repository's worktrees."
         (equal worktree (+herdr-status--worktree-of cwd))))))
 
 (custom-theme-set-faces! +light-theme
-  '((herdr-status-label-foreground doom-modeline-buffer-file doom-modeline-buffer-modified)
-    :foreground "#f4c244"))
+  '((warning doom-modeline-buffer-file doom-modeline-buffer-modified)
+    :foreground "#d19600"))
 (custom-theme-set-faces! +dark-theme
   '((herdr-status-label-foreground doom-modeline-buffer-file doom-modeline-buffer-modified)
     :foreground "#e5c07b"))
