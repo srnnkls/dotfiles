@@ -2229,6 +2229,8 @@ beside the agent it was switched from."
 (use-package! limen-message
   :after limen-herdr
   :demand t
+  :init
+  (custom-set-faces! '(limen-message-status-icon :height 1.0))
   :custom
   (limen-message-context t)
   (limen-message-summary t)
