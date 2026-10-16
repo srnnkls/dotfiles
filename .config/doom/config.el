@@ -1913,6 +1913,7 @@ Point would otherwise move on the screen it is about to replace."
         herdr-executable (expand-file-name "bin/herdr-yield" (file-name-directory (locate-library "herdr")))
         herdr-terminal-backend 'ghostel
         herdr-wheel-lines 1
+        herdr-raw-attach t
         herdr-state-file (file-name-concat doom-state-dir "herdr/project-sessions.eld"))
   :config
   (advice-add 'herdr--terminal-exec-1 :around #'+herdr-terminal-exec-cooked)
