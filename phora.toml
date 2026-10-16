@@ -7,7 +7,7 @@ mise = true
 [sources]
 tropos = { repo = "srnnkls/tropos", branch = "main", transitive = true }
 tropos-fas = { repo = "srnnkls/tropos", branch = "main", transitive = true }
-fas-slots = { build = { run = "$HOME/dotfiles/bin/fas-slots \"$PHORA_OUTPUT\"", key = "$HOME/.local/share/mise/shims/henia slots --inline code.orientation" } }
+moira = { repo = "srnnkls/moira", branch = "main", root = "rules/fas" }
 config = { path = ".", root = ".config", deploy = "link", exclude = ["claude-code-proxy/README.md"] }
 bin = { path = ".", root = "bin", deploy = "link", include = ["emacsclient-server-edit", "emacs-server-up", "e", "ghostty-mode", "ghostty-new-tab", "emacs-open-pwd", "herdr-focused-cwd", "limen", "doom-legacy", "emacs-legacy"] }
 cargo = { path = ".", root = ".cargo", deploy = "link" }
