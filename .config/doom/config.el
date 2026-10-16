@@ -28,10 +28,30 @@
         gcmh-high-cons-threshold (* 64 1024 1024)
         gcmh-low-cons-threshold (* 64 1024 1024)))
 
-;; The 1px right fringe cannot draw the truncation arrow, so this glyph is used.
+;; Windows without a right fringe draw truncation as this glyph.
 (unless standard-display-table
   (setq standard-display-table (make-display-table)))
-(set-display-table-slot standard-display-table 0 ?…)
+;; A glyph without a face is drawn on the frame's default background, which
+;; ignores solaire's remapped `default'; inheriting `default' picks up the remap.
+(defface +truncation-glyph '((t :inherit (shadow default)))
+  "Face of the line truncation glyph.")
+(set-display-table-slot standard-display-table 0 (make-glyph-code ?› '+truncation-glyph))
+
+;; Windows with a fringe draw truncation there; the same chevrons match the glyph.
+(define-fringe-bitmap '+truncation-right
+  [#b00100000 #b00010000 #b00001000 #b00000100 #b00001000 #b00010000 #b00100000]
+  nil nil 'center)
+(define-fringe-bitmap '+truncation-left
+  [#b00000100 #b00001000 #b00010000 #b00100000 #b00010000 #b00001000 #b00000100]
+  nil nil 'center)
+(defface +truncation-fringe '((t :inherit (shadow fringe)))
+  "Face of the fringe truncation chevrons.")
+(set-fringe-bitmap-face '+truncation-right '+truncation-fringe)
+(set-fringe-bitmap-face '+truncation-left '+truncation-fringe)
+(setf (alist-get 'truncation (default-value 'fringe-indicator-alist))
+      '(+truncation-left +truncation-right))
+;; Doom's 1px right fringe in magit buffers clips the chevron away.
+(setq +magit-fringe-size '(13 . 8))
 
 
 (setq use-default-font-for-symbols nil)
