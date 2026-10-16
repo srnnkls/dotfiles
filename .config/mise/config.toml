@@ -96,6 +96,7 @@ pitchfork = "latest"
 mr-boxington = "latest"
 tssh = "latest"
 "github:trzsz/tsshd" = "latest"
+"github:srnnkls/herdr" = "0.9.3-messages.1"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"
