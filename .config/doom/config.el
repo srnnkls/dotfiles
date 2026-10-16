@@ -2362,7 +2362,7 @@ the search's own minibuffer is up.")
 
 (use-package! memex
   :commands (memex-search memex-search-messages memex-search-sessions
-                          memex-view-session memex-usage)
+                          memex-view-session memex-view-switch-buffer memex-usage)
   :init
   (set-popup-rule! "^\\*memex session " :quit nil :ttl nil :side 'right :width 120
     :slot +agent-window-slot)
@@ -3260,6 +3260,7 @@ rather than taking you to its workspace, unless a window here shows it."
         :desc "Search messages" "m" #'memex-search-messages
         :desc "Search sessions" "S" #'memex-search-sessions
         :desc "View session"   "v" #'memex-view-session
+        :desc "Switch transcript" "b" #'memex-view-switch-buffer
         :desc "Transcript of agent here" "a" #'memex-herdr-switch-session
         :desc "Transcript of any agent"  "A" (cmd! (memex-herdr-switch-session t))
         :desc "Usage"          "u" #'memex-usage
