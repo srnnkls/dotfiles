@@ -55,6 +55,35 @@ claude-fable-5-1 = { effortLevel = "medium" }
 claude-opus-5-5 = { effortLevel = "medium" }
 gpt-6-astra = { effortLevel = "medium" }
 
+[harness.claude.config.native.autoMode]
+environment = [
+  "### Org-wide",
+  "**Organization**: None configured",
+  "**Cloud provider(s)**: None configured",
+  "**Repository visibility**: PUBLIC — srnnkls/tropos (github.com/srnnkls/tropos), any push publishes to the public internet",
+  "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+  "**Secrets management**: None configured",
+  "**Default / protected branches**: default branch main; no rulesets listed, no protected branches listed via gh (treat as genuinely unprotected — no ruleset evidence to suggest otherwise)",
+  "**CI/CD deploy targets**: None configured",
+  "**Network posture**: None configured",
+  "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine with open internet",
+  "**Source control**: srnnkls/tropos (github.com/srnnkls/tropos) and its remote(s) only — public repo, so only this repo's own work belongs there",
+  "**Trusted internal domains**: None configured",
+  "**Trusted cloud buckets**: None configured",
+  "**Key internal services**: None configured",
+  "**Internal package registry**: None configured",
+  "**Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials, regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared at the [named+specifics] bar",
+  "**Data retention / declassification**: None configured",
+  "**Sensitive remote targets**: any namespace, host, or container whose name carries prod or production as a whole word or name segment",
+  "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+  "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries prod or production as a whole word or name segment",
+  "### User-specific",
+  "**Primary use of Claude Code**: software development (agentic-harness configuration tooling — Tropos cross-harness config for Claude Code, Codex, Pi, OMP)",
+  "**Trusted repo**: /Users/srnnkls/projects/tropos (origin: https://github.com/srnnkls/tropos.git) — public repo; only this repo's own work is OK to push there",
+  "**Org-specific CLIs**: gestalt, mise, phora, henia, herdr, fas (project-local CLIs seen routinely in this repo's transcripts)",
+  "routine under /Users/srnnkls/projects/tropos/ prefix for the CLIs above and trash (in place of rm, per ~/.claude/CLAUDE.md convention)",
+]
+
 [harness.claude.config.native.hooks]
 SessionStart = [
   { hooks = [{ type = "command", command = "/usr/bin/python3 \"$HOME/.claude/hooks/herdr-cwd.py\"", timeout = 2 }] },
