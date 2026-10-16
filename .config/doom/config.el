@@ -1140,21 +1140,78 @@ window it belongs in, and splitting that one is the thing to avoid."
   (display-buffer-same-window
    buffer (remq (assq 'inhibit-same-window alist) alist)))
 
+(defun +ghostel-glyph-natural-size-a (&rest _)
+  "Draw the glyphs of the last repaint at their font size.
+Ghostel grows an icon with a space after it to fill two cells; the cells
+stay claimed, the icon keeps the `face-font-rescale-alist' size."
+  (when-let* ((region ghostel--repainted-region))
+    (with-silent-modifications
+      (let ((pos (car region))
+            (end (min (cdr region) (point-max))))
+        (while (< pos end)
+          (let ((next (next-single-property-change pos 'display nil end))
+                (spec (get-text-property pos 'display)))
+            (when-let* (((consp (car-safe spec)))
+                        (height (cadr (assq 'height spec)))
+                        ((> height 1.0)))
+              (put-text-property pos next 'display
+                                 (list (assq 'min-width spec) '(height 1.0))))
+            (setq pos next)))))))
+
+(defun +ghostel-cap-glyph-height-a (&rest _)
+  "Keep each glyph ghostel scales within its font size and its cells.
+Ghostel fits a glyph to the cells it claims, scaling up as well as down,
+so an icon claiming two cells would outgrow the `face-font-rescale-alist'
+size every other buffer draws it at; and its rounding can leave a glyph
+a pixel wider than its cells, which truncates the row.  Only the screen
+rows of the last repaint are visited."
+  (when-let* ((region ghostel--repainted-region))
+    (with-silent-modifications
+      (let* ((cell (frame-char-width))
+             (end (min (cdr region) (point-max)))
+             (pos (max (car region)
+                       (save-excursion
+                         (goto-char (point-max))
+                         (forward-line (- ghostel--term-rows))
+                         (point)))))
+        (while (and (< pos end)
+                    (setq pos (text-property-not-all pos end 'display nil)))
+          (let ((next (next-single-property-change pos 'display nil end))
+                (spec (get-text-property pos 'display)))
+            (when-let* (((consp spec))
+                        (height (cadr (assq 'height spec)))
+                        ((numberp height))
+                        (cells (car (cadr (assq 'min-width spec)))))
+              (let ((fit (min 1.0 height)))
+                (cl-flet ((apply-height (h)
+                            (put-text-property
+                             pos next 'display
+                             (append (mapcar (lambda (part)
+                                               (if (eq (car-safe part) 'height) (list 'height h) part))
+                                             spec)
+                                     ;; A glyph held below its cells sits on the baseline, low.
+                                     (and (< h height) '((raise 0.1)))))))
+                  (unless (= fit height) (apply-height fit))
+                  (let ((drawn (string-pixel-width (buffer-substring pos next))))
+                    (when (> drawn (* cells cell (- next pos)))
+                      (apply-height (* fit (/ (float (* cells cell (- next pos))) drawn) 0.95)))))))
+            (setq pos next)))))))
+
 (use-package! ghostel
   :commands (ghostel ghostel-project)
   :init
   ;; Outside the straight tree, which `doom sync' rebuilds under a loaded module.
   (setq ghostel-module-directory (file-name-concat doom-data-dir "ghostel/")
         ghostel-max-scrollback (* 50 1024 1024))
-  ;; Never shrink a glyph below its font size, so icons in one column match
-  ;; the `face-font-rescale-alist' size used everywhere else.
-  (setq-default ghostel-glyph-scale-floor 1.0)
   (map! :g "s-t" #'+ghostel/toggle
         :g "s-g" #'+ghostel/toggle
         :g "s-e" #'+ghostel/toggle
         :g "s-G" #'+ghostel/new)
   :config
   (add-hook 'ghostel-mode-hook #'+terminal/setup-fonts)
+  (advice-add 'ghostel--schedule-link-detection :before #'+ghostel-glyph-natural-size-a)
+  (advice-add 'ghostel--schedule-link-detection :before #'+ghostel-cap-glyph-height-a
+              '((depth . -10)))
   (advice-add 'ghostel--open-link :around #'+ghostel-open-link-in-work-window-a)
   ;; Unforwarded, C-g stays `keyboard-quit'; Claude Code binds ^G to its external editor.
   (setopt ghostel-keymap-exceptions (cons "C-g" ghostel-keymap-exceptions))
