@@ -7,6 +7,11 @@ git = "https://github.com/srnnkls/gestalt.git"
 branch = "main"
 skills = ["gestalt"]
 
+[dependencies.limen]
+git = "https://github.com/srnnkls/limen.git"
+branch = "main"
+skills = ["limen"]
+
 [slots."code.orientation"]
 provide = ["gestalt:gestalt#subagent-orientation"]
 
