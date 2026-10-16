@@ -367,7 +367,10 @@ drawn newline starts a screen line of its own, which shows the
         (+evil-ghostel--send kind keys)))))
 
 (defun +evil-ghostel--post-command-h ()
-  "Send the terminal what this command changed."
+  "Send the terminal what this command changed.
+The first command after the frame came back re-attaches the terminal."
+  (when (and +evil-ghostel--away (eq (frame-focus-state) t))
+    (+evil-ghostel--reattach (current-buffer)))
   (when (and +evil-ghostel-view-mode
              (eq (window-buffer (selected-window)) (current-buffer))
              (buffer-live-p +evil-ghostel--term)
@@ -484,6 +487,36 @@ carried over, so the command finds it as it always does.  A command of
                 (setq mark-active t))
               (apply fn args)))))
     (apply fn args)))
+
+(defvar-local +evil-ghostel--away nil
+  "Non-nil once this proxy's frame lost focus, until its terminal re-attaches.")
+
+(defun +evil-ghostel--reattach (proxy)
+  "Have PROXY's terminal attach to herdr again, as showing it anew does.
+herdr-yield takes a show only from an attachment it let go of, so the
+terminal is hidden and shown in one go."
+  (with-current-buffer proxy
+    (setq +evil-ghostel--away nil)
+    (let ((term +evil-ghostel--term))
+      (when (and (buffer-live-p term)
+                 (buffer-local-value 'herdr--yield term))
+        (with-current-buffer term
+          (herdr-terminal-send "\e_herdr-yield;hide\e\\")
+          (herdr-terminal-send "\e_herdr-yield;show\e\\")
+          (setq herdr--yield 'shown))))))
+
+(defun +evil-ghostel--focus-change ()
+  "Re-attach the terminal of a proxy whose frame got focus back."
+  (dolist (frame (frame-list))
+    (let ((proxy (window-buffer (frame-selected-window frame))))
+      (when (buffer-local-value '+evil-ghostel-view-mode proxy)
+        (if (eq (frame-focus-state frame) t)
+            (when (buffer-local-value '+evil-ghostel--away proxy)
+              (+evil-ghostel--reattach proxy))
+          (with-current-buffer proxy
+            (setq +evil-ghostel--away t)))))))
+
+(add-function :after after-focus-change-function #'+evil-ghostel--focus-change)
 
 (defun +evil-ghostel--yield-a (fn &rest args)
   "Tell herdr a terminal is shown while its view is, as FN does for it.
@@ -694,6 +727,9 @@ An insert begun in the view starts from what the view sent."
             (setq +evil-ghostel--insert-from nil)))
         (dolist (var '(face-remapping-alist mode-line-format header-line-format))
           (set (make-local-variable var) (buffer-local-value var term)))
+        (dolist (fn (buffer-local-value 'window-state-change-functions term))
+          (when (functionp fn)
+            (add-hook 'window-state-change-functions fn nil t)))
         (setq-local evil-normal-state-local-map (+evil-ghostel--passthrough-map term 'normal)
                     evil-visual-state-local-map (+evil-ghostel--passthrough-map term 'visual))
         (setq +evil-ghostel--width (plist-get input :width))
@@ -759,6 +795,12 @@ Not while the wheel scrolls it, which passes the input by on the way."
                  (evil-normal-state-p))
         (+evil-ghostel-enter-h)))))
 
+(defun +evil-ghostel--field-open-p (view)
+  "Return non-nil while a cera field is open over VIEW.
+The field holds markers and overlays into the view's text, so the view
+leaves its text alone until the field closes."
+  (and (fboundp 'cera-field-open-p) (cera-field-open-p view)))
+
 (defun +evil-ghostel--redraw-a (buffer &rest _)
   "Refresh the terminal text in BUFFER's view, or end it once it is gone.
 An input the terminal shows half a second after the view last sent it
@@ -769,7 +811,8 @@ anything is the line editor's word on it."
               ((buffer-live-p view))
               (window (get-buffer-window view t)))
     (with-current-buffer view
-      (unless (or (evil-visual-state-p) (evil-operator-state-p))
+      (unless (or (evil-visual-state-p) (evil-operator-state-p)
+                  (+evil-ghostel--field-open-p view))
         (if-let* ((input (with-current-buffer buffer (+evil-ghostel--input))))
             (if (and (not (equal (plist-get input :text) +evil-ghostel--synced))
                      (> (float-time) (+ +evil-ghostel--sent-at 0.5)))
@@ -799,6 +842,7 @@ A prompt redrawn in place is missing for a frame."
               (window (get-buffer-window view t))
               (term (buffer-local-value '+evil-ghostel--term view))
               ((buffer-live-p term))
+              ((not (+evil-ghostel--field-open-p view)))
               ((not (with-current-buffer term (+evil-ghostel--input)))))
     (with-current-buffer view
       (+evil-ghostel--leave window))))
