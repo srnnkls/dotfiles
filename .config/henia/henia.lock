@@ -9,7 +9,7 @@ name = 'gestalt'
 resolved = 'main'
 
 [[sources]]
-commit = '1dbe1081919abc45a3482ca1b177544dc3aa8b67'
+commit = 'a1cf844c3964a86a6b83d5162b7606d0f96f00dc'
 config_digest = 'blake3:f0169ccff2f4033bb94d13d09900d73bd0628d808be2b4fafeba788e42bca8be'
 digest = 'blake3:def76e99f1696ae5dbc5fb1281ea1bc553860a7431192c712dfd4d539b2b9fde'
 git = 'https://github.com/srnnkls/limen.git'
