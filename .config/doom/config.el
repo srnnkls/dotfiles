@@ -364,18 +364,35 @@ daemon serving only terminal clients has to ask the defaults database instead."
 
 (add-hook 'tty-setup-hook #'+tty-quiet-help-h 95)
 
+(defun +tty-wheel-steps (event)
+  "Return the wheel steps of EVENT and of those queued behind it.
+Steps queued the same way are taken now, so a flick redraws the terminal
+frame once; sideways drift goes with them and anything else stays queued."
+  (let ((type (event-basic-type event))
+        (steps 1))
+    (catch 'done
+      (while (input-pending-p)
+        (let* ((next (read-key))
+               (next-type (event-basic-type next)))
+          (cond ((eq next-type type) (cl-incf steps))
+                ((memq next-type '(wheel-left wheel-right mouse-6 mouse-7)))
+                (t (push next unread-command-events)
+                   (throw 'done nil))))))
+    steps))
+
 (defun +tty-wheel-scroll-a (fn event &rest args)
-  "Scroll a terminal frame's window one line a wheel event.
+  "Scroll a terminal frame's window one line a wheel step.
 The terminal sends one per row a swipe travels, and reports its sideways
 drift as horizontal wheel events."
   (let ((type (event-basic-type event)))
     (cond ((display-graphic-p) (apply fn event args))
           ((memq type '(wheel-up mouse-4 wheel-down mouse-5))
-           (with-selected-window (posn-window (event-start event))
-             (ignore-errors
-               (if (memq type '(wheel-down mouse-5))
-                   (scroll-up 1)
-                 (scroll-down 1))))))))
+           (let ((steps (+tty-wheel-steps event)))
+             (with-selected-window (posn-window (event-start event))
+               (ignore-errors
+                 (if (memq type '(wheel-down mouse-5))
+                     (scroll-up steps)
+                   (scroll-down steps)))))))))
 
 (dolist (fn '(mwheel-scroll mac-mwheel-scroll))
   (advice-add fn :around #'+tty-wheel-scroll-a))
@@ -389,14 +406,78 @@ emacs-mac keeps them in the event's plist, other builds in its PIXEL-DELTA."
       (when-let* ((delta (nth 4 event)))
         (abs (cdr delta))))))
 
+(defvar +ghostel-wheel-notch-rows 15
+  "Rows one slow mouse-wheel notch scrolls a terminal.")
+
+(defvar +ghostel-wheel-notch-events 8
+  "Events a high-resolution mouse wheel sends for one notch.")
+
+(defvar +ghostel-wheel-spin-gain 8
+  "Most times `+ghostel-wheel-notch-rows' a fast spin scrolls a notch.")
+
+(defvar +ghostel-wheel-spin-curve 2
+  "Power of the wheel's speed a notch's rows grow with.")
+
+(defvar +ghostel-wheel-spin-window 1.0
+  "Seconds over which the wheel's recent events make its speed.")
+
+(defvar-local +ghostel--wheel-notch nil
+  "Direction, time, speed and rows not yet sent of the mouse-wheel spin.")
+
+(defun +ghostel-wheel-notch-rows (event)
+  "Return the rows mouse-wheel EVENT scrolls, or nil for another wheel.
+A high-resolution wheel sends `+ghostel-wheel-notch-events' events without
+a gesture phase for a notch; each counts for an equal share of
+`+ghostel-wheel-notch-rows', more as the wheel spins faster, by its speed
+to the power `+ghostel-wheel-spin-curve' up to `+ghostel-wheel-spin-gain'
+times.  The speed is the events of the last
+`+ghostel-wheel-spin-window' seconds, so it falls as the wheel slows.  A
+spin from rest sends its first row at once."
+  (when-let* ((plist (nth 3 event))
+              ((consp plist))
+              ((eq (plist-get plist :phase) 'none))
+              ((not (plist-get plist :scrolling-delta-y))))
+    (pcase-let* ((type (event-basic-type event))
+                 (now (float-time))
+                 (`(,speed ,pending)
+                  (pcase +ghostel--wheel-notch
+                    (`(,(pred (eq type)) ,time ,speed ,pending)
+                     (list (* speed (exp (/ (- time now) +ghostel-wheel-spin-window)))
+                           (if (< (- now time) 0.25) pending nil)))
+                    (_ (list 0.0 nil))))
+                 (speed (1+ speed))
+                 (slow (* 1.5 +ghostel-wheel-notch-events))
+                 (gain (min +ghostel-wheel-spin-gain
+                            (max 1.0 (expt (/ speed slow) +ghostel-wheel-spin-curve))))
+                 (share (/ (* gain +ghostel-wheel-notch-rows) +ghostel-wheel-notch-events))
+                 (pending (+ share (or pending (- 1 share))))
+                 (rows (truncate pending)))
+      (setq +ghostel--wheel-notch (list type now speed (- pending rows)))
+      rows)))
+
 (defun +ghostel-scroll-forward-a (fn event button)
   "Scroll herdr's history with EVENT in normal state as insert state does.
 Insert state hands a GUI trackpad's pixels to the terminal, which herdr
-scrolls by; a terminal frame's wheel event is one row."
+scrolls by; a terminal frame's wheel step is one row, and the steps
+queued behind EVENT are sent with it.  A mouse-wheel notch scrolls
+`+ghostel-wheel-notch-rows'."
   (let ((history (and (not (ghostel--terminal-input-mode-p))
                       (fboundp 'herdr--scroll-history-p)
-                      (herdr--scroll-history-p))))
-    (cond ((and history (+ghostel-trackpad-pixels event))
+                      (herdr--scroll-history-p)))
+        (rows nil))
+    (cond ((not (display-graphic-p (window-frame (posn-window (event-start event)))))
+           (let ((sent nil))
+             (dotimes (_ (+tty-wheel-steps event) sent)
+               (setq sent (or (funcall fn event button) sent)))))
+          ((setq rows (+ghostel-wheel-notch-rows event))
+           (if (zerop rows)
+               (or history
+                   (and (ghostel--terminal-input-mode-p)
+                        (ghostel--mouse-tracking-p ghostel--term)))
+             (let ((sent nil))
+               (dotimes (_ rows sent)
+                 (setq sent (or (funcall fn event button) sent))))))
+          ((and history (+ghostel-trackpad-pixels event))
            (let ((ghostel--input-mode 'semi-char))
              (funcall fn event button)))
           (t (funcall fn event button)))))
