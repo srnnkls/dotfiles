@@ -7,16 +7,20 @@ rgb() { printf '\e[38;2;%d;%d;%dm' "0x${1:0:2}" "0x${1:2:2}" "0x${1:4:2}"; }
 
 # Recessed doom-one and doom-one-light hues and greys, following the macOS appearance.
 if [[ $(defaults read -g AppleInterfaceStyle 2>/dev/null) == Dark ]]; then
-  orange=$(rgb c4876f) blue=$(rgb 6f9cc4) green=$(rgb 8aa36c) grey=$(rgb 7f858b)
+  blue=$(rgb 6f9cc4) green=$(rgb 8aa36c) red=$(rgb b07c7a) grey=$(rgb 7f858b)
 else
-  orange=$(rgb c07a5f) blue=$(rgb 5f82c4) green=$(rgb 5f8f5e) grey=$(rgb 8a8e93)
+  blue=$(rgb 5f82c4) green=$(rgb 5f8f5e) red=$(rgb a8706b) grey=$(rgb 8a8e93)
 fi
+# Claude Code's own orange, which herdr's Claude mark uses too.
+orange=$(rgb d77757)
 reset=$'\e[0m'
 
 input=$(cat)
 
-IFS=$'\x1f' read -r model dir used size pct duration_ms effort cache_seen cache_expires cache_misses < <(jq -r '[
+IFS=$'\x1f' read -r model model_id session dir used size pct duration_ms effort cache_seen cache_expires cache_misses < <(jq -r '[
   (.model.display_name // "Claude"),
+  (.model.id // ""),
+  (.session_id // ""),
   (.workspace.current_dir // .cwd // "."),
   (.context_window.total_input_tokens // 0),
   (.context_window.context_window_size // 200000),
@@ -31,6 +35,34 @@ IFS=$'\x1f' read -r model dir used size pct duration_ms effort cache_seen cache_
 if [[ -z $effort ]]; then
   effort=${CLAUDE_CODE_EFFORT_LEVEL:-$(jq -r '.effortLevel // "default"' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json" 2>/dev/null)}
 fi
+
+# Limen reports the model and effort to the herdr pane; the hook events it
+# hears carry no effort, so a change seen here is sent through its hook. One
+# record per session holds the last key sent and whether limen took it; an
+# unanswered send is retried after RETRY seconds.
+readonly RETRY=30
+report_model() {
+  [[ -n ${HERDR_PANE_ID:-} && -n $model_id && -n $session ]] || return 0
+  command -v limen >/dev/null 2>&1 || return 0
+  local level=$effort record="${TMPDIR:-/tmp}" seen="" now
+  [[ $level == default ]] && level=""
+  local key="$model_id/$level"
+  record="${record%/}/claude-statusline-model.$session"
+  [[ -r $record ]] && seen=$(<"$record")
+  [[ $seen == "$key ok" ]] && return 0
+  now=${EPOCHSECONDS:-$(date +%s)}
+  [[ $seen == "$key sent "* ]] && ((now - ${seen##* } < RETRY)) && return 0
+  printf '%s sent %s\n' "$key" "$now" >"$record" 2>/dev/null || return 0
+  {
+    jq -c --arg model "$model_id" --arg effort "$level" \
+      '{hook_event_name: "StatusLine", model: $model, effort: $effort,
+        session_id, transcript_path, cwd}' <<<"$input" |
+      limen hook claude | grep -q '"received":true' &&
+      printf '%s ok\n' "$key" >"$record"
+  } >/dev/null 2>&1 &
+  disown 2>/dev/null || true
+}
+report_model
 
 cols=${COLUMNS:-}
 if [[ -z $cols ]]; then
@@ -117,6 +149,6 @@ line="$(field "$orange" 󰍛 "$model")"
 [[ -n $branch ]] && line+="${SEP}$(field "$green"  "$branch")"
 [[ -n $duration ]] && line+="${SEP}$(field "$grey" 󰔛 "$duration")"
 [[ -n $cache ]] && line+="${SEP}$(field "$grey" 󱘪 "$cache")"
-[[ -n $misses ]] && line+="${SEP}$(field "$orange" 󱘵 "$misses")"
+[[ -n $misses ]] && line+="${SEP}$(field "$red" 󱘵 "$misses")"
 line+="${SEP}$(field "$grey" "${slices[slice]}" "$context")"
 printf '%s\n' "$line"
