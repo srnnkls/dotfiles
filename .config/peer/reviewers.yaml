@@ -1,0 +1,77 @@
+# peer user layer: routes served by the local claude-code-proxy (ANTHROPIC_BASE_URL=http://127.0.0.1:18765).
+# Install at ${XDG_CONFIG_HOME:-$HOME/.config}/peer/reviewers.yaml. Entries add to Tropos's registry; a same-id entry replaces Tropos's.
+reviewers:
+  - id: claude-gpt5.6-sol
+    harness: claude
+    provider: openai
+    model: gpt-5.6-sol
+    alias: gpt
+    effort: high
+    native: true
+    proxy: true
+    peer: false
+    override_was: [codex-gpt5.6-sol]
+  - id: peer-gpt5.6-sol
+    harness: codex
+    provider: openai
+    model: gpt-5.6-sol
+    alias: peer-gpt
+    effort: high
+    native: false
+    peer: true
+    fanout_was: [gpt]
+  - id: claude-gpt5.6-terra
+    harness: claude
+    provider: openai
+    model: gpt-5.6-terra
+    alias: terra
+    effort: high
+    native: true
+    proxy: true
+    peer: false
+    override_was: [codex-gpt5.6-terra]
+  - id: peer-gpt5.6-terra
+    harness: codex
+    provider: openai
+    model: gpt-5.6-terra
+    alias: peer-terra
+    effort: high
+    native: false
+    peer: true
+    fanout_was: [terra]
+  - id: claude-gpt5.6-luna
+    harness: claude
+    provider: openai
+    model: gpt-5.6-luna
+    alias: luna
+    effort: high
+    native: true
+    proxy: true
+    peer: false
+    override_was: [codex-gpt5.6-luna]
+  - id: peer-gpt5.6-luna
+    harness: codex
+    provider: openai
+    model: gpt-5.6-luna
+    alias: peer-luna
+    effort: high
+    native: false
+    peer: true
+    fanout_was: [luna]
+  - id: claude-deepseek-flash
+    harness: claude
+    provider: deepseek
+    model: deepseek-flash
+    alias: deepseek
+    effort: high
+    native: true
+    proxy: true
+    peer: false
+  - id: peer-deepseek-flash
+    harness: claude
+    provider: deepseek
+    model: deepseek-flash
+    alias: peer-deepseek
+    effort: high
+    native: false
+    peer: true
