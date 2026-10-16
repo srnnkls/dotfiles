@@ -2463,6 +2463,17 @@ A layout restored into the narrow frame scales its GUI-sized windows down."
 
 (add-hook 'window-size-change-functions #'+phone-widen-side-windows-h)
 
+(defun +phone-clipboard-a (selection value)
+  "Copy VALUE to the phone's clipboard too when a phone frame sets SELECTION.
+xclip turns off Emacs's own OSC 52 support, which Rootshell takes."
+  (when (and (eq selection 'CLIPBOARD) (frame-parameter nil '+phone))
+    (send-string-to-terminal
+     (format "\e]52;c;%s\a"
+             (base64-encode-string (encode-coding-string value 'utf-8-unix) t)))))
+
+(after! xclip
+  (advice-add 'xclip-set-selection :before #'+phone-clipboard-a))
+
 (defun +phone-quiet-buffer-p (buffer _action)
   "Return non-nil for log BUFFER a phone frame leaves to the echo area."
   (and (frame-parameter nil '+phone)
