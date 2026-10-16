@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Smoke-test the global agent setup live, outside any repository: each case makes Claude use one Tropos skill or dispatch (scrut, tests/scrut/agents-smoke.md)"
+#USAGE flag "--model <model>" default="haiku" help="Model for every case and its subagents"
+set -uo pipefail
+
+export SMOKE_MODEL="${usage_model:-haiku}"
+SMOKE_LOGS=$(mktemp -d "${TMPDIR:-/tmp}/agents-smoke.XXXXXX")
+export SMOKE_LOGS
+
+scrut test --timeout-seconds 1800 "$HOME/dotfiles/tests/scrut/agents-smoke.md"
+status=$?
+if [[ -n $(ls -A "$SMOKE_LOGS") ]]; then
+  printf 'transcripts of failed or retried cases in %s\n' "$SMOKE_LOGS"
+else
+  trash "$SMOKE_LOGS"
+fi
+exit "$status"
