@@ -2048,6 +2048,16 @@ again."
           (user-error (herdr-status))))
     (herdr-status)))
 
+(defun +herdr-line-move-result-a (fn function arg &rest args)
+  "Return what FUNCTION returned, as `line-move' would.
+`move-end-of-line' steps back to the line's end only when `line-move'
+says it moved; FN answers with its own last form instead."
+  (let ((moved :none))
+    (let ((answer (apply fn (lambda (&rest call)
+                              (setq moved (apply function call)))
+                         arg args)))
+      (if (eq moved :none) answer moved))))
+
 (defun +herdr-await-scroll-a (scrolled)
   "Wait until the terminal draws the history herdr SCROLLED to.
 Point would otherwise move on the screen it is about to replace."
@@ -2077,6 +2087,7 @@ Point would otherwise move on the screen it is about to replace."
   (advice-add 'herdr--terminal-exec-1 :around #'+herdr-terminal-exec-cooked)
   (advice-add 'herdr--scroll-history-to :filter-return #'+herdr-await-scroll-a
               '((depth . 100)))
+  (advice-add 'herdr--line-move :around #'+herdr-line-move-result-a)
   (with-eval-after-load 'cooked
     (advice-add 'cooked--report-focus :around #'+herdr-cooked-report-focus)))
 
@@ -2123,12 +2134,15 @@ A project's dashboard takes in all of its repository's worktrees."
 A phone frame shows one buffer at a time, so herdr-status never sits
 beside the agent it was switched from."
   (or (funcall fn)
-      (let ((entries (seq-filter #'herdr--entry-buffer
-                                 (herdr-status--agents herdr-status--entries))))
-        (when-let* ((buffer (cl-find-if (lambda (buffer)
-                                          (cl-find buffer entries :key #'herdr--entry-buffer))
-                                        (buffer-list))))
-          (herdr--entry-target (cl-find buffer entries :key #'herdr--entry-buffer))))))
+      (herdr-with-terminal-buffer-index
+        (let ((entries (make-hash-table :test #'eq)))
+          (dolist (entry (herdr-status--agents herdr-status--entries))
+            (when-let* ((buffer (herdr--entry-buffer entry))
+                        ((not (gethash buffer entries))))
+              (puthash buffer entry entries)))
+          (when-let* ((buffer (cl-find-if (lambda (buffer) (gethash buffer entries))
+                                          (buffer-list))))
+            (herdr--entry-target (gethash buffer entries)))))))
 
 (use-package! herdr-status
   :commands (herdr-status herdr-project-status herdr-status-filter
