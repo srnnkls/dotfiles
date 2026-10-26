@@ -568,7 +568,12 @@ view."
             (ghostel--forward-scroll-event
              event (if (memq (event-basic-type event) '(wheel-up mouse-4)) 4 5))))
       (let ((command (let ((+evil-ghostel-view-mode nil))
-                       (key-binding (this-command-keys-vector) t))))
+                       (key-binding
+                        (vector (event-convert-list
+                                 (append (cl-set-difference (event-modifiers event)
+                                                            '(double triple))
+                                         (list (event-basic-type event)))))
+                        t))))
         (when (commandp command)
           (setq this-command command)
           (call-interactively command nil (this-command-keys-vector)))))))
@@ -703,14 +708,22 @@ An insert begun in the view starts from what the view sent."
           (plist-get (+evil-ghostel--input) :text))))
 
 (defun +evil-ghostel-enter-h ()
-  "Edit the terminal's input in its view when normal state begins on it."
+  "Edit the terminal's input in its view when normal state begins on it.
+A window scrolled off the input shows the view where it stood, the text
+before the input being the same in both."
   (when-let* (((not +evil-ghostel--leaving))
               (window (get-buffer-window (current-buffer)))
               ((eq window (selected-window)))
               (input (+evil-ghostel--input)))
     (let* ((term (current-buffer))
            (view (+evil-ghostel--view-for term))
-           (text (plist-get input :text)))
+           (text (plist-get input :text))
+           (scrolled (and (< (window-start window) (plist-get input :beg))
+                          (not (pos-visible-in-window-p (plist-get input :beg) window))))
+           (anchor (if (pos-visible-in-window-p (window-point window) window)
+                       (window-point window)
+                     (window-start window)))
+           (vscroll (window-vscroll window t)))
       (with-current-buffer view
         (let ((same (and +evil-ghostel--synced
                          (equal +evil-ghostel--origin (plist-get input :origin))))
@@ -738,12 +751,16 @@ An insert begun in the view starts from what the view sent."
               +evil-ghostel--synced text
               +evil-ghostel--cursor (+evil-ghostel--units text (plist-get input :cursor)))
         (+evil-ghostel--fill input text)
-        (goto-char (+ +evil-ghostel--beg (plist-get input :cursor))))
+        (goto-char (if scrolled
+                       (min anchor +evil-ghostel--beg)
+                     (+ +evil-ghostel--beg (plist-get input :cursor)))))
       (let ((inhibit-redisplay t))
         (+evil-ghostel--swap window view)
         (set-window-point window (with-current-buffer view (point)))
         (with-current-buffer view
-          (+evil-ghostel--fit window)
+          (if scrolled
+              (set-window-vscroll window vscroll t)
+            (+evil-ghostel--fit window))
           (evil-normal-state))))))
 
 (defun +evil-ghostel--leave (window)
@@ -804,7 +821,8 @@ leaves its text alone until the field closes."
 (defun +evil-ghostel--redraw-a (buffer &rest _)
   "Refresh the terminal text in BUFFER's view, or end it once it is gone.
 An input the terminal shows half a second after the view last sent it
-anything is the line editor's word on it."
+anything is the line editor's word on it.  A view scrolled off its input
+keeps its place."
   (+evil-ghostel--return-h buffer)
   (when-let* (((buffer-live-p buffer))
               (view (buffer-local-value '+evil-ghostel-view buffer))
@@ -823,7 +841,8 @@ anything is the line editor's word on it."
                   (inside (<= +evil-ghostel--beg (point) +evil-ghostel--end))
                   (line (line-number-at-pos))
                   (column (current-column))
-                  (start (window-start window)))
+                  (start (window-start window))
+                  (bottom (pos-visible-in-window-p +evil-ghostel--end window)))
               (+evil-ghostel--fill input (+evil-ghostel--text))
               (if inside
                   (goto-char (+ +evil-ghostel--beg offset))
@@ -832,7 +851,8 @@ anything is the line editor's word on it."
                 (move-to-column column))
               (set-window-point window (point))
               (set-window-start window (min start (point-max)) t)
-              (+evil-ghostel--fit window)))
+              (when bottom
+                (+evil-ghostel--fit window))))
           (run-with-timer 0.6 nil #'+evil-ghostel--leave-if-gone view))))))
 
 (defun +evil-ghostel--leave-if-gone (view)
@@ -872,6 +892,7 @@ for a window showing it."
              (view (current-buffer))
              (term +evil-ghostel--term)
              (start (window-start window))
+             (vscroll (window-vscroll window t))
              (point (window-point window))
              (dedicated (window-dedicated-p window))
              (inhibit-redisplay t))
@@ -883,6 +904,7 @@ for a window showing it."
                 (apply fn ghostel--term (cdr args))))
           (set-window-buffer window view t)
           (set-window-start window start t)
+          (set-window-vscroll window vscroll t)
           (set-window-point window point)
           (set-window-dedicated-p window dedicated)))
     (apply fn args)))
