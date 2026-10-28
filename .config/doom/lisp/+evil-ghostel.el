@@ -676,17 +676,23 @@ the input itself."
     (kill-buffer +evil-ghostel-view)))
 
 (defun +evil-ghostel--fit (window)
-  "Keep an agent's screen bottom on WINDOW's last line.
+  "Keep an agent's screen bottom on WINDOW's last line, as the terminal does.
 The screen fills the window, and an input wrapping one line more than
-the box did would push its last rows out."
+the box did would push its last rows out.  A graphical window takes the
+terminal's pixel anchor, its top row partly scrolled off alike."
   (when (eq +evil-ghostel--kind 'agent)
-    (set-window-start window
-                      (save-excursion
-                        (goto-char (point-max))
-                        (skip-chars-backward "\n")
-                        (vertical-motion (- 1 (window-body-height window)) window)
-                        (point))
-                      t)))
+    (if-let* (((display-graphic-p (window-frame window)))
+              (anchor (ghostel--pixel-anchor window (point-max))))
+        (progn (set-window-start window (car anchor) t)
+               (ghostel--set-window-vscroll window (nth 1 anchor) t t))
+      (set-window-start window
+                        (save-excursion
+                          (goto-char (point-max))
+                          (when (and (bolp) (not (bobp)))
+                            (backward-char))
+                          (vertical-motion (- 1 (window-body-height window)) window)
+                          (point))
+                        t))))
 
 (defun +evil-ghostel--swap (window to)
   "Show TO in WINDOW, keeping its start and dedication."

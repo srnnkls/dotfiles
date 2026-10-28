@@ -1084,6 +1084,8 @@ Returns the eat buffer."
   (dolist (range '((#x2300 . #x23FF)   ; Misc Technical (⏺)
                    (#x25A0 . #x25FF))) ; Geometric Shapes (●)
     (set-fontset-font t range (font-spec :family "MesloLGS NF") nil))
+  ;; Box drawing at Monaco's row height; a row of MesloLGS NF borders is a pixel short.
+  (set-fontset-font t '(#x2500 . #x257F) (font-spec :family "Monaco") nil)
   ;; Ensure actual emojis use Apple Color Emoji
   (dolist (range '((#x1F300 . #x1F5FF)   ; Misc Symbols and Pictographs
                    (#x1F600 . #x1F64F)   ; Emoticons
@@ -1158,13 +1160,37 @@ stay claimed, the icon keeps the `face-font-rescale-alist' size."
                                  (list (assq 'min-width spec) '(height 1.0))))
             (setq pos next)))))))
 
+(defun +ghostel--set-glyph-height (beg end spec height new)
+  "Redisplay BEG..END with display SPEC scaled from HEIGHT to NEW."
+  (put-text-property
+   beg end 'display
+   (append (mapcar (lambda (part)
+                     (if (eq (car-safe part) 'height) (list 'height new) part))
+                   spec)
+           ;; A glyph held below its cells sits on the baseline, low.
+           (and (< new height) '((raise 0.1))))))
+
+(defvar +ghostel--glyph-specs (make-hash-table :test #'equal)
+  "Capped display specs of ghostel glyphs, by text, face, spec and cell width.")
+
+(defun +ghostel--cap-glyph (beg end spec height cells cell)
+  "Cap the glyph at BEG..END drawn by SPEC at HEIGHT within CELLS of CELL pixels."
+  (let ((fit (min 1.0 height))
+        (room (* cells cell (- end beg))))
+    (unless (= fit height)
+      (+ghostel--set-glyph-height beg end spec height fit))
+    (let ((drawn (string-pixel-width (buffer-substring beg end))))
+      (when (> drawn room)
+        (+ghostel--set-glyph-height
+         beg end spec height (* fit (/ (float room) drawn) 0.95))))))
+
 (defun +ghostel-cap-glyph-height-a (&rest _)
   "Keep each glyph ghostel scales within its font size and its cells.
 Ghostel fits a glyph to the cells it claims, scaling up as well as down,
 so an icon claiming two cells would outgrow the `face-font-rescale-alist'
 size every other buffer draws it at; and its rounding can leave a glyph
 a pixel wider than its cells, which truncates the row.  Only the screen
-rows of the last repaint are visited."
+rows of the last repaint are visited, and each glyph is measured once."
   (when-let* ((region ghostel--repainted-region))
     (with-silent-modifications
       (let* ((cell (frame-char-width))
@@ -1182,19 +1208,14 @@ rows of the last repaint are visited."
                         (height (cadr (assq 'height spec)))
                         ((numberp height))
                         (cells (car (cadr (assq 'min-width spec)))))
-              (let ((fit (min 1.0 height)))
-                (cl-flet ((apply-height (h)
-                            (put-text-property
-                             pos next 'display
-                             (append (mapcar (lambda (part)
-                                               (if (eq (car-safe part) 'height) (list 'height h) part))
-                                             spec)
-                                     ;; A glyph held below its cells sits on the baseline, low.
-                                     (and (< h height) '((raise 0.1)))))))
-                  (unless (= fit height) (apply-height fit))
-                  (let ((drawn (string-pixel-width (buffer-substring pos next))))
-                    (when (> drawn (* cells cell (- next pos)))
-                      (apply-height (* fit (/ (float (* cells cell (- next pos))) drawn) 0.95)))))))
+              (let* ((key (list (buffer-substring-no-properties pos next)
+                                (get-text-property pos 'face) spec cell))
+                     (capped (gethash key +ghostel--glyph-specs)))
+                (if capped
+                    (put-text-property pos next 'display capped)
+                  (+ghostel--cap-glyph pos next spec height cells cell)
+                  (puthash key (get-text-property pos 'display)
+                           +ghostel--glyph-specs))))
             (setq pos next)))))))
 
 (use-package! ghostel
@@ -1209,9 +1230,10 @@ rows of the last repaint are visited."
         :g "s-G" #'+ghostel/new)
   :config
   (add-hook 'ghostel-mode-hook #'+terminal/setup-fonts)
-  (advice-add 'ghostel--schedule-link-detection :before #'+ghostel-glyph-natural-size-a)
-  (advice-add 'ghostel--schedule-link-detection :before #'+ghostel-cap-glyph-height-a
+  ;; After the render and before the anchor, which measures the drawn rows.
+  (advice-add 'ghostel--redraw :after #'+ghostel-glyph-natural-size-a
               '((depth . -10)))
+  (advice-add 'ghostel--redraw :after #'+ghostel-cap-glyph-height-a)
   (advice-add 'ghostel--open-link :around #'+ghostel-open-link-in-work-window-a)
   ;; Unforwarded, C-g stays `keyboard-quit'; Claude Code binds ^G to its external editor.
   (setopt ghostel-keymap-exceptions (cons "C-g" ghostel-keymap-exceptions))
