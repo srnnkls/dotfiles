@@ -1084,6 +1084,8 @@ Returns the eat buffer."
   (dolist (range '((#x2300 . #x23FF)   ; Misc Technical (⏺)
                    (#x25A0 . #x25FF))) ; Geometric Shapes (●)
     (set-fontset-font t range (font-spec :family "MesloLGS NF") nil))
+  ;; Box drawing with every corner at Monaco's row height; MesloLGS NF rows are a pixel short.
+  (set-fontset-font t '(#x2500 . #x257F) (font-spec :family "JetBrains Mono") nil)
   ;; Ensure actual emojis use Apple Color Emoji
   (dolist (range '((#x1F300 . #x1F5FF)   ; Misc Symbols and Pictographs
                    (#x1F600 . #x1F64F)   ; Emoticons
