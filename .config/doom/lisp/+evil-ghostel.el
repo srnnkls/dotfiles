@@ -549,19 +549,38 @@ hidden terminal yields its size and drops its input."
   (advice-add 'herdr-agent-buffer-target :around #'+evil-ghostel--buffer-target-a)
   (advice-add 'herdr-message--context :around #'+evil-ghostel--context-a))
 
+(defun +evil-ghostel--app-wheel-p ()
+  "Non-nil when the wheel belongs to the app on the terminal's alternate screen.
+Such an app tracks the mouse and scrolls its own screen, which holds no
+scrollback for Emacs to scroll."
+  (and (not (ghostel--terminal-input-mode-p))
+       (ghostel-alt-screen-p)
+       (ghostel--mouse-tracking-p ghostel--term)))
+
+(defun +evil-ghostel--app-wheel-a (fn event button)
+  "Forward EVENT as BUTTON to an alternate-screen app in normal state too."
+  (if (+evil-ghostel--app-wheel-p)
+      (let ((ghostel--input-mode 'semi-char))
+        (funcall fn event button))
+    (funcall fn event button)))
+
+(advice-add 'ghostel--forward-scroll-event :around #'+evil-ghostel--app-wheel-a
+            '((depth . -95)))
+
 (defun +evil-ghostel-wheel (event)
   "Scroll with EVENT as the terminal does, else scroll this view.
 In normal state a terminal gives its wheel to whatever scrolls past its
-screen, herdr's history among them, and the window goes back to the
-terminal, whose screen that scrolls.  A shell's scrollback is in the
-view."
+screen, herdr's history or an alternate-screen app, and the window goes
+back to the terminal, whose screen that scrolls.  A shell's scrollback
+is in the view."
   (interactive "e")
   (let ((term +evil-ghostel--term)
         (window (selected-window)))
     (if (with-current-buffer term
-          (and (not (ghostel--terminal-input-mode-p))
-               (fboundp 'herdr--scroll-history-p)
-               (herdr--scroll-history-p)))
+          (or (+evil-ghostel--app-wheel-p)
+              (and (not (ghostel--terminal-input-mode-p))
+                   (fboundp 'herdr--scroll-history-p)
+                   (herdr--scroll-history-p))))
         (progn
           (+evil-ghostel--leave window)
           (with-current-buffer term
@@ -970,6 +989,28 @@ Operators widen a selection to whole lines on their own."
                   ((buffer-live-p view)))
         (funcall fn view))))
 
+(defun +evil-ghostel--agent-input-row-p ()
+  "Non-nil when the terminal's cursor sits on an agent's input row.
+An agent draws its own caret, hides the terminal's cursor, and parks
+that hidden cursor elsewhere while it shows a list."
+  (and (bound-and-true-p herdr-agent-terminal-mode)
+       ghostel--cursor-char-pos
+       (save-excursion
+         (goto-char ghostel--cursor-char-pos)
+         (goto-char (line-beginning-position))
+         (looking-at-p "❯"))))
+
+(defun +evil-ghostel--reset-cursor-point-a (fn &rest args)
+  "Leave point off an agent's parked cursor while typing.
+The agent hides the cursor this would follow; its caret is drawn
+elsewhere, so following the parked cell drags point below the input."
+  (if (and (memq evil-state '(insert emacs))
+           (null ghostel--cursor-style)
+           (bound-and-true-p herdr-agent-terminal-mode)
+           (not (+evil-ghostel--agent-input-row-p)))
+      nil
+    (apply fn args)))
+
 (defun +evil-ghostel-setup-h ()
   "Edit the input in a view whenever normal state begins on it."
   (if (bound-and-true-p evil-ghostel-mode)
@@ -981,6 +1022,8 @@ Operators widen a selection to whole lines on their own."
 
 (add-hook 'evil-ghostel-mode-hook #'+evil-ghostel-setup-h)
 (advice-add 'evil-ghostel--insert-state-entry :around #'+evil-ghostel--leave-a)
+(advice-add 'evil-ghostel--reset-cursor-point :around
+            #'+evil-ghostel--reset-cursor-point-a)
 (advice-add 'ghostel--redraw-now :after #'+evil-ghostel--redraw-a)
 (advice-add 'ghostel--buffer-focused-p :around #'+evil-ghostel--focused-a)
 (advice-add 'ghostel--get-render-window :around #'+evil-ghostel--render-window-a)

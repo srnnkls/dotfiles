@@ -331,6 +331,29 @@ Returns the buffer it switched to, or nil when it showed none."
       (should (equal (+workspace--known-projects)
                      (mapcar #'file-truename (list pins-test--repo pins-test--other)))))))
 
+;; The picker groups projects it finds on disk under their own heading.
+(ert-deftest pins-picker-groups-projects-found-on-disk ()
+  (pins-test--reset)
+  (let (group candidates)
+    (cl-letf (((symbol-function '+workspace--known-projects)
+               (lambda () (list pins-test--repo)))
+              ((symbol-function '+workspace--disk-projects)
+               (lambda () (list pins-test--repo pins-test--other)))
+              ((symbol-function 'completing-read)
+               (lambda (_prompt collection &rest _)
+                 (setq group (alist-get 'group-function
+                                        (funcall collection "" nil 'metadata)))
+                 (setq candidates (funcall collection "" nil t))
+                 (car candidates))))
+      (+workspace--read-project))
+    (should (equal (funcall group (abbreviate-file-name pins-test--other) nil)
+                   "on disk"))
+    (should (equal (funcall group (abbreviate-file-name pins-test--repo) nil)
+                   "not open"))
+    (should (equal candidates
+                   (mapcar #'abbreviate-file-name
+                           (list pins-test--repo pins-test--other))))))
+
 (pins-test--setup)
 
 ;;; test_workspaces.el ends here

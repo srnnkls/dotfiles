@@ -794,6 +794,49 @@ and a directory that no longer exists is not offered."
             collect (file-name-as-directory
                      (file-truename (+workspace--main-worktree (expand-file-name root)))))))
 
+(defvar +workspace-project-scan-depth 4
+  "How many directory levels below the home directory projects are looked for.")
+
+(defvar +workspace-project-scan-skip '("Library" "Applications")
+  "Home directories that hold no projects, so are not walked.")
+
+(defun +workspace--project-markers (directory depth)
+  "Return the paths of project markers in DIRECTORY down to DEPTH levels.
+The markers are the ones projectile makes a project root."
+  (let ((markers (delete-dups
+                  (append (bound-and-true-p projectile-project-root-files)
+                          (bound-and-true-p projectile-project-root-files-bottom-up)))))
+    (when markers
+      (let* ((names (append (list "-name" (car markers))
+                            (mapcan (lambda (marker) (list "-o" "-name" marker))
+                                    (cdr markers))))
+             (skip (append (list "-type" "d" "(" "-name" ".*")
+                           (mapcan (lambda (name) (list "-o" "-name" name))
+                                   +workspace-project-scan-skip)
+                           (list ")" "-prune")))
+             (args (append (list directory "-maxdepth" (number-to-string depth)
+                                 "(" "(")
+                           names
+                           (list ")" "-print" "-prune" "-o" "(")
+                           skip
+                           (list ")" ")"))))
+        (with-temp-buffer
+          (ignore-errors (apply #'call-process "find" nil t nil args))
+          (split-string (buffer-string) "\n" t))))))
+
+(defun +workspace--disk-projects ()
+  "Return the project roots under the home directory."
+  (+workspace--cached
+   'projects-under-home
+   (lambda ()
+     (delete-dups
+      (mapcar (lambda (marker)
+                (file-name-as-directory
+                 (file-truename
+                  (+workspace--main-worktree (file-name-directory marker)))))
+              (+workspace--project-markers (expand-file-name "~/")
+                                           +workspace-project-scan-depth))))))
+
 (defun +workspace--project-annotation (root)
   "Return the annotation for project ROOT in the project picker."
   (string-join
@@ -805,11 +848,17 @@ and a directory that no longer exists is not offered."
    "  "))
 
 (defun +workspace--read-project (&optional prompt)
-  "Read a project root with PROMPT, grouped by whether it has a workspace."
+  "Read a project root with PROMPT.
+The picker groups projects that have a workspace, those that do not,
+and the projects under the home directory that neither project system
+has seen yet."
   (let* ((projects (+workspace--known-projects))
+         (found (sort (cl-set-difference (+workspace--disk-projects) projects
+                                         :test #'equal)
+                      #'string<))
          (candidates (mapcar (lambda (root)
                                (cons (abbreviate-file-name root) root))
-                             projects))
+                             (append projects found)))
          (annotation (lambda (candidate)
                        (when-let* ((root (cdr (assoc candidate candidates))))
                          (concat "   " (+workspace--project-annotation root)))))
@@ -817,7 +866,9 @@ and a directory that no longer exists is not offered."
                   (if transform
                       candidate
                     (when-let* ((root (cdr (assoc candidate candidates))))
-                      (if (+workspace-for-project root) "open" "not open"))))))
+                      (cond ((+workspace-for-project root) "open")
+                            ((member root found) "on disk")
+                            (t "not open")))))))
     (let ((choice (completing-read
                    (or prompt "Project workspace: ")
                    (lambda (string predicate action)

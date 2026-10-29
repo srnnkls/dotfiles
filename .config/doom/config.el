@@ -219,15 +219,83 @@ daemon serving only terminal clients has to ask the defaults database instead."
             (enlarge-window-horizontally size)
           (error (message "Unable to resize the window")))))))
 
+(defun +window--fill-frame (window)
+  "Grow WINDOW to fill its frame, shrinking every other window to a sliver."
+  (let ((window-min-height 1)
+        (window-min-width 1))
+    (set-frame-parameter (window-frame window) '+window-full-frame
+                         (cons window (current-window-configuration
+                                       (window-frame window))))
+    (window-resize window (window-max-delta window nil 'preserved) nil 'preserved)
+    (window-resize window (window-max-delta window t 'preserved) t 'preserved)))
+
+(defun +window--restore-layout (frame)
+  "Restore FRAME's layout from before a window went full frame.
+Windows keep the buffer, start and point they have now and the selected
+window stays selected; windows opened since close."
+  (let ((selected (frame-selected-window frame))
+        (views (mapcar (lambda (window)
+                         (list window (window-buffer window)
+                               (window-start window) (window-point window)))
+                       (window-list frame 'nomini))))
+    (set-window-configuration (cdr (frame-parameter frame '+window-full-frame)))
+    (set-frame-parameter frame '+window-full-frame nil)
+    (pcase-dolist (`(,window ,buffer ,start ,point) views)
+      (when (window-live-p window)
+        (unless (eq (window-buffer window) buffer)
+          (set-window-buffer window buffer))
+        (set-window-start window start t)
+        (set-window-point window point)))
+    (when (window-live-p selected)
+      (select-window selected))))
+
+(defun +window/toggle-full-frame ()
+  "Show the selected window full frame, popup or not, and back.
+In a window other than the full-frame one, move full frame to it."
+  (interactive)
+  (let ((window (selected-window))
+        (full (car (frame-parameter nil '+window-full-frame))))
+    (when (window-live-p full)
+      (+window--restore-layout (window-frame full)))
+    (when (and (window-live-p window) (not (eq window full)))
+      (+window--fill-frame window))))
+
+(defun +window--aw-toggle-full-frame (window)
+  "Select WINDOW and toggle it full frame, as an `ace-window' action."
+  (aw-switch-to-window window)
+  (+window/toggle-full-frame))
+
+(after! ace-window
+  (add-to-list 'aw-dispatch-alist
+               '(?w +window--aw-toggle-full-frame "Full Frame")))
+
 
 ;; emacs-mac passes Option to macOS only when nil; Doom's `none' is the NS spelling.
 (setq mac-right-option-modifier nil)
+
+;; `mac-option-modifier' maps every Option key at once, so Option-u composes here.
+(defun +mac-dead-key (shown accent)
+  "Insert ACCENT composed with the key typed after it.
+SHOWN is the spacing form of ACCENT, prompted while reading that key.  A key
+that does not compose is inserted after the bare accent."
+  (interactive)
+  (require 'ucs-normalize)
+  (let* ((key (read-key (string shown)))
+         (composed (and (characterp key)
+                        (ucs-normalize-NFC-string
+                         (concat (string key) (string accent))))))
+    (if (and composed (= 1 (length composed)))
+        (insert composed)
+      (insert shown)
+      (when key (setq unread-command-events (list key))))))
 
 (map! (:leader
        (:prefix "w"
         :n "C" #'ace-delete-window
         :n "U" #'winner-redo))
       :i "C-h" #'evil-delete-backward-char-and-join
+      :i "M-u" (λ! (+mac-dead-key ?¨ #x0308))
+      :i "M-s" (λ! (insert ?ß))
       :i "C-k" #'kill-line
       :g "C-:" #'evil-insert-digraph
       :i "C-d" #'evil-delete-char
@@ -283,7 +351,7 @@ daemon serving only terminal clients has to ask the defaults database instead."
  :g "s-`"   #'+popup/toggle
  :g "M-;"   #'+emacs-lisp/open-repl
  :g "s-/"   #'consult-line
- :g "s-f"   #'consult-ripgrep
+ :g "s-f"   #'+window/toggle-full-frame
  :g "s-o"   #'+vertico/jump-list
  :g "s-p"   #'consult-yank-pop
  :g "s-h"   #'evil-window-decrease-width
@@ -380,14 +448,34 @@ frame once; sideways drift goes with them and anything else stays queued."
                    (throw 'done nil))))))
     steps))
 
+(defvar +tty-wheel-slow-speed 15.0
+  "Steps a second of a swipe that scrolls one row a step.")
+
+(defvar +tty-wheel-max-step-rows 15
+  "Most rows a terminal frame scrolls a wheel step.")
+
+(defvar +tty-wheel--last 0.0
+  "Time of the last wheel step a terminal frame took.")
+
+(defun +tty-wheel-rows (steps)
+  "Return the rows STEPS wheel steps scroll, more as the swipe goes faster.
+The swipe's speed is STEPS over the time since the last wheel step; each
+doubling past `+tty-wheel-slow-speed' takes a step from 1 row to 3, 7,
+15 and on, up to `+tty-wheel-max-step-rows'."
+  (let* ((now (float-time))
+         (speed (/ steps (max 0.016 (- now +tty-wheel--last))))
+         (rows (min +tty-wheel-max-step-rows
+                    (max 1.0 (1- (* 2 (/ speed +tty-wheel-slow-speed)))))))
+    (setq +tty-wheel--last now)
+    (max 1 (round (* steps rows)))))
+
 (defun +tty-wheel-scroll-a (fn event &rest args)
-  "Scroll a terminal frame's window one line a wheel step.
-The terminal sends one per row a swipe travels, and reports its sideways
-drift as horizontal wheel events."
+  "Scroll a terminal frame's window by `+tty-wheel-rows' of its wheel steps.
+The terminal reports a swipe's sideways drift as horizontal wheel events."
   (let ((type (event-basic-type event)))
     (cond ((display-graphic-p) (apply fn event args))
           ((memq type '(wheel-up mouse-4 wheel-down mouse-5))
-           (let ((steps (+tty-wheel-steps event)))
+           (let ((steps (+tty-wheel-rows (+tty-wheel-steps event))))
              (with-selected-window (posn-window (event-start event))
                (ignore-errors
                  (if (memq type '(wheel-down mouse-5))
@@ -458,17 +546,22 @@ spin from rest sends its first row at once."
 (defun +ghostel-scroll-forward-a (fn event button)
   "Scroll herdr's history with EVENT in normal state as insert state does.
 Insert state hands a GUI trackpad's pixels to the terminal, which herdr
-scrolls by; a terminal frame's wheel step is one row, and the steps
-queued behind EVENT are sent with it.  A mouse-wheel notch scrolls
+scrolls by; a terminal frame's wheel steps go by `+tty-wheel-rows', and
+the steps queued behind EVENT are sent with it, or queued again for the
+buffer's own scrolling when the terminal takes none.  A mouse-wheel notch scrolls
 `+ghostel-wheel-notch-rows'."
   (let ((history (and (not (ghostel--terminal-input-mode-p))
                       (fboundp 'herdr--scroll-history-p)
                       (herdr--scroll-history-p)))
         (rows nil))
     (cond ((not (display-graphic-p (window-frame (posn-window (event-start event)))))
-           (let ((sent nil))
-             (dotimes (_ (+tty-wheel-steps event) sent)
-               (setq sent (or (funcall fn event button) sent)))))
+           (let ((steps (+tty-wheel-steps event)))
+             (if (funcall fn event button)
+                 (progn (dotimes (_ (1- (+tty-wheel-rows steps)))
+                          (funcall fn event button))
+                        t)
+               (dotimes (_ (1- steps)) (push event unread-command-events))
+               nil)))
           ((setq rows (+ghostel-wheel-notch-rows event))
            (if (zerop rows)
                (or history
@@ -549,6 +642,7 @@ GUI one, which leaves C-i a TAB in every GUI frame."
              scholia-export-session)
   :init
   (setq scholia-annotation-editor 'inline
+        scholia-annotation-authors t
         scholia-session-directory
         (file-name-concat doom-data-dir "scholia/sessions/")
         scholia-session-state-file
@@ -1171,7 +1265,22 @@ stay claimed, the icon keeps the `face-font-rescale-alist' size."
            (and (< new height) '((raise 0.1))))))
 
 (defvar +ghostel--glyph-specs (make-hash-table :test #'equal)
-  "Capped display specs of ghostel glyphs, by text, face, spec and cell width.")
+  "Capped display specs of ghostel glyphs, by text, face, spec and font state.")
+
+(defun +ghostel--glyph-specs-reset (&rest _)
+  "Forget cached glyph specs, which the fonts may have outgrown."
+  (clrhash +ghostel--glyph-specs))
+
+(defun +ghostel--glyph-font-state ()
+  "Return what a glyph's natural width depends on beyond its text.
+The frame's cell width and font set the pixel it is measured against,
+and a terminal frame measures in character cells rather than pixels."
+  (list (framep (selected-frame))
+        (frame-char-width)
+        (frame-parameter nil 'font)))
+
+(add-hook 'after-setting-font-hook #'+ghostel--glyph-specs-reset)
+(add-hook 'doom-load-theme-hook #'+ghostel--glyph-specs-reset)
 
 (defun +ghostel--cap-glyph (beg end spec height cells cell)
   "Cap the glyph at BEG..END drawn by SPEC at HEIGHT within CELLS of CELL pixels."
@@ -1190,10 +1299,13 @@ Ghostel fits a glyph to the cells it claims, scaling up as well as down,
 so an icon claiming two cells would outgrow the `face-font-rescale-alist'
 size every other buffer draws it at; and its rounding can leave a glyph
 a pixel wider than its cells, which truncates the row.  Only the screen
-rows of the last repaint are visited, and each glyph is measured once."
-  (when-let* ((region ghostel--repainted-region))
+rows of the last repaint are visited, and each glyph is measured once
+per font state, a terminal frame measuring no pixels."
+  (when-let* ((region ghostel--repainted-region)
+              ((display-graphic-p)))
     (with-silent-modifications
       (let* ((cell (frame-char-width))
+             (state (+ghostel--glyph-font-state))
              (end (min (cdr region) (point-max)))
              (pos (max (car region)
                        (save-excursion
@@ -1209,7 +1321,7 @@ rows of the last repaint are visited, and each glyph is measured once."
                         ((numberp height))
                         (cells (car (cadr (assq 'min-width spec)))))
               (let* ((key (list (buffer-substring-no-properties pos next)
-                                (get-text-property pos 'face) spec cell))
+                                (get-text-property pos 'face) spec state))
                      (capped (gethash key +ghostel--glyph-specs)))
                 (if capped
                     (put-text-property pos next 'display capped)

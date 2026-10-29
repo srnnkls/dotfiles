@@ -73,7 +73,7 @@ git-filter-repo = "latest"
 "github:jdx/fnox" = "latest"
 bat = "latest"
 "github:srnnkls/fas" = { version = "latest", prerelease = "true", minimum_release_age = "0s" }
-"github:srnnkls/henia" = { version = "0.1.0-alpha.29", prerelease = "true", minimum_release_age = "0s" }
+"github:srnnkls/henia" = { version = "0.1.0-alpha.30", prerelease = "true", minimum_release_age = "0s" }
 "github:srnnkls/phora" = { version = "0.4.4", minimum_release_age = "0s" }
 "github:srnnkls/memex" = { version = "0.29.1-fresh-reads.1", prerelease = "true" }
 "github:srnnkls/moira" = { version = "0.1.0", minimum_release_age = "0s" }
