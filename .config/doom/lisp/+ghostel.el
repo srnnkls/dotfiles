@@ -9,6 +9,10 @@ Doom's vterm and eshell popup rule matches it.")
 (defvar-local +ghostel-term-root nil
   "Directory the workspace terminal was started for.")
 
+(defvar-local +ghostel-term-return-window nil
+  "Window selected when this terminal was shown.
+Hiding the terminal selects it again.")
+
 (defun +ghostel--term-root ()
   "Return the directory the current buffer's terminal belongs to.
 A pinned workspace keeps one terminal per worktree, any other workspace
@@ -88,6 +92,28 @@ The selected window is tried first."
   (seq-find (lambda (window) (+ghostel--term-p (window-buffer window)))
             (window-list nil 'nomini)))
 
+(defun +ghostel--show (buffer)
+  "Show BUFFER and remember the window to return to when it is hidden."
+  (with-current-buffer buffer
+    (setq +ghostel-term-return-window (selected-window)))
+  (pop-to-buffer buffer))
+
+(defun +ghostel--hide (window)
+  "Hide the terminal in WINDOW.
+When WINDOW is selected, select the window the terminal was shown from."
+  (let* ((return (and (eq window (selected-window))
+                      (buffer-local-value '+ghostel-term-return-window
+                                          (window-buffer window))))
+         (deleted (eq (window-deletable-p window) t)))
+    (with-current-buffer (window-buffer window)
+      (setq +ghostel-term-return-window nil))
+    (if deleted
+        (delete-window window)
+      (switch-to-prev-buffer window 'bury))
+    (when (and deleted return (not (eq return window))
+               (window-live-p return))
+      (select-window return))))
+
 ;;;###autoload
 (defun +ghostel/new (&optional root)
   "Start another terminal of this workspace at ROOT.
@@ -96,19 +122,22 @@ anywhere else.  Returns its buffer."
   (interactive)
   (require 'ghostel)
   (let* ((root (or root (+ghostel--term-root)))
+         (return (selected-window))
          (buffer (dlet ((default-directory root)
                         (ghostel-buffer-name (+ghostel--term-name root)))
                    (ghostel '(4)))))
     (with-current-buffer buffer
-      (setq +ghostel-term-root root))
+      (setq +ghostel-term-root root
+            +ghostel-term-return-window return))
     buffer))
 
 ;;;###autoload
 (defun +ghostel/toggle (&optional choose)
   "Hide the terminal on screen, or show the one this buffer belongs to.
 A pinned workspace keeps a terminal per worktree, any other workspace
-one per project; a missing one is started.  CHOOSE, the prefix argument,
-reads a terminal whatever is on screen."
+one per project; a missing one is started.  Hiding selects the window
+the terminal was shown from.  CHOOSE, the prefix argument, reads a
+terminal whatever is on screen."
   (interactive "P")
   (require 'ghostel)
   (let* ((window (+ghostel--shown-term-window))
@@ -117,10 +146,8 @@ reads a terminal whatever is on screen."
     (cond (choose (+ghostel/switch-term))
           ((and window (or (+ghostel--term-p (current-buffer))
                            (eq (window-buffer window) term)))
-           (if (eq (window-deletable-p window) t)
-               (delete-window window)
-             (switch-to-prev-buffer window 'bury)))
-          (term (pop-to-buffer term))
+           (+ghostel--hide window))
+          (term (+ghostel--show term))
           (t (+ghostel/new root)))))
 
 ;;;###autoload
@@ -129,7 +156,7 @@ reads a terminal whatever is on screen."
 ALL, the prefix argument, offers the terminals of every workspace."
   (interactive "P")
   (require 'ghostel)
-  (pop-to-buffer
+  (+ghostel--show
    (+ghostel--read (if all "Switch to terminal: " "Switch to terminal here: ")
                    (if all
                        (seq-filter #'+ghostel--term-p (buffer-list))
