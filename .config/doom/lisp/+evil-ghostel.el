@@ -119,6 +119,40 @@ input either."
             :text (buffer-substring-no-properties beg end)
             :cursor (- cursor beg)))))
 
+(cl-defstruct (+evil-ghostel-source
+               (:constructor +evil-ghostel-source-create))
+  "How one kind of terminal reports and takes its input.
+DETECT is called in the terminal buffer and returns non-nil when this
+source owns that terminal.  INPUT returns the input plist, or nil when
+the terminal shows no input to edit.  SEND takes the keys a change
+became, typing them the way this terminal's editor reads them."
+  detect
+  input
+  send)
+
+(defconst +evil-ghostel-agent-source
+  (+evil-ghostel-source-create
+   :detect (lambda () (bound-and-true-p herdr-agent-terminal-mode))
+   :input #'+evil-ghostel--agent-input
+   :send #'+evil-ghostel--send-agent)
+  "The boxed input of an agent pane.")
+
+(defconst +evil-ghostel-shell-source
+  (+evil-ghostel-source-create
+   :detect (lambda () t)
+   :input #'+evil-ghostel--shell-input
+   :send #'+evil-ghostel--send-shell)
+  "The input on a shell prompt's row, the source every terminal falls to.")
+
+(defconst +evil-ghostel-sources
+  (list +evil-ghostel-agent-source +evil-ghostel-shell-source)
+  "Sources of terminal input, each asked in turn.")
+
+(defun +evil-ghostel--terminal-source ()
+  "Return the source owning this terminal's input, or nil."
+  (seq-find (lambda (source) (funcall (+evil-ghostel-source-detect source)))
+            +evil-ghostel-sources))
+
 (defun +evil-ghostel--input ()
   "Return the input the terminal cursor is in, or nil."
   (when (and (bound-and-true-p evil-ghostel-mode)
@@ -126,9 +160,8 @@ input either."
              ghostel--process
              (process-live-p ghostel--process)
              ghostel--cursor-char-pos)
-    (if (bound-and-true-p herdr-agent-terminal-mode)
-        (+evil-ghostel--agent-input)
-      (+evil-ghostel--shell-input))))
+    (when-let* ((source (+evil-ghostel--terminal-source)))
+      (funcall (+evil-ghostel-source-input source)))))
 
 ;;; Sync: one diff per command
 
@@ -158,8 +191,8 @@ The span grows to whole placeholders, which go as one."
   "Return the arrows that move the cursor from unit FROM to unit TO."
   (make-list (abs (- to from)) (if (> to from) 'right 'left)))
 
-(defun +evil-ghostel--send (kind keys)
-  "Send KEYS to the terminal of a KIND input.
+(defun +evil-ghostel--send (keys newline)
+  "Send KEYS to the terminal, a line break as NEWLINE does.
 A key is a symbol naming it, or a string of text to type."
   (dolist (key keys)
     (cond ((symbolp key)
@@ -170,10 +203,16 @@ A key is a symbol naming it, or a string of text to type."
            (let ((lines (split-string key "\n")))
              (ghostel--send-string (pop lines))
              (dolist (line lines)
-               (if (eq kind 'agent)
-                   (ghostel--send-encoded "return" "shift")
-                 (ghostel--paste-text "\n"))
+               (funcall newline)
                (ghostel--send-string line)))))))
+
+(defun +evil-ghostel--send-agent (keys)
+  "Send KEYS to an agent's editor, a line break as Shift+Return."
+  (+evil-ghostel--send keys (lambda () (ghostel--send-encoded "return" "shift"))))
+
+(defun +evil-ghostel--send-shell (keys)
+  "Send KEYS to a shell's line editor, a line break pasted."
+  (+evil-ghostel--send keys (lambda () (ghostel--paste-text "\n"))))
 
 ;;; The view
 
@@ -347,7 +386,6 @@ drawn newline starts a screen line of its own, which shows the
 (defun +evil-ghostel--push (text)
   "Make the terminal's input TEXT, its cursor at point."
   (let* ((old +evil-ghostel--synced)
-         (kind +evil-ghostel--kind)
          (target (+evil-ghostel--units
                   text (min (length text) (max 0 (- (point) +evil-ghostel--beg)))))
          keys)
@@ -364,7 +402,8 @@ drawn newline starts a screen line of its own, which shows the
     (when keys
       (setq +evil-ghostel--sent-at (float-time))
       (with-current-buffer +evil-ghostel--term
-        (+evil-ghostel--send kind keys)))))
+        (funcall (+evil-ghostel-source-send (+evil-ghostel--terminal-source))
+                 keys)))))
 
 (defun +evil-ghostel--post-command-h ()
   "Send the terminal what this command changed.
