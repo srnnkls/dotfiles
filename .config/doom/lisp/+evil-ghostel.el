@@ -733,6 +733,27 @@ the input itself."
   (when (buffer-live-p +evil-ghostel-view)
     (kill-buffer +evil-ghostel-view)))
 
+(defun +evil-ghostel--fit-start (window)
+  "Return the start showing the screen's bottom in WINDOW, or nil.
+A graphical window takes the terminal's pixel anchor, its top row partly
+scrolled off alike; a text frame measures rows."
+  (if-let* (((display-graphic-p (window-frame window)))
+            (anchor (ghostel--pixel-anchor window (point-max))))
+      (car anchor)
+    (save-excursion
+      (goto-char (point-max))
+      (when (and (bolp) (not (bobp)))
+        (backward-char))
+      (vertical-motion (- 1 (window-body-height window)) window)
+      (point))))
+
+(defun +evil-ghostel--pin-p (window)
+  "Non-nil when WINDOW is at or past the screen's bottom before a refill.
+Such a window stays pinned; one scrolled above the screen keeps its
+place, so moving off the bottom is not undone."
+  (let ((start (+evil-ghostel--fit-start window)))
+    (and start (>= (window-start window) start))))
+
 (defun +evil-ghostel--fit (window)
   "Keep an agent's screen bottom on WINDOW's last line, as the terminal does.
 The screen fills the window, and an input wrapping one line more than
@@ -743,14 +764,7 @@ terminal's pixel anchor, its top row partly scrolled off alike."
               (anchor (ghostel--pixel-anchor window (point-max))))
         (progn (set-window-start window (car anchor) t)
                (ghostel--set-window-vscroll window (nth 1 anchor) t t))
-      (set-window-start window
-                        (save-excursion
-                          (goto-char (point-max))
-                          (when (and (bolp) (not (bobp)))
-                            (backward-char))
-                          (vertical-motion (- 1 (window-body-height window)) window)
-                          (point))
-                        t))))
+      (set-window-start window (+evil-ghostel--fit-start window) t))))
 
 (defun +evil-ghostel--swap (window to)
   "Show TO in WINDOW, keeping its start and dedication."
@@ -906,7 +920,7 @@ keeps its place."
                   (line (line-number-at-pos))
                   (column (current-column))
                   (start (window-start window))
-                  (bottom (pos-visible-in-window-p +evil-ghostel--end window)))
+                  (pin (+evil-ghostel--pin-p window)))
               (+evil-ghostel--fill input (+evil-ghostel--text))
               (if inside
                   (goto-char (+ +evil-ghostel--beg offset))
@@ -915,7 +929,7 @@ keeps its place."
                 (move-to-column column))
               (set-window-point window (point))
               (set-window-start window (min start (point-max)) t)
-              (when bottom
+              (when pin
                 (+evil-ghostel--fit window))))
           (run-with-timer 0.6 nil #'+evil-ghostel--leave-if-gone view))))))
 

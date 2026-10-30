@@ -102,5 +102,55 @@
             (should (equal (nreverse calls) '(:agent :shell)))))
       (kill-buffer term))))
 
+(ert-deftest +evil-ghostel-test-fit-ends-on-the-last-line ()
+  "A fitted window's last row holds the buffer's last line."
+  (with-temp-buffer
+    (insert (mapconcat #'number-to-string (number-sequence 1 100) "\n"))
+    (let ((window (selected-window)))
+      (unwind-protect
+          (progn
+            (set-window-buffer window (current-buffer))
+            (setq-local +evil-ghostel--kind 'agent)
+            (+evil-ghostel--fit window)
+            (should (= (count-lines (window-start window) (point-max))
+                       (window-body-height window))))
+        (set-window-buffer window "*scratch*")))))
+
+(ert-deftest +evil-ghostel-test-pin-decision ()
+  "A window that showed the end is pinned; one scrolled above is not."
+  (with-temp-buffer
+    (insert (mapconcat #'number-to-string (number-sequence 1 100) "\n"))
+    (let ((window (selected-window)))
+      (unwind-protect
+          (progn
+            (set-window-buffer window (current-buffer))
+            (setq-local +evil-ghostel--kind 'agent)
+            (+evil-ghostel--fit window)
+            (should (+evil-ghostel--pin-p window))
+            (set-window-start window (point-min))
+            (should-not (+evil-ghostel--pin-p window)))
+        (set-window-buffer window "*scratch*")))))
+
+(ert-deftest +evil-ghostel-test-pin-follows-new-output ()
+  "Rows appended while pinned keep the window ending on the new last line."
+  (with-temp-buffer
+    (insert (mapconcat #'number-to-string (number-sequence 1 100) "\n"))
+    (let ((window (selected-window)))
+      (unwind-protect
+          (progn
+            (set-window-buffer window (current-buffer))
+            (setq-local +evil-ghostel--kind 'agent)
+            (+evil-ghostel--fit window)
+            (let ((pin (+evil-ghostel--pin-p window))
+                  (start (window-start window)))
+              (goto-char (point-max))
+              (insert "\n101\n102\n103")
+              (when pin
+                (+evil-ghostel--fit window))
+              (should (> (window-start window) start))
+              (should (= (count-lines (window-start window) (point-max))
+                         (window-body-height window)))))
+        (set-window-buffer window "*scratch*")))))
+
 (provide 'test_evil_ghostel)
 ;;; test_evil_ghostel.el ends here
