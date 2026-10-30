@@ -28,9 +28,6 @@ model_path = "../../.cache/huggingface/hub/models--minishlab--potion-retrieval-3
 file = "claude/statusline.sh"
 
 [harness.claude.config]
-model = "opus"
-effortLevel = "medium"
-outputStyle = "Terse (ADHD)"
 alwaysThinkingEnabled = true
 autoCompactEnabled = true
 autoMemoryEnabled = false
@@ -38,15 +35,28 @@ autoContinueAtUsageLimit = false
 switchModelsOnFlag = false
 crossSessionInbound = "refuse"
 skipAutoPermissionPrompt = true
+disableClaudeAiConnectors = true
 respectGitignore = false
+attribution = { commit = "", pr = "" }
+fileSuggestion = { type = "command", command = "bash ~/.claude/file-suggestion.sh" }
+
+[harness.claude.default_config]
+model = "opus"
+effortLevel = "medium"
+outputStyle = "Terse (ADHD)"
 editorMode = "vim"
 theme = "auto"
 tui = "default"
 verbose = false
-attribution = { commit = "", pr = "" }
-fileSuggestion = { type = "command", command = "bash ~/.claude/file-suggestion.sh" }
+
+[harness.claude.default_config.modelSettings]
+claude-fable-5-1 = { effortLevel = "medium" }
+claude-opus-5-5 = { effortLevel = "high" }
+ds-flash = { effortLevel = "xhigh" }
+gpt-6-astra = { effortLevel = "medium" }
 
 [harness.claude.config.env]
+DISABLE_AUTOUPDATER = "1"
 DISABLE_TELEMETRY = "1"
 CLAUDE_FILE_SUGGESTION_HIDDEN = "1"
 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1"
@@ -55,12 +65,6 @@ CLAUDE_CODE_DISABLE_BG_EXIT_HANDOFF = "1"
 
 [harness.claude.config.permissions]
 defaultMode = "auto"
-
-[harness.claude.config.modelSettings]
-claude-fable-5-1 = { effortLevel = "medium" }
-claude-opus-5-5 = { effortLevel = "medium" }
-ds-flash = { effortLevel = "xhigh" }
-gpt-6-astra = { effortLevel = "medium" }
 
 [harness.claude.config.hooks]
 SessionStart = [
