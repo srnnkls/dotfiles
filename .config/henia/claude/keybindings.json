@@ -6,7 +6,29 @@
       "context": "Chat",
       "bindings": {
         "ctrl+l": null,
-        "meta+e": "command:emacs"
+        "meta+e": "command:effort",
+        "meta+m": "command:model"
+      }
+    },
+    {
+      "context": "EffortSlider",
+      "bindings": {
+        "meta+e": "effortSlider:increaseEffort",
+        "meta+shift+e": "effortSlider:decreaseEffort"
+      }
+    },
+    {
+      "context": "ModelPicker",
+      "bindings": {
+        "meta+e": "modelPicker:increaseEffort",
+        "meta+shift+e": "modelPicker:decreaseEffort"
+      }
+    },
+    {
+      "context": "Select",
+      "bindings": {
+        "meta+m": "select:next",
+        "meta+shift+m": "select:previous"
       }
     },
     {
