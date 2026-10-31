@@ -352,7 +352,10 @@ drawn newline starts a screen line of its own, which shows the
     (add-text-properties start (point) '(read-only t rear-nonsticky t))))
 
 (defun +evil-ghostel--fill (input text)
-  "Fill this view with the terminal, holding TEXT where INPUT is."
+  "Fill this view with the terminal, holding TEXT where INPUT is.
+Undo goes off again first: `evil-with-undo' turns it on and, when its
+command leaves for the terminal, turns it back off there instead."
+  (buffer-disable-undo)
   (let ((inhibit-read-only t)
         (inhibit-modification-hooks t)
         (end-of-term (with-current-buffer +evil-ghostel--term (point-max))))
