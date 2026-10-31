@@ -260,6 +260,21 @@ In a window other than the full-frame one, move full frame to it."
     (when (and (window-live-p window) (not (eq window full)))
       (+window--fill-frame window))))
 
+(defun +window/move-divider-right (&optional count)
+  "Move the selected window's vertical divider COUNT columns right.
+The divider is the right edge when a window sits there, else the left edge."
+  (interactive "p")
+  (let ((window (selected-window)))
+    (if (window-in-direction 'right window t)
+        (adjust-window-trailing-edge window count t)
+      (when-let* ((left (window-in-direction 'left window t)))
+        (adjust-window-trailing-edge left count t)))))
+
+(defun +window/move-divider-left (&optional count)
+  "Move the selected window's vertical divider COUNT columns left."
+  (interactive "p")
+  (+window/move-divider-right (- count)))
+
 (defun +window--aw-toggle-full-frame (window)
   "Select WINDOW and toggle it full frame, as an `ace-window' action."
   (aw-switch-to-window window)
@@ -354,8 +369,8 @@ that does not compose is inserted after the bare accent."
  :g "s-f"   #'+window/toggle-full-frame
  :g "s-o"   #'+vertico/jump-list
  :g "s-p"   #'consult-yank-pop
- :g "s-h"   #'evil-window-decrease-width
- :g "s-l"   #'evil-window-increase-width
+ :g "s-h"   #'+window/move-divider-left
+ :g "s-l"   #'+window/move-divider-right
  :g "s-;"   #'ace-window
  :g "C-S-f" #'+scroll-other-window-page-down
  :g "C-S-b" #'+scroll-other-window-page-up
