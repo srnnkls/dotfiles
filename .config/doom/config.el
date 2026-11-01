@@ -275,6 +275,26 @@ The divider is the right edge when a window sits there, else the left edge."
   (interactive "p")
   (+window/move-divider-right (- count)))
 
+(defun +popup--rule-width (window)
+  "Return the width WINDOW's popup rule gives it, in columns, or nil."
+  (when-let* ((rule (display-buffer-assq-regexp
+                     (buffer-name (window-buffer window)) display-buffer-alist nil))
+              ((memq '+popup-buffer (ensure-list (car rule))))
+              (width (alist-get 'window-width (+popup--normalize-alist (cdr rule))))
+              ((numberp width)))
+    (if (integerp width)
+        width
+      (round (* width (window-total-width (frame-root-window window)))))))
+
+(defun +popup/reset-widths ()
+  "Size every left and right popup to the width its popup rule gives it."
+  (interactive)
+  (dolist (window (+popup-windows))
+    (when-let* (((memq (window-parameter window 'window-side) '(left right)))
+                (width (+popup--rule-width window)))
+      (ignore-errors
+        (window-resize window (- width (window-total-width window)) t 'safe)))))
+
 (defun +window--aw-toggle-full-frame (window)
   "Select WINDOW and toggle it full frame, as an `ace-window' action."
   (aw-switch-to-window window)
@@ -371,6 +391,7 @@ that does not compose is inserted after the bare accent."
  :g "s-p"   #'consult-yank-pop
  :g "s-h"   #'+window/move-divider-left
  :g "s-l"   #'+window/move-divider-right
+ :g "s-L"   #'+popup/reset-widths
  :g "s-;"   #'ace-window
  :g "C-S-f" #'+scroll-other-window-page-down
  :g "C-S-b" #'+scroll-other-window-page-up
