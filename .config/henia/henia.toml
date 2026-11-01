@@ -25,7 +25,7 @@ model_path = "../../.cache/huggingface/hub/models--minishlab--potion-retrieval-3
 "hooks/herdr-cwd.py" = { source = "claude/hooks/herdr-cwd.py" }
 
 [harness.claude.statusline]
-file = "claude/statusline.sh"
+command = "\"$HOME/.local/share/mise/installs/github-srnnkls-linea/latest/linea\""
 
 [harness.claude.config]
 alwaysThinkingEnabled = true
