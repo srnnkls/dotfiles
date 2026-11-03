@@ -14,7 +14,7 @@ cd "$root"
 ignores=(
     ".worktrees/"
     ".worktreeinclude"
-    ".peer/"
+    ".tropos/"
     "scopes/"
     "resources/"
     "gestalt.local.toml"
@@ -23,7 +23,7 @@ ignores=(
 shared=(
     "resources/          symlink"
     "scopes/             symlink"
-    ".peer/              symlink"
+    ".tropos/            symlink"
     "gestalt.local.toml  symlink"
 )
 

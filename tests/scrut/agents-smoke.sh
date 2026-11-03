@@ -45,7 +45,7 @@ smoke_verdict() {
 }
 
 smoke_finish() {
-	[ ! -d .peer/smoke ] || trash .peer/smoke
+	[ ! -d .tropos/peer/smoke ] || trash .tropos/peer/smoke
 }
 
 claude_case() {
