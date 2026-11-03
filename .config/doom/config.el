@@ -331,6 +331,7 @@ that does not compose is inserted after the bare accent."
       :i "C-h" #'evil-delete-backward-char-and-join
       :i "M-u" (λ! (+mac-dead-key ?¨ #x0308))
       :i "M-s" (λ! (insert ?ß))
+      :i "M--" (λ! (insert ?—))
       :i "C-k" #'kill-line
       :g "C-:" #'evil-insert-digraph
       :i "C-d" #'evil-delete-char
