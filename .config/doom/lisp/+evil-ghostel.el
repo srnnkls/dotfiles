@@ -64,27 +64,31 @@ one before a word too long for any row."
        (min (max 0 (- column 2)) (length line)))))
 
 (defun +evil-ghostel--agent-input ()
-  "Return the input of an agent's box around the terminal cursor, or nil."
+  "Return the input of an agent's box around the terminal cursor, or nil.
+Its :point is where point stands in the input, nil when outside it."
   (when-let* ((bounds (+ghostel--agent-input-bounds)))
-    (save-excursion
-      (let* ((beg (car bounds))
-             (end (cdr bounds))
-             (rows (split-string (buffer-substring-no-properties beg end) "\n"))
-             (width (progn (goto-char beg)
-                           (forward-line -1)
-                           (- (- (line-end-position) (line-beginning-position)) 2)))
-             (cursor-row (- (line-number-at-pos ghostel--cursor-char-pos)
-                            (line-number-at-pos beg)))
-             (column (- ghostel--cursor-char-pos
-                        (save-excursion (goto-char ghostel--cursor-char-pos)
-                                        (line-beginning-position)))))
-        (list :kind 'agent
-              :origin 'agent
-              :beg beg
-              :end end
-              :width width
-              :text (+evil-ghostel--agent-text rows width)
-              :cursor (+evil-ghostel--agent-offset rows width cursor-row column))))))
+    (let ((pos (point)))
+      (save-excursion
+        (let* ((beg (car bounds))
+               (end (cdr bounds))
+               (rows (split-string (buffer-substring-no-properties beg end) "\n"))
+               (width (progn (goto-char beg)
+                             (forward-line -1)
+                             (- (- (line-end-position) (line-beginning-position)) 2)))
+               (offset (lambda (at)
+                         (goto-char at)
+                         (+evil-ghostel--agent-offset
+                          rows width
+                          (- (line-number-at-pos at) (line-number-at-pos beg))
+                          (- at (line-beginning-position))))))
+          (list :kind 'agent
+                :origin 'agent
+                :beg beg
+                :end end
+                :width width
+                :text (+evil-ghostel--agent-text rows width)
+                :cursor (funcall offset ghostel--cursor-char-pos)
+                :point (and (<= beg pos end) (funcall offset pos))))))))
 
 (defun +evil-ghostel--shell-input-end (beg cursor)
   "Return where the input from BEG ends, the cursor at CURSOR, or nil.
@@ -102,7 +106,8 @@ input either."
           (t (evil-ghostel--input-end)))))
 
 (defun +evil-ghostel--shell-input ()
-  "Return the input on a shell prompt's row, or nil."
+  "Return the input on a shell prompt's row, or nil.
+Its :point is where point stands in the input, nil when outside it."
   (when-let* (((not (ghostel-alt-screen-p)))
               (cursor ghostel--cursor-char-pos)
               (beg (ghostel--cursor-row-input-start))
@@ -117,7 +122,8 @@ input either."
             :beg beg
             :end end
             :text (buffer-substring-no-properties beg end)
-            :cursor (- cursor beg)))))
+            :cursor (- cursor beg)
+            :point (and (<= beg (point) end) (- (point) beg))))))
 
 (cl-defstruct (+evil-ghostel-source
                (:constructor +evil-ghostel-source-create))
@@ -470,10 +476,26 @@ cursor."
             (- pos +evil-ghostel--end)))
         (t (buffer-local-value 'ghostel--cursor-char-pos +evil-ghostel--term))))
 
+(defun +evil-ghostel--view-position (input pos)
+  "Return where POS in the terminal lies in this view, filled from INPUT.
+Text before the input is the terminal's own, text after it is shifted
+by the input's length, and a spot inside the input keeps its place in
+the input's text, point's own or else the cursor's."
+  (cond ((< pos (plist-get input :beg)) pos)
+        ((> pos (plist-get input :end))
+         (min (point-max) (+ +evil-ghostel--end (- pos (plist-get input :end)))))
+        (t (min +evil-ghostel--end
+                (+ +evil-ghostel--beg (or (plist-get input :point)
+                                          (plist-get input :cursor)))))))
+
 (defvar +evil-ghostel-view-commands '(herdr-message-send-here)
   "Terminal commands that run in the view, anchored at its point.
 What they ask of the buffer they run in is answered for the terminal,
 at the same text.")
+
+(defvar +evil-ghostel-terminal-commands '(+ghostel/escape-to-terminal)
+  "Terminal commands that only send the program keys.
+They run in the terminal while the view keeps the window and point.")
 
 (defvar +evil-ghostel--source nil
   "The terminal, point and mark a view command speaks for, or nil.")
@@ -482,7 +504,9 @@ at the same text.")
   "Run in the terminal what this key does in its normal or visual state.
 The window goes back to the terminal first, with point and a selection
 carried over, so the command finds it as it always does.  A command of
-`+evil-ghostel-view-commands' stays in the view instead."
+`+evil-ghostel-view-commands' stays in the view instead, and one of
+`+evil-ghostel-terminal-commands' runs in the terminal without the
+window."
   (interactive)
   (let* ((keys (this-command-keys-vector))
          (window (selected-window))
@@ -491,11 +515,15 @@ carried over, so the command finds it as it always does.  A command of
          (type (and (evil-visual-state-p) (evil-visual-type)))
          (mark (and type (+evil-ghostel--term-position (mark))))
          (command (with-current-buffer term (key-binding keys t))))
-    (if (memq command +evil-ghostel-view-commands)
-        (let ((+evil-ghostel--source (list term point mark)))
-          (setq this-command command)
-          (call-interactively command nil keys))
-      (+evil-ghostel--hand-over keys window term point type mark))))
+    (cond ((memq command +evil-ghostel-view-commands)
+           (let ((+evil-ghostel--source (list term point mark)))
+             (setq this-command command)
+             (call-interactively command nil keys)))
+          ((memq command +evil-ghostel-terminal-commands)
+           (setq this-command command)
+           (with-current-buffer term
+             (call-interactively command nil keys)))
+          (t (+evil-ghostel--hand-over keys window term point type mark)))))
 
 (defun +evil-ghostel--hand-over (keys window term point type mark)
   "Run KEYS in TERM, given back WINDOW, at POINT with a TYPE selection to MARK."
@@ -790,8 +818,8 @@ An insert begun in the view starts from what the view sent."
 
 (defun +evil-ghostel-enter-h ()
   "Edit the terminal's input in its view when normal state begins on it.
-A window scrolled off the input shows the view where it stood, the text
-before the input being the same in both."
+The view shows what the terminal showed: point stays on the same text
+and the window keeps its place, following the bottom if it was there."
   (when-let* (((not +evil-ghostel--leaving))
               (window (get-buffer-window (current-buffer)))
               ((eq window (selected-window)))
@@ -799,11 +827,8 @@ before the input being the same in both."
     (let* ((term (current-buffer))
            (view (+evil-ghostel--view-for term))
            (text (plist-get input :text))
-           (scrolled (and (< (window-start window) (plist-get input :beg))
-                          (not (pos-visible-in-window-p (plist-get input :beg) window))))
-           (anchor (if (pos-visible-in-window-p (window-point window) window)
-                       (window-point window)
-                     (window-start window)))
+           (point (window-point window))
+           (pinned (+evil-ghostel--pin-p window))
            (vscroll (window-vscroll window t)))
       (with-current-buffer view
         (let ((same (and +evil-ghostel--synced
@@ -832,15 +857,13 @@ before the input being the same in both."
               +evil-ghostel--synced text
               +evil-ghostel--cursor (+evil-ghostel--units text (plist-get input :cursor)))
         (+evil-ghostel--fill input text)
-        (goto-char (if scrolled
-                       (min anchor +evil-ghostel--beg)
-                     (+ +evil-ghostel--beg (plist-get input :cursor)))))
+        (goto-char (+evil-ghostel--view-position input point)))
       (let ((inhibit-redisplay t))
         (+evil-ghostel--swap window view)
         (set-window-point window (with-current-buffer view (point)))
         (with-current-buffer view
-          (if scrolled
-              (set-window-vscroll window vscroll t)
+          (set-window-vscroll window vscroll t)
+          (when pinned
             (+evil-ghostel--fit window))
           (evil-normal-state))))))
 
