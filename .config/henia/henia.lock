@@ -1,15 +1,15 @@
 version = 1
 
 [[sources]]
-commit = 'c52e0cff4ee2e03cb46b5af2e7d4ad1a0b402e00'
+commit = 'd4ab9ba08fa0d1d8032594df3bd6c3a60cb680df'
 config_digest = 'blake3:8532047ea4ebb82f678a2001e29adc3c9140b1956906cb46afcd16fc6c317c18'
-digest = 'blake3:79969c2182b2279ce42d377c11e7de41ed17115543fa58772b3df862cb01e56d'
+digest = 'blake3:c171190a8e8676336ab74920f2c7bc5ff3243a4af89f4bd0b537ca0834a73271'
 git = 'https://github.com/srnnkls/gestalt.git'
 name = 'gestalt'
 resolved = 'main'
 
 [[sources]]
-commit = 'a1cf844c3964a86a6b83d5162b7606d0f96f00dc'
+commit = '244110285cdd77cba42f6db11c40ce1c36bbe968'
 config_digest = 'blake3:f0169ccff2f4033bb94d13d09900d73bd0628d808be2b4fafeba788e42bca8be'
 digest = 'blake3:def76e99f1696ae5dbc5fb1281ea1bc553860a7431192c712dfd4d539b2b9fde'
 git = 'https://github.com/srnnkls/limen.git'
