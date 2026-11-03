@@ -2445,6 +2445,11 @@ beside the agent it was switched from."
   :config
   (limen-usage-mode 1))
 
+(use-package! limen-activity
+  :after limen-hooks
+  :config
+  (limen-activity-mode 1))
+
 (use-package! cera
   :defer t
   :init
