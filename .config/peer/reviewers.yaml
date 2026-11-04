@@ -75,3 +75,5 @@ reviewers:
     effort: high
     native: false
     peer: true
+defaults:
+  reviewers: [peer-gpt5.6-terra, claude-opus, peer-gpt5.6-luna]
