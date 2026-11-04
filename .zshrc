@@ -308,8 +308,8 @@ export PATH="$PATH:/Users/srnnkls/.local/share/hatch/pythons/3.10/python/bin"
 # [ -s "$HOME/.config/envman/load.sh" ] && source "$HOME/.config/envman/load.sh"
 source ${HOME}/.ghcup/env
 
-# Match scrut/bash redirect semantics inside Claude Code (a plugin sets noclobber).
-[[ -n $CLAUDECODE ]] && unsetopt noclobber
+# Match bash semantics inside Claude Code: a plugin sets noclobber, and equals expands `=word` to a command path.
+[[ -n $CLAUDECODE ]] && unsetopt noclobber equals
 
 
 # Added by Antigravity CLI installer
