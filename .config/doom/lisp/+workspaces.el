@@ -76,12 +76,16 @@ to, by `+ws-pin-comparing'."
                                          'ghostel-mode)))))
 
 (defun +ws-pin--follow-a (fn buffer-or-name &rest args)
-  "Follow BUFFER-OR-NAME's pin, then call FN with it and ARGS."
-  (when (bound-and-true-p persp-mode)
-    (when-let* ((buffer (get-buffer buffer-or-name))
-                ((not (+ws-pin--stays-p buffer))))
-      (+ws-pin-follow buffer)))
-  (apply fn buffer-or-name args))
+  "Follow BUFFER-OR-NAME's pin, then call FN with it and ARGS.
+A buffer that stays for comparison is marked on the windows showing it,
+unless a preview put it there while the minibuffer is up."
+  (let* ((buffer (and (bound-and-true-p persp-mode) (get-buffer buffer-or-name)))
+         (stays (and buffer (+ws-pin--stays-p buffer))))
+    (when (and buffer (not stays))
+      (+ws-pin-follow buffer))
+    (prog1 (apply fn buffer-or-name args)
+      (when (and stays (not (active-minibuffer-window)))
+        (+ws-pin--mark-compared buffer)))))
 
 (defun +ws-pin--allow-add-a (buffer-or-name &optional persp &rest _)
   "Return nil when BUFFER-OR-NAME may not join PERSP."
@@ -95,6 +99,83 @@ to, by `+ws-pin-comparing'."
 (advice-add 'display-buffer :around #'+ws-pin--follow-a)
 (advice-add 'switch-to-buffer :around #'+ws-pin--follow-a)
 (advice-add 'persp-add-buffer :before-while #'+ws-pin--allow-add-a)
+
+;;; Pinned buffers stay out of other workspaces' windows
+
+(defvar +evil-ghostel--term)
+
+(defun +ws-pin--source (buffer)
+  "Return the terminal BUFFER is a view of, or BUFFER itself."
+  (or (and (local-variable-p '+evil-ghostel--term buffer)
+           (buffer-live-p (buffer-local-value '+evil-ghostel--term buffer))
+           (buffer-local-value '+evil-ghostel--term buffer))
+      buffer))
+
+(defun +ws-pin--stranger-p (buffer workspace)
+  "Return non-nil when BUFFER, or what it views, is pinned to a workspace other than WORKSPACE."
+  (when-let* ((pin (+ws-pin-of (+ws-pin--source buffer))))
+    (not (equal pin workspace))))
+
+(defun +ws-pin--frame-workspace (frame)
+  "Return the name of the workspace FRAME shows."
+  (safe-persp-name (get-frame-persp frame)))
+
+(add-to-list 'window-persistent-parameters '(+ws-pin-compared . writable))
+
+(defun +ws-pin--mark-compared (buffer)
+  "Mark the selected frame's windows showing BUFFER from elsewhere as compared."
+  (let ((workspace (+ws-pin--frame-workspace (selected-frame))))
+    (dolist (window (get-buffer-window-list buffer 'nomini))
+      (when (+ws-pin--stranger-p buffer workspace)
+        (set-window-parameter window '+ws-pin-compared
+                              (buffer-name (+ws-pin--source buffer)))))))
+
+(defun +ws-pin--compared-p (window)
+  "Return non-nil when WINDOW shows the buffer it was given to compare."
+  (equal (window-parameter window '+ws-pin-compared)
+         (buffer-name (+ws-pin--source (window-buffer window)))))
+
+(defun +ws-pin--skip-p (window buffer _bury-or-kill)
+  "Return non-nil when WINDOW may not fall back on BUFFER, pinned elsewhere."
+  (and (bound-and-true-p persp-mode)
+       (+ws-pin--stranger-p buffer (+ws-pin--frame-workspace (window-frame window)))))
+
+(setq switch-to-prev-buffer-skip #'+ws-pin--skip-p)
+
+(defun +ws-pin--vacate (window)
+  "Take WINDOW's buffer off it: a side window closes, any other falls back."
+  (let ((buffer (window-buffer window)))
+    (set-window-dedicated-p window nil)
+    (unless (and (window-parameter window 'window-side)
+                 (ignore-errors (delete-window window) t))
+      (switch-to-prev-buffer window)
+      (when (eq (window-buffer window) buffer)
+        (set-window-buffer window (doom-fallback-buffer))))))
+
+(defun +ws-pin-evict (&optional frame)
+  "Take the buffers pinned to other workspaces off FRAME's windows.
+A window comparing one keeps it."
+  (let* ((frame (or frame (selected-frame)))
+         (workspace (+ws-pin--frame-workspace frame)))
+    (dolist (window (window-list frame 'nomini))
+      (when (and (window-live-p window)
+                 (+ws-pin--stranger-p (window-buffer window) workspace)
+                 (not (+ws-pin--compared-p window)))
+        (+ws-pin--vacate window)))))
+
+(defun +ws-pin--evict-before-save-a (&optional frame &rest _)
+  "Keep the buffers pinned elsewhere out of the layout FRAME saves."
+  (when (and (bound-and-true-p persp-mode)
+             (frame-live-p (or frame (selected-frame))))
+    (+ws-pin-evict frame)))
+
+(defun +ws-pin--evict-on-activate-h (type)
+  "Clear the restored layout of buffers pinned elsewhere, when TYPE is `frame'."
+  (when (eq type 'frame)
+    (+ws-pin-evict)))
+
+(advice-add 'persp-frame-save-state :before #'+ws-pin--evict-before-save-a)
+(add-hook 'persp-activated-functions #'+ws-pin--evict-on-activate-h)
 
 ;;; Half-killed workspaces
 
