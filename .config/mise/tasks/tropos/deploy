@@ -3,4 +3,4 @@
 
 set -euo pipefail
 
-exec phora -C "$HOME/dotfiles" update tropos --fast-forward --prune "$@"
+exec phora -C "$HOME/dotfiles" update tropos --prune "$@"

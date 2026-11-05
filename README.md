@@ -23,7 +23,7 @@ cp phora.local.example.toml phora.local.toml   # keep the targets you want
 phora sync --prune
 ```
 
-A sync builds the pinned Tropos package with Henia, deploys the compiled Claude, Codex and Pi harnesses, links program configuration into the home directory, and runs `tests/scrut/tropos.md`. Advance Tropos with `phora update tropos --fast-forward --prune`.
+A sync builds the pinned Tropos package with Henia, deploys the compiled Claude, Codex and Pi harnesses, links program configuration into the home directory, and runs `tests/scrut/tropos.md`. Advance Tropos with `phora update tropos --prune`.
 
 For live Tropos development, override both sources in `phora.local.toml`:
 
