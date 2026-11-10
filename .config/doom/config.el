@@ -2255,6 +2255,9 @@ Point would otherwise move on the screen it is about to replace."
         herdr-wheel-lines 1
         herdr-raw-attach t
         herdr-state-file (file-name-concat doom-state-dir "herdr/project-sessions.eld"))
+  ;; Through the mise shim every herdr call the attach makes costs ~0.4 s.
+  (when-let* ((herdr (ignore-errors (car (process-lines "mise" "which" "herdr")))))
+    (setenv "HERDR_YIELD_BIN" herdr))
   :config
   (advice-add 'herdr--terminal-exec-1 :around #'+herdr-terminal-exec-cooked)
   (advice-add 'herdr--scroll-history-to :filter-return #'+herdr-await-scroll-a
@@ -2324,8 +2327,7 @@ beside the agent it was switched from."
         herdr-status-nerd-font 'auto
         herdr-status-expanded-states nil
         herdr-status-buffer-name-function #'herdr-status-workspace-buffer-name
-        herdr-status-sections '(herds agents panes sessions)
-        herdr-status-input-settle 3)
+        herdr-status-sections '(herds agents panes sessions))
   :config
   (add-to-list 'herdr-status-predicates
                (cons 'worktree #'+herdr-status--worktree-predicate))
