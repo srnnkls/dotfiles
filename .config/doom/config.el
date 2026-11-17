@@ -278,7 +278,8 @@ The divider is the right edge when a window sits there, else the left edge."
 (defun +popup--rule-width (window)
   "Return the width WINDOW's popup rule gives it, in columns, or nil."
   (when-let* ((rule (display-buffer-assq-regexp
-                     (buffer-name (window-buffer window)) display-buffer-alist nil))
+                     (buffer-name (+ws-pin--source (window-buffer window)))
+                     display-buffer-alist nil))
               ((memq '+popup-buffer (ensure-list (car rule))))
               (width (alist-get 'window-width (+popup--normalize-alist (cdr rule))))
               ((numberp width)))
@@ -331,7 +332,8 @@ that does not compose is inserted after the bare accent."
       :i "C-h" #'evil-delete-backward-char-and-join
       :i "M-u" (λ! (+mac-dead-key ?¨ #x0308))
       :i "M-s" (λ! (insert ?ß))
-      :i "M--" (λ! (insert ?—))
+      :i "M--" (λ! (insert ?–))
+      :i "M-_" (λ! (insert ?—))
       :i "C-k" #'kill-line
       :g "C-:" #'evil-insert-digraph
       :i "C-d" #'evil-delete-char
@@ -2303,6 +2305,10 @@ A project's dashboard takes in all of its repository's worktrees."
 (custom-theme-set-faces! +dark-theme
   '((herdr-status-label-foreground doom-modeline-buffer-file doom-modeline-buffer-modified)
     :foreground "#e5c07b"))
+;; Emacs 31's gnus-group-news-low inherits its -empty face, which doom-themes
+;; points back at it; the cycle fails every new frame.
+(custom-theme-set-faces! (list +light-theme +dark-theme)
+  '(gnus-group-news-low-empty :inherit gnus-group-mail-1-empty))
 
 (defun +herdr-status-recent-foreground-a (fn)
   "Fall back to the agent shown most recently when no window shows one.
@@ -2414,9 +2420,9 @@ beside the agent it was switched from."
   (limen-message-models
    '((claude :command "/model %s"
              :models ("claude-opus-5-5" "claude-opus-5-5[1m]"
-                      "claude-sonnet-5" "claude-sonnet-5[1m]"
-                      "claude-fable-5-1" "claude-fable-5-1[1m]"
-                      "claude-haiku-4-5-20251001"
+                      "claude-sonnet-5-5" "claude-sonnet-5-5[1m]"
+                      "claude-fable-5-2" "claude-fable-5-2[1m]"
+                      "claude-haiku-5-5"
                       "gpt-6-astra" "gpt-6-astra[1m]"
                       "gpt-6-sol" "gpt-6-sol[1m]"
                       "gpt-6-luna" "gpt-6-luna[1m]")
