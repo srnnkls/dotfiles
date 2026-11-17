@@ -1,7 +1,7 @@
 version = 1
 
 [[sources]]
-commit = 'd4ab9ba08fa0d1d8032594df3bd6c3a60cb680df'
+commit = '686fcd73960e02e9f3734792e199f0e533778e73'
 config_digest = 'blake3:8532047ea4ebb82f678a2001e29adc3c9140b1956906cb46afcd16fc6c317c18'
 digest = 'blake3:c171190a8e8676336ab74920f2c7bc5ff3243a4af89f4bd0b537ca0834a73271'
 git = 'https://github.com/srnnkls/gestalt.git'
@@ -17,9 +17,9 @@ name = 'limen'
 resolved = 'main'
 
 [[sources]]
-commit = '1560170e2ed42738d5d2dddcb226a14306f5f1ca'
+commit = '4faf5d598413daa2173c4c81034dedb221de69cc'
 config_digest = 'blake3:16f121cd383ffed9ef63f315e60d24798150c1729cdb965aedaa7970e2af031a'
-digest = 'blake3:3c26d048bd8870523182b3e0b52727b052ba8be13f38797b1e2a28bf78f043f7'
+digest = 'blake3:bd1661ed2e59843bd671ab4c037c60ec5160f523e3379bd05e6efdf7af24a437'
 git = 'https://github.com/srnnkls/loqui.git'
 name = 'loqui'
 resolved = 'main'
