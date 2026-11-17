@@ -71,13 +71,12 @@ git-filter-repo = "latest"
 "github:jdx/fnox" = "latest"
 bat = "latest"
 "github:srnnkls/fas" = { version = "latest", prerelease = "true", minimum_release_age = "0s" }
-"github:srnnkls/henia" = { version = "0.1.0-alpha.31", prerelease = "true", minimum_release_age = "0s" }
+"github:srnnkls/henia" = { version = "0.1.0-alpha.36", prerelease = "true", minimum_release_age = "0s" }
 "github:srnnkls/phora" = { version = "0.5.0", minimum_release_age = "0s" }
 "cargo:https://github.com/srnnkls/memex" = { version = "rev:92a41bbba42260b5a76f7f42fb25dcb1b2171db5", crate = "memex" }
 "github:srnnkls/moira" = { version = "0.1.0", minimum_release_age = "0s" }
 "github:srnnkls/linea" = { version = "0.1.3", minimum_release_age = "0s" }
 "github:srnnkls/gestalt" = { version = "0.1.2", minimum_release_age = "0s" }
-"npm:@googleworkspace/cli" = "latest"
 "npm:signal-db-cli" = "latest"
 "npm:@artymclabin/gmail-mcp" = "latest"
 "cargo:mdopen" = "latest"
@@ -97,6 +96,7 @@ mr-boxington = "latest"
 tssh = "latest"
 "github:trzsz/tsshd" = "latest"
 "github:srnnkls/herdr" = "0.9.3-messages.2"
+"npm:agent-browser" = "0.43.0"
 
 [tasks.init]
 description = "Initialize mise.toml for a language"
