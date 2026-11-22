@@ -56,26 +56,26 @@ for directory in "${prune[@]}"; do
   globs+=(--glob "!**/$directory/**")
 done
 
-candidates=()
-for entry in "$physical_root"/* "$physical_root"/.*; do
-  [ -d "$entry" ] || continue
-  name="${entry##*/}"
-  case "$name" in . | .. | .git) continue ;; esac
-  skip=""
-  for directory in "${prune[@]}"; do
-    if [ "$name" = "$directory" ]; then
-      skip=1
-      break
-    fi
-  done
-  [ -n "$skip" ] || candidates+=("$name")
-done
-
 extra_roots=()
-if [ "${#candidates[@]}" -gt 0 ] && command -v git >/dev/null 2>&1; then
+if command -v git >/dev/null 2>&1; then
+  last=""
   while IFS= read -r name; do
-    [ -z "$name" ] || extra_roots+=("$name")
-  done < <(printf '%s\n' "${candidates[@]}" | git check-ignore --stdin 2>/dev/null)
+    case "$name" in */) name="${name%/}" ;; *) continue ;; esac
+    if [ -n "$last" ]; then
+      case "$name/" in "$last"/*) continue ;; esac
+    fi
+    skip=""
+    for directory in "${prune[@]}"; do
+      case "/$name/" in */"$directory"/*)
+        skip=1
+        break
+        ;;
+      esac
+    done
+    [ -n "$skip" ] && continue
+    extra_roots+=("$name")
+    last="$name"
+  done < <(git ls-files --others --ignored --exclude-standard --directory 2>/dev/null | LC_ALL=C sort)
 fi
 
 policy=(--files --hidden --follow --no-config --no-messages "${globs[@]}")
@@ -111,11 +111,25 @@ take() {
   '
 }
 
+children() {
+  case "$query" in */) ;; *) return ;; esac
+  [ -d "$query" ] || return
+  for entry in "$query"* "$query".*; do
+    [ -d "$entry" ] || continue
+    name="${entry##*/}"
+    case "$name" in . | ..) continue ;; esac
+    for directory in "${prune[@]}"; do
+      [ "$name" = "$directory" ] && continue 2
+    done
+    printf '%s/\n' "$entry"
+  done
+}
+
 filter_candidates() {
   if [ -z "$query" ]; then
     take
   else
-    fzf --filter="$query" --scheme=path --ignore-case | take
+    { children; fzf --filter="$query" --scheme=path --ignore-case; } | take
   fi
 }
 
