@@ -366,3 +366,6 @@ unset _zcomp_stale
 # gcloud/bq/gsutil ship bash-style completions; their compinit call no-ops now.
 [[ -f '/usr/local/google-cloud-sdk/completion.zsh.inc' ]] &&
   source '/usr/local/google-cloud-sdk/completion.zsh.inc'
+
+# Added by Kiri: its docker and kiri commands (kiri setup --uninstall removes this)
+case ":$PATH:" in *":$HOME/.kiri/bin:"*) ;; *) export PATH="$PATH:$HOME/.kiri/bin" ;; esac
