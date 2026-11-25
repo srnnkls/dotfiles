@@ -42,10 +42,10 @@ fileSuggestion = { type = "command", command = "bash ~/.claude/file-suggestion.s
 
 [harness.claude.config.env]
 CLAUDE_CODE_DISABLE_BG_EXIT_HANDOFF = "1"
-CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1"
 CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK = "1"
 CLAUDE_FILE_SUGGESTION_HIDDEN = "1"
 DISABLE_AUTOUPDATER = "1"
+DISABLE_ERROR_REPORTING = "1"
 DISABLE_TELEMETRY = "1"
 
 [harness.claude.config.permissions]
