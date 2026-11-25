@@ -1,9 +1,0 @@
-# -*- mode: snippet -*-
-# name: latex-enviroment
-# uuid:
-# key: al
-# condition: t
-# --
-\begin{align}
-  $0
-\end{align}
