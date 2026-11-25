@@ -500,6 +500,15 @@ They run in the terminal while the view keeps the window and point.")
 (defvar +evil-ghostel--source nil
   "The terminal, point and mark a view command speaks for, or nil.")
 
+(defun +evil-ghostel--view-source ()
+  "Return the terminal, point and mark this view speaks for, or nil.
+The mark is there only while a selection is."
+  (when +evil-ghostel--term
+    (list +evil-ghostel--term
+          (+evil-ghostel--term-position (point))
+          (and (or (evil-visual-state-p) (use-region-p))
+               (+evil-ghostel--term-position (mark))))))
+
 (defun +evil-ghostel-passthrough ()
   "Run in the terminal what this key does in its normal or visual state.
 The window goes back to the terminal first, with point and a selection
@@ -510,13 +519,14 @@ window."
   (interactive)
   (let* ((keys (this-command-keys-vector))
          (window (selected-window))
-         (term +evil-ghostel--term)
-         (point (+evil-ghostel--term-position (point)))
+         (source (+evil-ghostel--view-source))
+         (term (nth 0 source))
+         (point (nth 1 source))
+         (mark (nth 2 source))
          (type (and (evil-visual-state-p) (evil-visual-type)))
-         (mark (and type (+evil-ghostel--term-position (mark))))
          (command (with-current-buffer term (key-binding keys t))))
     (cond ((memq command +evil-ghostel-view-commands)
-           (let ((+evil-ghostel--source (list term point mark)))
+           (let ((+evil-ghostel--source source))
              (setq this-command command)
              (call-interactively command nil keys)))
           ((memq command +evil-ghostel-terminal-commands)
@@ -545,8 +555,10 @@ window."
   (funcall fn (or (buffer-local-value '+evil-ghostel--term buffer) buffer)))
 
 (defun +evil-ghostel--context-a (fn &rest args)
-  "Take a view command's context from its terminal, at the same text."
-  (if-let* ((source +evil-ghostel--source))
+  "Take a view command's context from its terminal, at the same text.
+A command reaching the view by a key of its own, not through
+`+evil-ghostel-passthrough', speaks for the terminal as well."
+  (if-let* ((source (or +evil-ghostel--source (+evil-ghostel--view-source))))
       (pcase-let ((`(,term ,point ,mark) source))
         (with-current-buffer term
           (save-mark-and-excursion
