@@ -1,0 +1,41 @@
+brew "gh"
+brew "mas"
+brew "mosh"
+brew "coreutils"
+brew "rsync"
+brew "wget"
+
+# Emacs build and runtime libraries
+brew "automake"
+brew "libgccjit"
+brew "texinfo"
+brew "gnutls"
+brew "tree-sitter"
+brew "librsvg"
+brew "little-cms2"
+brew "webp"
+brew "enchant"
+brew "ispell"
+brew "imagemagick"
+brew "poppler"
+brew "graphviz"
+
+cask "1password"
+cask "1password-cli"
+cask "amethyst"
+cask "font-iosevka"
+cask "ghostty"
+cask "google-chrome"
+cask "homerow"
+cask "karabiner-elements"
+cask "orbstack"
+cask "raycast"
+cask "signal"
+cask "tailscale-app"
+
+mas "Baking Soda", id: 1601151613
+mas "Outbank", id: 1094255754
+mas "PDF Viewer", id: 1120099014
+mas "TestFlight", id: 899247664
+mas "Vimari", id: 1480933944
+mas "Vinegar", id: 1591303229

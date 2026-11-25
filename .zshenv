@@ -17,3 +17,7 @@ export LANG
 
 # A mosh-server whose client has been gone for a day exits, along with the herdr client it hosts.
 export MOSH_SERVER_NETWORK_TMOUT=86400
+
+export HOMEBREW_NO_AUTO_UPDATE=1
+export HOMEBREW_NO_ENV_HINTS=1
+export HOMEBREW_BUNDLE_FILE="$HOME/.config/homebrew/Brewfile"
