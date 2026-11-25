@@ -554,14 +554,6 @@ nothing to do, so it stays out of the way for the rest of the visit."
 
 (defvar +project-find-dashboards
   (list
-   (list :name "*magit-status*"
-         :command 'magit-status-setup-buffer
-         :when (lambda (root) (locate-dominating-file root ".git"))
-         :buffer (lambda (root)
-                   (and (featurep 'magit-status)
-                        (let ((default-directory root))
-                          (ignore-errors (magit-get-mode-buffer 'magit-status-mode)))))
-         :open (lambda (root _worktree) (magit-status-setup-buffer root)))
    (list :name "*herdr-status*"
          :command 'herdr-project-status
          :buffer (lambda (_root)
@@ -576,6 +568,14 @@ nothing to do, so it stays out of the way for the rest of the visit."
                                 (herdr-status-add-filter 'worktree)))
                     ((assq 'worktree herdr-status--filters)
                      (herdr-status-remove-filter 'worktree))))))
+   (list :name "*magit-status*"
+         :command 'magit-status-setup-buffer
+         :when (lambda (root) (locate-dominating-file root ".git"))
+         :buffer (lambda (root)
+                   (and (featurep 'magit-status)
+                        (let ((default-directory root))
+                          (ignore-errors (magit-get-mode-buffer 'magit-status-mode)))))
+         :open (lambda (root _worktree) (magit-status-setup-buffer root)))
    (list :name "*memex-status*"
          :command 'memex-project-status
          :buffer (lambda (root)
