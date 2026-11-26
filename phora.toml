@@ -17,4 +17,4 @@ fas = { path = ".", root = ".config/fas", deploy = "link" }
 launchd = { path = ".", root = ".config/launchd", deploy = "link" }
 omp = { path = ".", root = ".omp", deploy = "link" }
 pi = { path = ".", root = ".pi", deploy = "link", include = ["extensions/", "settings/pi-vertex.json", "fnox.toml", "keybindings.json"] }
-zsh = { path = ".", deploy = "link", include = ["/.zshrc", "/.zshenv", "/.zfunc/"] }
+zsh = { path = ".", deploy = "link", include = ["/.zshrc", "/.zshenv", "/.zprofile", "/.p10k.zsh", "/.zfunc/"] }
