@@ -14,7 +14,6 @@ cargo = { path = ".", root = ".cargo", deploy = "link" }
 claude = { path = ".", root = ".claude", deploy = "link" }
 codex = { path = ".", root = ".config/codex", deploy = "link" }
 fas = { path = ".", root = ".config/fas", deploy = "link" }
-iterm2 = { path = ".", root = ".config/iterm2", deploy = "link", exclude = ["**/__pycache__/", "**/.DS_Store"] }
 launchd = { path = ".", root = ".config/launchd", deploy = "link" }
 omp = { path = ".", root = ".omp", deploy = "link" }
 pi = { path = ".", root = ".pi", deploy = "link", include = ["extensions/", "settings/pi-vertex.json", "fnox.toml", "keybindings.json"] }

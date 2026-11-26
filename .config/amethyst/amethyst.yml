@@ -128,5 +128,4 @@ use-canary-build: false
 # Floating windows (blacklist mode — only listed apps float)
 floating-is-blacklist: true
 floating:
-  - com.googlecode.iterm2
   - com.apple.systempreferences

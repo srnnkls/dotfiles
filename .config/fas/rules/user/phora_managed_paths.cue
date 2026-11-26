@@ -41,7 +41,6 @@ _phoraTargets: [
 	".config/claude-code-proxy",
 	".config/doom",
 	".config/homebrew/Brewfile",
-	".config/iterm2/AppSupport/Scripts/AutoLaunch/iterm_cwd.py",
 	".cargo/config.toml",
 	".zshrc",
 	".zshenv",

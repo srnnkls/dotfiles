@@ -3,7 +3,7 @@
 The shared file grants Henia as a mise tool, and Tropos offers its builds; the
 local deployment selects programs. XDG configuration directories keep their repository paths, with no
 leaf aliases, except where the program reads a fixed location: Codex reads
-`~/.codex`, launchd `~/Library/LaunchAgents`, and iTerm its AutoLaunch folder. Tropos offers
+`~/.codex` and launchd `~/Library/LaunchAgents`. Tropos offers
 supply Claude, Codex, Pi, FAS rules and helpers; OMP reads Claude in the same home.
 
 ```scrut
@@ -36,7 +36,7 @@ $ uv run --offline --python 3.12 - "$TESTDIR/../.." <<'PY'
 >         continue
 >     target = local["targets"][name]
 >     assert name in target["sources"]
->     if isinstance(target["sources"], dict) and name != "iterm2":
+>     if isinstance(target["sources"], dict):
 >         assert "take" not in target["sources"][name]
 >     root = source.get("root", "")
 >     if root.startswith(".config/"):

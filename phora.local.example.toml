@@ -9,7 +9,6 @@ codex = { path = "~/.codex", sources.codex = { collapse = false } }
 fas = { path = "~/.config/fas", sources.fas = { collapse = false } }
 fas-rules = { path = "~/.config/fas/rules", sources.tropos-fas = { offer = "fas" } }
 fas-moira = { path = "~/.config/fas/rules/moira", sources = ["moira"] }
-iterm2 = { path = "~/.config/iterm2", sources.iterm2 = { take = [{ "autolaunch/" = "AppSupport/Scripts/AutoLaunch" }], collapse = false } }
 launchd = { path = "~/Library/LaunchAgents", sources.launchd = { collapse = false } }
 omp = { path = "~/.omp/agent", sources.omp = { collapse = false } }
 pi = { path = "~/.pi/agent", sources.pi = { collapse = false } }

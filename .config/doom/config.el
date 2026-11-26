@@ -1130,8 +1130,6 @@ For shell/eat modes, also includes shell history file."
 (when (modulep! :os macos)
   (map! :leader
         (:prefix "o"
-         :desc "Open in iTerm"            "i" #'+macos/open-in-iterm
-         :desc "Open in new iTerm window" "I" #'+macos/open-in-iterm-new-window
          "s" nil)))
 ;; eshell
 (after! esh-mode
