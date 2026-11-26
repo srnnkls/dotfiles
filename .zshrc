@@ -1,6 +1,4 @@
 # add to PATH
-# brew python
-path=(/usr/local/opt/python/libexec/bin $path)
 # go bin
 # doom emacs
 path+=(~/go/bin
@@ -22,11 +20,6 @@ fi
 # fpath and functions
 fpath=(~/.zfunc $fpath)
 
-export PATH="$PATH:/Users/srnnkls/.local/bin"
-
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && . "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
 export PATH="/opt/homebrew/opt/postgresql@15/bin:$PATH"
 
 # hatch
@@ -37,15 +30,6 @@ if [ -f '/usr/local/google-cloud-sdk/path.zsh.inc' ]; then . '/usr/local/google-
 
 # gcloud's completion.zsh.inc runs compinit itself; it is sourced from the
 # completion section at the end of this file instead, once compinit has run.
-
-# Created by `userpath` on 2023-10-25 08:45:09
-export PATH="$PATH:/Users/srnnkls/Library/Application Support/hatch/pythons/3.11/python/bin"
-
-# Created by `userpath` on 2024-03-11 10:54:59
-export PATH="$PATH:/Users/srnnkls/.local/share/hatch/pythons/3.12/python/bin"
-
-# Created by `userpath` on 2024-03-11 10:55:21
-export PATH="$PATH:/Users/srnnkls/.local/share/hatch/pythons/3.11/python/bin"
 
 # bun completions are sourced from the completion section at the end of this
 # file: ~/.bun/_bun calls compdef itself, so it has to run after compinit.
@@ -295,28 +279,14 @@ zinit light-mode for is-snippet \
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
-# Created by `userpath` on 2024-11-05 09:43:40
-export PATH="$PATH:/Users/srnnkls/.local/share/hatch/pythons/3.8/python/bin"
-
-# Created by `userpath` on 2024-11-05 09:43:40
-export PATH="$PATH:/Users/srnnkls/.local/share/hatch/pythons/3.9/python/bin"
-
-# Created by `userpath` on 2024-11-05 09:43:41
-export PATH="$PATH:/Users/srnnkls/.local/share/hatch/pythons/3.10/python/bin"
-
-# Generated for envman. Do not edit.
-# [ -s "$HOME/.config/envman/load.sh" ] && source "$HOME/.config/envman/load.sh"
 source ${HOME}/.ghcup/env
 
 # Match bash semantics inside Claude Code: a plugin sets noclobber, and equals expands `=word` to a command path.
 [[ -n $CLAUDECODE ]] && unsetopt noclobber equals
 
 
-# Added by Antigravity CLI installer
-export PATH="/Users/srnnkls/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
 
-export ITERM2_SQUELCH_MARK=1
-test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell_integration.zsh"
 
 # ─── completions ─────────────────────────────────────────────────────────────
 # compinit builds its command table once, from fpath as it stands at that
