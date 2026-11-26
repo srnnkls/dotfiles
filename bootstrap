@@ -24,4 +24,4 @@ mise exec -- phora sync --prune --no-hooks
 mise exec -- henia sync --global
 mise exec -- phora sync --prune
 
-echo "Done. Sign in to the App Store, then run: brew bundle"
+echo "Done. Sign in to the App Store, then run: brew bundle && mise run emacs:build"
