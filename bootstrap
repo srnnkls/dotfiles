@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 
 xcode-select -p >/dev/null 2>&1 || { xcode-select --install; echo "Rerun after the Command Line Tools finish installing."; exit 1; }
 
-command -v brew >/dev/null || /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+[ -x /opt/homebrew/bin/brew ] || /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 eval "$(/opt/homebrew/bin/brew shellenv)"
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ENV_HINTS=1
 # mas waits forever without an App Store sign-in; App Store apps install in a later `brew bundle`.
@@ -13,10 +13,15 @@ HOMEBREW_BUNDLE_MAS_SKIP="$(sed -n 's/^mas .*id: \([0-9]*\).*/\1/p' .config/home
 gh auth status >/dev/null 2>&1 || gh auth login
 
 [ -x "$HOME/.local/bin/mise" ] || curl -fsSL https://mise.run | sh
+export PATH="$HOME/.local/bin:$PATH"
+export XDG_CONFIG_HOME="$HOME/.config" XDG_STATE_HOME="$HOME/.local/state" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache"
 export MISE_GLOBAL_CONFIG_FILE="$PWD/.config/mise/config.toml"
-"$HOME/.local/bin/mise" install
+mise install
 
 [ -f phora.local.toml ] || cp phora.local.example.toml phora.local.toml
-"$HOME/.local/bin/mise" exec -- phora sync --prune
+# henia installs the harnesses from the user henia.toml that phora deploys; the sync hooks test both.
+mise exec -- phora sync --prune --no-hooks
+mise exec -- henia sync --global
+mise exec -- phora sync --prune
 
 echo "Done. Sign in to the App Store, then run: brew bundle"
