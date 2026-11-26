@@ -1,4 +1,0 @@
-#!/bin/sh
-DOOMDIR="$HOME/.config/doom-legacy"
-export DOOMDIR
-exec /usr/bin/env emacs --init-directory "$HOME/.config/emacs-legacy" "$@"

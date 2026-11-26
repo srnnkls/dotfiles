@@ -1,4 +1,0 @@
-#!/bin/sh
-DOOMDIR="$HOME/.config/doom-legacy"
-export DOOMDIR
-exec "$HOME/.config/emacs-legacy/bin/doom" "$@"

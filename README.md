@@ -10,7 +10,6 @@ Personal configuration files deployed with [phora](https://github.com/srnnkls/ph
 | `.config/mise/` | [mise](https://mise.jdx.dev/) global tool versions                                                    |
 | `.config/fas/`  | [fas](https://github.com/srnnkls/fas) configuration; rules come from Tropos                           |
 | `.config/doom/` | [Doom Emacs](https://github.com/doomemacs/core) configuration                                         |
-| `.config/doom-legacy/` | Doom Emacs config for the pre-v3 install kept at `~/.config/emacs-legacy`                       |
 
 ## Getting Started
 
