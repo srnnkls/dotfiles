@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#MISE description="Build emacs-mac from the checkout (cloned from the fork's build/local if missing) into /Applications/Emacs.app"
+set -euo pipefail
+
+src="${EMACS_SRC:-$HOME/projects/emacs-mac}"
+[ -d "$src/.git" ] || git clone -o fork -b build/local https://github.com/srnnkls/emacs-mac.git "$src"
+cd "$src"
+
+./autogen.sh
+CFLAGS="-O2 -mcpu=native -DFD_SETSIZE=10000 -DDARWIN_UNLIMITED_SELECT" ./configure \
+    --with-native-compilation --with-tree-sitter --with-mac-metal --with-modules --with-rsvg \
+    --enable-mac-app=yes --enable-mac-self-contained
+make -j"$(sysctl -n hw.ncpu)"
+make install

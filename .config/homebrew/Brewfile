@@ -17,6 +17,7 @@ brew "postgresql@15", restart_service: :changed
 
 # Emacs build and runtime libraries
 brew "automake"
+brew "pkgconf"
 brew "libgccjit"
 brew "texinfo"
 brew "gnutls"
