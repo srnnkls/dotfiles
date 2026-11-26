@@ -650,15 +650,21 @@ are dropped first for a dashboard's new state to show."
 (defun +project-find--dashboard-state (root dashboards worktree)
   "Return the state constructor for the DASHBOARDS of ROOT.
 WORKTREE scopes them to ROOT's worktree alone.
-Once the picker is up, each dashboard not open yet starts off screen in
-turn, waiting while there is typing to handle, and the picker redraws
-as each one is ready.  Leaving the picker drops the ones still waiting.
-Open dashboards are previewed."
+Previewing a dashboard opens it when it is not open yet.  Once the
+picker is up, the dashboards not open yet start off screen in turn,
+waiting while there is typing to handle, and the picker redraws as each
+one is ready.  Leaving the picker drops the ones still waiting."
   (lambda ()
     (let ((preview (consult--buffer-preview))
           (waiting (cl-remove-if #'cddr dashboards))
           minibuffer timer)
-      (cl-labels ((step ()
+      (cl-labels ((open (cell)
+                    (setcdr cell (condition-case err
+                                     (or (+project-find--start (car cell) root worktree)
+                                         "did not open")
+                                   (error (error-message-string err))))
+                    (+project-find--redraw minibuffer))
+                  (step ()
                     (setq timer nil)
                     (cond
                      ((null waiting))
@@ -666,12 +672,9 @@ Open dashboards are previewed."
                       (setq timer (run-with-timer 0.1 nil #'step)))
                      (t
                       (let ((cell (cdr (pop waiting))))
-                        (setcdr cell (condition-case err
-                                         (or (+project-find--start (car cell) root worktree)
-                                             "did not open")
-                                       (error (error-message-string err))))
-                        (+project-find--redraw minibuffer)
-                        (setq timer (run-with-timer 0.05 nil #'step)))))))
+                        (when (eq (cdr cell) 'starting)
+                          (open cell)))
+                      (setq timer (run-with-timer 0.05 nil #'step))))))
         (lambda (action cand)
           (pcase action
             ('setup
@@ -679,6 +682,9 @@ Open dashboards are previewed."
              (dolist (item waiting)
                (setcdr (cdr item) 'starting))
              (setq timer (run-with-timer 0.05 nil #'step)))
+            ('preview
+             (when (and cand (memq (cdr cand) '(nil starting)))
+               (open cand)))
             ((or 'exit 'return)
              (when timer (cancel-timer timer))
              (setq waiting nil)))
