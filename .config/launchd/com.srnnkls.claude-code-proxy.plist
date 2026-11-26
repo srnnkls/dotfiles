@@ -8,6 +8,7 @@
   <array>
     <string>/Users/srnnkls/.local/bin/mise</string>
     <string>exec</string>
+    <string>github:srnnkls/claude-code-proxy@0.1.49-local.1</string>
     <string>--</string>
     <string>fnox</string>
     <string>--non-interactive</string>
@@ -16,7 +17,7 @@
     <string>exec</string>
     <string>--replace</string>
     <string>--</string>
-    <string>/Users/srnnkls/.local/bin/claude-code-proxy</string>
+    <string>claude-code-proxy</string>
     <string>serve</string>
     <string>--no-monitor</string>
   </array>
