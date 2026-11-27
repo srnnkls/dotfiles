@@ -69,6 +69,7 @@ FAS rules then link into the working tree and take effect on save. Skills and ha
 ├── phora.toml                # Sources, the Henia build of Tropos, hooks
 ├── phora.local.example.toml  # Home destinations; copy to phora.local.toml
 ├── hk.pkl                    # Pre-commit secret scan
+├── apps/                     # Overrides merged into installed apps, such as Emacs.app's document types
 ├── .claude/                  # Claude Code settings, hooks, commands, local skills
 ├── .config/                  # Program configuration, one directory per program
 ├── bin/                      # Scripts linked into ~/.local/bin, bootstrap among them

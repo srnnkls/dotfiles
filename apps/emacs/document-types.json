@@ -1,0 +1,11 @@
+{
+  "CFBundleTypeName": "Source Code (dotfiles)",
+  "CFBundleTypeRole": "Editor",
+  "LSHandlerRank": "Owner",
+  "CFBundleTypeExtensions": [
+    "adoc", "bash", "cfg", "cjs", "clj", "conf", "csv", "diff", "edn", "editorconfig",
+    "env", "example", "fish", "gitattributes", "gitignore", "go", "gradle", "ini", "jsx",
+    "kt", "kts", "lisp", "log", "makefile", "mjs", "mk", "mm", "nim", "patch", "rs", "rst",
+    "scm", "sql", "swift", "toml", "ts", "tsv", "tsx", "yaml", "zsh"
+  ]
+}

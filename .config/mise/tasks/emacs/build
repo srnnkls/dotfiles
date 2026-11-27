@@ -25,6 +25,24 @@ else
     make install
 fi
 
+types="$(dirname "$(realpath "$0")")/../../../../apps/emacs/document-types.json"
+if /usr/bin/python3 - "$app/Contents/Info.plist" "$types" <<'PY'
+import json, plistlib, sys
+path, types = sys.argv[1], json.load(open(sys.argv[2]))
+with open(path, "rb") as f:
+    info = plistlib.load(f)
+current = [t for t in info.get("CFBundleDocumentTypes", []) if t.get("CFBundleTypeName") != types["CFBundleTypeName"]]
+if current + [types] == info.get("CFBundleDocumentTypes"):
+    sys.exit(1)
+info["CFBundleDocumentTypes"] = current + [types]
+with open(path, "wb") as f:
+    plistlib.dump(info, f)
+PY
+then
+    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"
+    echo "Declared the dotfiles document types in $app."
+fi
+
 mkdir -p "$HOME/.local/bin"
 ln -sfn "$app/Contents/MacOS/Emacs.sh" "$HOME/.local/bin/emacs"
 ln -sfn "$app/Contents/MacOS/bin/emacsclient" "$HOME/.local/bin/emacsclient"

@@ -4,6 +4,4 @@ caller=$(osascript -e 'tell application "System Events" to get bundle identifier
 caller_elisp=nil
 [ -n "$caller" ] && caller_elisp="\"$caller\""
 /usr/bin/env emacsclient --eval "(setq +server-edit-next t +server-edit-caller $caller_elisp +server-edit-window-config (current-window-configuration))" >/dev/null 2>&1 || true
-# TODO(emacs-mac#138): drop the open -a line once native focus ships — https://github.com/jdtsmith/emacs-mac/pull/138
-(sleep 0.2; open -a /Applications/Emacs.app >/dev/null 2>&1) &
 exec /usr/bin/env emacsclient "$@"
