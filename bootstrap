@@ -41,6 +41,7 @@ main() {
   mise exec -- phora sync --prune
 
   mise run emacs:build
+  mise run emacs:doom
 
   echo "Done. Sign in to the App Store, then run: brew bundle"
 }

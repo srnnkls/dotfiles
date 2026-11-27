@@ -16,12 +16,15 @@ head="$(git rev-parse HEAD)"
 installed="$("$app/Contents/MacOS/Emacs" --batch --eval '(princ emacs-repository-version)' 2>/dev/null || true)"
 if [ "$installed" = "$head" ] && [ "${usage_force:-false}" != true ]; then
     echo "$app already runs ${head:0:11}."
-    exit 0
+else
+    ./autogen.sh
+    CFLAGS="-O2 -mcpu=native -DFD_SETSIZE=10000 -DDARWIN_UNLIMITED_SELECT" ./configure \
+        --with-native-compilation --with-tree-sitter --with-mac-metal --with-modules --with-rsvg \
+        --enable-mac-app=yes --enable-mac-self-contained
+    make -j"$(sysctl -n hw.ncpu)"
+    make install
 fi
 
-./autogen.sh
-CFLAGS="-O2 -mcpu=native -DFD_SETSIZE=10000 -DDARWIN_UNLIMITED_SELECT" ./configure \
-    --with-native-compilation --with-tree-sitter --with-mac-metal --with-modules --with-rsvg \
-    --enable-mac-app=yes --enable-mac-self-contained
-make -j"$(sysctl -n hw.ncpu)"
-make install
+mkdir -p "$HOME/.local/bin"
+ln -sfn "$app/Contents/MacOS/Emacs.sh" "$HOME/.local/bin/emacs"
+ln -sfn "$app/Contents/MacOS/bin/emacsclient" "$HOME/.local/bin/emacsclient"

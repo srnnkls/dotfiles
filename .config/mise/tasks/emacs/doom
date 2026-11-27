@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Install Doom Emacs into ~/.config/emacs, or sync an existing install with ~/.config/doom"
+set -euo pipefail
+
+dir="$HOME/.config/emacs"
+export PATH="$HOME/.local/bin:$PATH"
+if [ -e "$dir/.git" ]; then
+    "$dir/bin/doom" sync
+else
+    git clone https://github.com/doomemacs/core "$dir"
+    "$dir/bin/doom" install --no-config --no-env --force
+fi
