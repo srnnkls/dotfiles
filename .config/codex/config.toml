@@ -9,62 +9,8 @@ check_for_update_on_startup = false
 [shell_environment_policy]
 set = { GESTALT_MAP_PATHS = "true" }
 
-[notice.model_migrations]
-gpt-5-codex = "gpt-5.3-codex"
-"gpt-5.2" = "gpt-5.3-codex"
-
 [plugins."github@openai-curated"]
 enabled = true
-
-[tui]
-screen_reader_detection_done = true
-
-[tui.model_availability_nux]
-"gpt-5.5" = 4
-"gpt-5.6-sol" = 4
-gpt-6-astra = 4
-"gpt-6.1-sol" = 4
-
-[hooks.state]
-
-[hooks.state."/Users/srnnkls/.codex/hooks.json:pre_tool_use:0:0"]
-trusted_hash = "sha256:da920986c37ec2f84d84dc4fb3791ccb7e39f04c64ea81412a342424644fb66e"
-enabled = true
-
-[hooks.state."/Users/srnnkls/.codex/hooks.json:post_tool_use:0:0"]
-trusted_hash = "sha256:8bb2fb06c8609cc1c0c2212768c2fdaad156c0a512fc324e689ba4c62516b135"
-enabled = true
-
-[hooks.state."/Users/srnnkls/.codex/hooks.json:user_prompt_submit:0:0"]
-trusted_hash = "sha256:3803a804630e856a6435e97833a823b462ee4a220add9b91abbb506d4710ba34"
-
-[hooks.state."/Users/srnnkls/.codex/hooks.json:subagent_start:0:0"]
-trusted_hash = "sha256:f6f5b5e1b8504c0efe5acf8c3456fe424ee44505b1e71606bd7e976013f4e950"
-
-[hooks.state."/Users/srnnkls/.codex/hooks.json:session_start:0:0"]
-trusted_hash = "sha256:bd84a2fd7080491056fa980fbd4ecde8ab96a2976976d6442dc6dce057abc4d1"
-
-[hooks.state."/Users/srnnkls/.codex/hooks.json:session_start:1:0"]
-trusted_hash = "sha256:f123765181216ea5d38f9874c45e2d464069ad42b2ba978031228f4c798d2a3a"
-
-[hooks.state."/Users/srnnkls/.codex/hooks.json:session_end:0:0"]
-trusted_hash = "sha256:b02fbe6ea9946144f429104afa5ff2bb83bfd2f3c553addbe5f7ce6d226fae1d"
-
-[hooks.state."/Users/srnnkls/.codex/hooks.json:stop:0:0"]
-trusted_hash = "sha256:78d85b89c22f2cdd852d579b5291bf3665cd10f4aa4cf99b90b7a604027aff6d"
-
-[hooks.state."/Users/srnnkls/.codex/hooks.json:pre_tool_use:1:0"]
-trusted_hash = "sha256:5e82da8ca8c91177c964958125a335e69b2e6e9e2f98120f6f3e279769832122"
-
-[hooks.state."/Users/srnnkls/.codex/hooks.json:post_tool_use:1:0"]
-trusted_hash = "sha256:37d96d555dc8d2de106fa6f7b27a35cd06c69cee51084b24911ee7e5b823e501"
-enabled = true
-
-[hooks.state."/Users/srnnkls/.codex/hooks.json:post_tool_use:2:0"]
-trusted_hash = "sha256:ab7eb6b7b7898f2d1704be178ec964f2d0ad6e7636242557a4e7c5a36619ab32"
-
-[hooks.state."/Users/srnnkls/.codex/hooks.json:post_tool_use:3:0"]
-trusted_hash = "sha256:ab7eb6b7b7898f2d1704be178ec964f2d0ad6e7636242557a4e7c5a36619ab32"
 
 [features]
 hooks = true
