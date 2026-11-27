@@ -17,7 +17,7 @@ main() {
   gh auth status >/dev/null 2>&1 || gh auth login
 
   local repo
-  repo="$(cd "$(dirname "${BASH_SOURCE[0]:-}")" && pwd)"
+  repo="$(cd "$(dirname "${BASH_SOURCE[0]:-}")/.." && pwd)"
   if [ ! -f "$repo/phora.toml" ]; then
     repo="${DOTFILES:-$HOME/dotfiles}"
     [ -e "$repo/.git" ] || gh repo clone srnnkls/dotfiles "$repo"

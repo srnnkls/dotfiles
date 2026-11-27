@@ -13,19 +13,17 @@ Personal configuration files deployed with [phora](https://github.com/srnnkls/ph
 
 ## Getting Started
 
-`bootstrap` sets up a Mac from nothing: the Command Line Tools, Homebrew and the Brewfile, `gh` and its login, this checkout in `~/dotfiles`, the mise tools, the phora deployment, the Henia harnesses, Emacs and Doom. It runs from a checkout as `./bootstrap` or piped:
+`bin/bootstrap` sets up a Mac from nothing: the Command Line Tools, Homebrew and the Brewfile, `gh` and its login, this checkout in `~/dotfiles`, the mise tools, the phora deployment, the Henia harnesses, Emacs and Doom. On a new machine, pipe it:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/srnnkls/dotfiles/main/bootstrap | bash
+curl -fsSL https://raw.githubusercontent.com/srnnkls/dotfiles/main/bin/bootstrap | bash
 ```
 
-Every step converges, so a rerun only does what is missing. App Store apps wait for an App Store sign-in; run `brew bundle --file ~/dotfiles/.config/homebrew/Brewfile` afterwards.
-
-A phora sync deploys program configuration, builds the pinned Tropos package with Henia, deploys the compiled Claude, Codex and Pi harnesses, and runs `tests/scrut/tropos.md`. Advance Tropos with `phora update tropos --prune`.
+Phora links it into `~/.local/bin`, and every step converges, so rerunning `bootstrap` only does what is missing. App Store apps wait for an App Store sign-in; `brew bundle --file ~/dotfiles/.config/homebrew/Brewfile` installs them afterwards.
 
 ### Machine-local state
 
-The checkout ignores these files, so a new machine gets them from the old one. Copy them into `~/dotfiles`, then rerun `./bootstrap`:
+The checkout ignores these files, so a new machine takes them from the old one. Copy them into `~/dotfiles`, then rerun `bootstrap`:
 
 | File | Holds |
 |------|-------|
@@ -37,18 +35,20 @@ The checkout ignores these files, so a new machine gets them from the old one. C
 | `.claude/settings.local.json` | Claude Code permission allowlist |
 | `resources/` | Reference material and links into `~/projects` |
 
-fnox decrypts its `age-local` secrets with the age identity in the login Keychain item `fnox-age-key`, among them the claude-code-proxy snapshot in `~/.config/claude-code-proxy/fnox.local.toml`. Read it on the old machine and store it on the new one, which prompts for the value:
+fnox decrypts its `age-local` secrets, the claude-code-proxy snapshot among them, with the age identity in the login Keychain item `fnox-age-key`. Read it on the old machine and store it on the new one, which prompts for the value:
 
 ```sh
 security find-generic-password -s fnox-age-key -w
 security add-generic-password -s fnox-age-key -a "$USER" -w
 ```
 
-Secrets from the `getml-onepass` provider need the 1Password app signed in with its CLI integration enabled. `.config/claude-code-proxy/README.md` recreates the proxy snapshot.
+Secrets from the `getml-onepass` provider need the 1Password app signed in with its CLI integration enabled; `.config/claude-code-proxy/README.md` recreates the proxy snapshot.
 
-### Live Tropos development
+## Tropos
 
-For live Tropos development, override both sources in `phora.local.toml`:
+A phora sync builds the pinned Tropos package with Henia, deploys the compiled Claude, Codex and Pi harnesses, and runs `tests/scrut/tropos.md`. Advance Tropos with `phora update tropos --prune`.
+
+To work on Tropos live, override both sources in `phora.local.toml`:
 
 ```toml
 [sources.tropos]
@@ -66,12 +66,11 @@ FAS rules then link into the working tree and take effect on save. Skills and ha
 
 ```
 .
-├── bootstrap                 # New-machine setup, from a checkout or piped
-├── hk.pkl                    # Pre-commit secret scan
 ├── phora.toml                # Sources, the Henia build of Tropos, hooks
 ├── phora.local.example.toml  # Home destinations; copy to phora.local.toml
+├── hk.pkl                    # Pre-commit secret scan
 ├── .claude/                  # Claude Code settings, hooks, commands, local skills
 ├── .config/                  # Program configuration, one directory per program
-├── bin/                      # Scripts linked into ~/.local/bin
+├── bin/                      # Scripts linked into ~/.local/bin, bootstrap among them
 └── tests/                    # Scrut deployment checks and runner tests
 ```
