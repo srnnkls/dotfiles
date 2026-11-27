@@ -13,16 +13,39 @@ Personal configuration files deployed with [phora](https://github.com/srnnkls/ph
 
 ## Getting Started
 
-[mise](https://mise.jdx.dev/), `phora`, `henia` and `scrut` must be on your PATH.
+`bootstrap` sets up a Mac from nothing: the Command Line Tools, Homebrew and the Brewfile, `gh` and its login, this checkout in `~/dotfiles`, the mise tools, the phora deployment, the Henia harnesses, Emacs and Doom. It runs from a checkout as `./bootstrap` or piped; the repository is private, so the raw URL needs a GitHub token with read access:
 
 ```sh
-git clone https://github.com/srnnkls/dotfiles.git ~/dotfiles
-cd ~/dotfiles
-cp phora.local.example.toml phora.local.toml   # keep the targets you want
-phora sync --prune
+curl -fsSL -H "Authorization: Bearer $TOKEN" \
+  https://raw.githubusercontent.com/srnnkls/dotfiles/main/bootstrap | bash
 ```
 
-A sync builds the pinned Tropos package with Henia, deploys the compiled Claude, Codex and Pi harnesses, links program configuration into the home directory, and runs `tests/scrut/tropos.md`. Advance Tropos with `phora update tropos --prune`.
+Every step converges, so a rerun only does what is missing. App Store apps wait for an App Store sign-in; run `brew bundle --file ~/dotfiles/.config/homebrew/Brewfile` afterwards.
+
+A phora sync deploys program configuration, builds the pinned Tropos package with Henia, deploys the compiled Claude, Codex and Pi harnesses, and runs `tests/scrut/tropos.md`. Advance Tropos with `phora update tropos --prune`.
+
+### Machine-local state
+
+The checkout ignores these files, so a new machine gets them from the old one. Copy them into `~/dotfiles`, then rerun `./bootstrap`:
+
+| File | Holds |
+|------|-------|
+| `phora.local.toml` | Deployment targets and local source overrides; without it, bootstrap copies `phora.local.example.toml` |
+| `.config/mise/config.local.toml` | Machine environment (`FNOX_AGE_KEY`, `TROPOS_DIR`), trusted config paths, extra tools |
+| `.config/doom/packages.local.el` | Doom packages loaded from `~/projects` checkouts, which must exist before the Doom sync |
+| `.claude/settings.local.json` | Claude Code permission allowlist |
+| `resources/` | Reference material and links into `~/projects` |
+
+fnox decrypts its `age-local` secrets with the age identity in the login Keychain item `fnox-age-key`, among them the claude-code-proxy snapshot in `~/.config/claude-code-proxy/fnox.local.toml`. Read it on the old machine and store it on the new one, which prompts for the value:
+
+```sh
+security find-generic-password -s fnox-age-key -w
+security add-generic-password -s fnox-age-key -a "$USER" -w
+```
+
+Secrets from the `getml-onepass` provider need the 1Password app signed in with its CLI integration enabled. `.config/claude-code-proxy/README.md` recreates the proxy snapshot.
+
+### Live Tropos development
 
 For live Tropos development, override both sources in `phora.local.toml`:
 
@@ -42,6 +65,8 @@ FAS rules then link into the working tree and take effect on save. Skills and ha
 
 ```
 .
+├── bootstrap                 # New-machine setup, from a checkout or piped
+├── hk.pkl                    # Pre-commit secret scan
 ├── phora.toml                # Sources, the Henia build of Tropos, hooks
 ├── phora.local.example.toml  # Home destinations; copy to phora.local.toml
 ├── .claude/                  # Claude Code settings, hooks, commands, local skills
