@@ -2,28 +2,21 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>Label</key>
-    <string>com.srnnkls.chrome-app-icons</string>
-
-    <key>ProgramArguments</key>
-    <array>
-        <string>/opt/homebrew/bin/bash</string>
-        <string>/Users/srnnkls/.local/bin/restore-chrome-app-icons</string>
-    </array>
-
-    <key>WatchPaths</key>
-    <array>
-        <string>/Users/srnnkls/Applications/Chrome Apps.localized/Google Chat.app/Contents/Resources/app.icns</string>
-        <string>/Users/srnnkls/Applications/Chrome Apps.localized/ByteFM – für gute Musik – Radio : Internetradio.app/Contents/Resources/app.icns</string>
-    </array>
-
-    <key>RunAtLoad</key>
-    <true/>
-
-    <key>StandardOutPath</key>
-    <string>/tmp/chrome-app-icons.log</string>
-
-    <key>StandardErrorPath</key>
-    <string>/tmp/chrome-app-icons.err</string>
+  <key>Label</key>
+  <string>com.srnnkls.chrome-app-icons</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>-c</string>
+    <string>exec "$HOME/.local/bin/restore-chrome-app-icons"</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StartInterval</key>
+  <integer>900</integer>
+  <key>StandardOutPath</key>
+  <string>/tmp/chrome-app-icons.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/chrome-app-icons.log</string>
 </dict>
 </plist>
