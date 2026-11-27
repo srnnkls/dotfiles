@@ -4,7 +4,6 @@ GOPRIVATE = "github.com/srnnkls/*"
 GOBIN = "{{env.HOME}}/go/bin"
 GOG_HOME = "{{env.HOME}}/.local/share/gog/unscoped"
 GOG_KEYRING_BACKEND = "keychain"
-GOG_ACCOUNT = "31724172+srnnkls@users.noreply.github.com"
 
 [settings]
 experimental = true

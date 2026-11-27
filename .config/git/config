@@ -1,6 +1,5 @@
 [user]
 	name = Sören Nikolaus
-	email = 31724172+srnnkls@users.noreply.github.com
 [core]
 	editor = emacsclient -n
 [github]
@@ -45,3 +44,5 @@
 
 [filter "codex-state"]
 	clean = awk -f ~/.config/git/codex-state.awk
+[include]
+	path = config.local

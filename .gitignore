@@ -16,3 +16,4 @@ __pycache__
 
 *.local.el
 .omp/config.yml.lock
+/.config/git/config.local

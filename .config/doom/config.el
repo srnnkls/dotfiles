@@ -4109,7 +4109,6 @@ through; a display string suppresses the composition outright."
           +org-gcal--credentials-loaded t)))
 
 (after! org-gcal
-  (setq org-gcal-fetch-file-alist '(("31724172+srnnkls@users.noreply.github.com" . "~/schedule.org")))
   ;; Load credentials lazily before first sync
   (advice-add 'org-gcal-sync :before #'+org-gcal/load-credentials)
   (advice-add 'org-gcal-fetch :before #'+org-gcal/load-credentials))
@@ -4336,3 +4335,5 @@ and refocus the calling app — but only once no edit buffers remain."
       (local-set-key (kbd "C-c C-c") #'+server-edit-finish)
       (local-set-key (kbd "C-c C-k") #'+server-edit-cancel)))
   (add-hook 'server-switch-hook #'+server-edit-bindings))
+
+(load! "config.local" doom-user-dir t)
