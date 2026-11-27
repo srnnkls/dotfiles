@@ -1,0 +1,48 @@
+#!/bin/bash
+
+ICONS_DIR="/Users/srnnkls/Library/Mobile Documents/com~apple~CloudDocs/Misc/Icons"
+CACHE_DIR="/Users/srnnkls/.local/share/chrome-app-icons"
+mkdir -p "$CACHE_DIR"
+
+# app_icns_path : source_png
+declare -A APPS=(
+    ["/Users/srnnkls/Applications/Chrome Apps.localized/Google Chat.app/Contents/Resources/app.icns"]="google chat icon.png"
+    ["/Users/srnnkls/Applications/Chrome Apps.localized/ByteFM – für gute Musik – Radio : Internetradio.app/Contents/Resources/app.icns"]="byte fm icon.png"
+)
+
+build_icns() {
+    local src="$1" out="$2"
+    local tmpdir iconset
+    tmpdir=$(mktemp -d)
+    iconset="$tmpdir/icon.iconset"
+    mkdir "$iconset"
+
+    for size in 16 32 128 256 512; do
+        sips -z "$size" "$size" "$src" --out "$iconset/icon_${size}x${size}.png" >/dev/null 2>&1
+        local double=$((size * 2))
+        sips -z "$double" "$double" "$src" --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null 2>&1
+    done
+
+    iconutil -c icns -o "$out" "$iconset"
+    rm -rf "$tmpdir"
+}
+
+dock_restarted=0
+
+for app_icns in "${!APPS[@]}"; do
+    png_name="${APPS[$app_icns]}"
+    src="$ICONS_DIR/$png_name"
+    cached="$CACHE_DIR/${png_name%.png}.icns"
+
+    [ -f "$src" ] || { echo "Source not found: $src"; continue; }
+    [ -f "$cached" ] || build_icns "$src" "$cached"
+    [ -f "$app_icns" ] || { echo "App not found: $app_icns"; continue; }
+
+    cmp -s "$app_icns" "$cached" && continue
+
+    cp "$cached" "$app_icns"
+    touch "${app_icns%/Contents/*}"
+    dock_restarted=1
+done
+
+[ "$dock_restarted" -eq 1 ] && killall Dock

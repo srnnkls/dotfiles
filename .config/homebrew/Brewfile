@@ -1,6 +1,7 @@
 tap "libracoder/kiri"
 
 brew "gh"
+brew "bash"
 brew "rsync"
 brew "wget"
 brew "git"
@@ -13,6 +14,9 @@ brew "duti"
 brew "terminal-notifier"
 brew "watchman"
 brew "signal-cli"
+brew "libssh2"
+brew "libmediainfo"
+brew "ghostscript"
 brew "postgresql@15", restart_service: :changed
 
 # Emacs build and runtime libraries
