@@ -19,6 +19,7 @@ brew "postgresql@15", restart_service: :changed
 brew "automake"
 brew "pkgconf"
 brew "libgccjit"
+brew "gcc" # libgccjit links its libemutls_w when compiling
 brew "texinfo"
 brew "gnutls"
 brew "tree-sitter"

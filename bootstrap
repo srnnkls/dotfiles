@@ -1,29 +1,53 @@
 #!/usr/bin/env bash
+# Runs from a checkout or piped: curl -fsSL <raw bootstrap URL> | bash
+# A piped run clones srnnkls/dotfiles into $DOTFILES (default ~/dotfiles).
 set -euo pipefail
-cd "$(dirname "$0")"
 
-xcode-select -p >/dev/null 2>&1 || { xcode-select --install; echo "Rerun after the Command Line Tools finish installing."; exit 1; }
+main() {
+  if ! xcode-select -p >/dev/null 2>&1; then
+    xcode-select --install
+    echo "Waiting for the Command Line Tools installer to finish..."
+    until xcode-select -p >/dev/null 2>&1; do sleep 10; done
+  fi
 
-[ -x /opt/homebrew/bin/brew ] || /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-eval "$(/opt/homebrew/bin/brew shellenv)"
-export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ENV_HINTS=1
-# mas waits forever without an App Store sign-in; App Store apps install in a later `brew bundle`.
-HOMEBREW_BUNDLE_MAS_SKIP="$(sed -n 's/^mas .*id: \([0-9]*\).*/\1/p' .config/homebrew/Brewfile | xargs)" \
-  brew bundle --file .config/homebrew/Brewfile || echo "brew bundle: some entries failed; rerun it after bootstrap." >&2
-gh auth status >/dev/null 2>&1 || gh auth login
+  [ -x /opt/homebrew/bin/brew ] || /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+  export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ENV_HINTS=1
+  command -v gh >/dev/null || brew install gh
+  gh auth status >/dev/null 2>&1 || gh auth login
 
-[ -x "$HOME/.local/bin/mise" ] || curl -fsSL https://mise.run | sh
-export PATH="$HOME/.local/bin:$PATH"
-export XDG_CONFIG_HOME="$HOME/.config" XDG_STATE_HOME="$HOME/.local/state" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache"
-export MISE_GLOBAL_CONFIG_FILE="$PWD/.config/mise/config.toml"
-mise install
+  local repo
+  repo="$(cd "$(dirname "${BASH_SOURCE[0]:-}")" && pwd)"
+  if [ ! -f "$repo/phora.toml" ]; then
+    repo="${DOTFILES:-$HOME/dotfiles}"
+    [ -e "$repo/.git" ] || gh repo clone srnnkls/dotfiles "$repo"
+  fi
+  cd "$repo"
 
-[ -f phora.local.toml ] || cp phora.local.example.toml phora.local.toml
-# henia installs the harnesses from the user henia.toml that phora deploys; the sync hooks test both.
-mise exec -- phora sync --prune --no-hooks
-mise exec -- henia sync --global
-mise exec -- phora sync --prune
+  # mas waits forever without an App Store sign-in; App Store apps install in a later `brew bundle`.
+  HOMEBREW_BUNDLE_MAS_SKIP="$(sed -n 's/^mas .*id: \([0-9]*\).*/\1/p' .config/homebrew/Brewfile | xargs)" \
+    brew bundle --file .config/homebrew/Brewfile || echo "brew bundle: some entries failed; rerun it after bootstrap." >&2
 
-mise run emacs:build
+  [ -x "$HOME/.local/bin/mise" ] || curl -fsSL https://mise.run | sh
+  export PATH="$HOME/.local/bin:$PATH"
+  export XDG_CONFIG_HOME="$HOME/.config" XDG_STATE_HOME="$HOME/.local/state" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache"
+  export MISE_GLOBAL_CONFIG_FILE="$PWD/.config/mise/config.toml"
+  mise install
 
-echo "Done. Sign in to the App Store, then run: brew bundle"
+  [ -f phora.local.toml ] || cp phora.local.example.toml phora.local.toml
+  # henia installs the harnesses from the user henia.toml that phora deploys; the sync hooks test both.
+  mise exec -- phora sync --prune --no-hooks
+  mise exec -- henia sync --global
+  mise exec -- phora sync --prune
+
+  mise run emacs:build
+
+  echo "Done. Sign in to the App Store, then run: brew bundle"
+}
+
+# Piped, stdin is the script itself; prompts read the terminal instead.
+if [ -t 0 ] || ! (exec </dev/tty) 2>/dev/null; then
+  main "$@"
+else
+  main "$@" </dev/tty
+fi
