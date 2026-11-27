@@ -1,10 +1,10 @@
 # Local proxy
 
-The installed build is the `v0.1.49-local.1` release of the
-`srnnkls/claude-code-proxy` fork: upstream `v0.1.49` with the fork's `local`
-branch on top, which adds opt-in Anthropic passthrough, direct DeepSeek access,
-and config-defined DeepSeek model aliases. mise installs it from the
-`github:srnnkls/claude-code-proxy` pin in `.config/mise/config.toml`.
+The installed build is a release of the `srnnkls/claude-code-proxy` fork: an
+upstream release with the fork's `local` branch on top, which adds opt-in
+Anthropic passthrough, direct DeepSeek access, and config-defined DeepSeek
+model aliases. mise installs the release pinned as
+`github:srnnkls/claude-code-proxy` in `.config/mise/config.toml`.
 
 ```sh
 mise run claude-proxy:start    # start now and enable at login
