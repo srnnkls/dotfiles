@@ -13,11 +13,10 @@ Personal configuration files deployed with [phora](https://github.com/srnnkls/ph
 
 ## Getting Started
 
-`bootstrap` sets up a Mac from nothing: the Command Line Tools, Homebrew and the Brewfile, `gh` and its login, this checkout in `~/dotfiles`, the mise tools, the phora deployment, the Henia harnesses, Emacs and Doom. It runs from a checkout as `./bootstrap` or piped; the repository is private, so the raw URL needs a GitHub token with read access:
+`bootstrap` sets up a Mac from nothing: the Command Line Tools, Homebrew and the Brewfile, `gh` and its login, this checkout in `~/dotfiles`, the mise tools, the phora deployment, the Henia harnesses, Emacs and Doom. It runs from a checkout as `./bootstrap` or piped:
 
 ```sh
-curl -fsSL -H "Authorization: Bearer $TOKEN" \
-  https://raw.githubusercontent.com/srnnkls/dotfiles/main/bootstrap | bash
+curl -fsSL https://raw.githubusercontent.com/srnnkls/dotfiles/main/bootstrap | bash
 ```
 
 Every step converges, so a rerun only does what is missing. App Store apps wait for an App Store sign-in; run `brew bundle --file ~/dotfiles/.config/homebrew/Brewfile` afterwards.
