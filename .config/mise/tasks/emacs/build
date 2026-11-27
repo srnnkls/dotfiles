@@ -1,10 +1,23 @@
 #!/usr/bin/env bash
-#MISE description="Build emacs-mac from the checkout (cloned from the fork's build/local if missing) into /Applications/Emacs.app"
+#MISE description="Build emacs-mac into /Applications/Emacs.app unless it already runs the checkout's revision"
+#USAGE flag "--force" help="Rebuild even when the installed revision matches"
 set -euo pipefail
 
 src="${EMACS_SRC:-$HOME/projects/emacs-mac}"
-[ -d "$src/.git" ] || git clone -o fork -b build/local https://github.com/srnnkls/emacs-mac.git "$src"
+app=/Applications/Emacs.app
+[ -e "$src/.git" ] || git clone -o fork -b build/local https://github.com/srnnkls/emacs-mac.git "$src"
 cd "$src"
+
+if [ "$(git symbolic-ref --short -q HEAD)" = build/local ]; then
+    git pull -q --ff-only fork build/local || echo "build/local has diverged from fork/build/local; building the local branch." >&2
+fi
+
+head="$(git rev-parse HEAD)"
+installed="$("$app/Contents/MacOS/Emacs" --batch --eval '(princ emacs-repository-version)' 2>/dev/null || true)"
+if [ "$installed" = "$head" ] && [ "${usage_force:-false}" != true ]; then
+    echo "$app already runs ${head:0:11}."
+    exit 0
+fi
 
 ./autogen.sh
 CFLAGS="-O2 -mcpu=native -DFD_SETSIZE=10000 -DDARWIN_UNLIMITED_SELECT" ./configure \
