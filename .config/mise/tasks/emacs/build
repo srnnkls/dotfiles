@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #MISE description="Build emacs-mac into /Applications/Emacs.app unless it already runs the checkout's revision"
 #USAGE flag "--force" help="Rebuild even when the installed revision matches"
+#USAGE flag "--no-install" help="Compile without replacing the installed app, for example while it runs"
 set -euo pipefail
 
 src="${EMACS_SRC:-$HOME/projects/emacs-mac}"
@@ -22,6 +23,10 @@ else
         --with-native-compilation --with-tree-sitter --with-mac-metal --with-modules --with-rsvg \
         --enable-mac-app=yes --enable-mac-self-contained
     make -j"$(sysctl -n hw.ncpu)"
+    if [ "${usage_no_install:-false}" = true ]; then
+        echo "Built ${head:0:11}; quit Emacs and rerun without --no-install to install it."
+        exit 0
+    fi
     make install
 fi
 
