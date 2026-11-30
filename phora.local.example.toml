@@ -31,7 +31,6 @@ take = [
   "git/",
   "henia/",
   "herdr/",
-  "homebrew/",
   "karabiner/",
   "mise/",
   "nvim/",

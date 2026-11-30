@@ -7,23 +7,23 @@ Personal configuration files deployed with [phora](https://github.com/srnnkls/ph
 | Config          | Description                                                                                           |
 |-----------------|-------------------------------------------------------------------------------------------------------|
 | `.claude/`      | [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) configuration |
-| `.config/mise/` | [mise](https://mise.jdx.dev/) global tool versions                                                    |
+| `.config/mise/` | [mise](https://mise.jdx.dev/) global tools, tasks and machine bootstrap                               |
 | `.config/fas/`  | [fas](https://github.com/srnnkls/fas) configuration; rules come from Tropos                           |
 | `.config/doom/` | [Doom Emacs](https://github.com/doomemacs/core) configuration                                         |
 
 ## Getting Started
 
-`bin/bootstrap` sets up a Mac from nothing: the Command Line Tools, Homebrew and the Brewfile, `gh` and its login, this checkout in `~/dotfiles`, the mise tools, the phora deployment, the Henia harnesses, Emacs and Doom. On a new machine, pipe it:
+`bin/bootstrap` sets up a Mac from nothing: the Command Line Tools, Homebrew, `gh` and its login, this checkout in `~/dotfiles`, and mise, which then runs `mise bootstrap`. On a new machine, pipe it:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/srnnkls/dotfiles/main/bin/bootstrap | bash
 ```
 
-Phora links it into `~/.local/bin`, and every step converges, so rerunning `bootstrap` only does what is missing. App Store apps wait for an App Store sign-in; `brew bundle --file ~/dotfiles/.config/homebrew/Brewfile` installs them afterwards.
+`mise bootstrap` converges the rest from `.config/mise/conf.d/bootstrap.toml` and the global mise config: Homebrew formulae and casks, App Store apps, LaunchAgents, macOS preferences and the mise tools. Its `bootstrap` task then runs the phora deployment, the Henia harnesses, Emacs and Doom. Rerun `mise bootstrap` at any time; it only changes what differs, and `mise bootstrap status` shows the drift. App Store apps wait for an App Store sign-in, so the first run skips them; sign in, then rerun.
 
 ### Machine-local state
 
-The checkout ignores these files, so a new machine takes them from the old one. Copy them into `~/dotfiles`, then rerun `bootstrap`:
+The checkout ignores these files, so a new machine takes them from the old one. Copy them into `~/dotfiles`, then rerun `mise bootstrap`:
 
 | File | Holds |
 |------|-------|
@@ -72,6 +72,6 @@ FAS rules then link into the working tree and take effect on save. Skills and ha
 ├── apps/                     # Overrides merged into installed apps, such as Emacs.app's document types
 ├── .claude/                  # Claude Code settings, hooks, commands, local skills
 ├── .config/                  # Program configuration, one directory per program
-├── bin/                      # Scripts linked into ~/.local/bin, bootstrap among them
+├── bin/                      # Scripts linked into ~/.local/bin, and the bootstrap entrypoint
 └── tests/                    # Scrut deployment checks and runner tests
 ```

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Deploy the dotfiles and Henia harnesses, then build Emacs and install Doom"
+set -euo pipefail
+
+cd "$(dirname "$(realpath "$0")")/../../.."
+[ -f phora.local.toml ] || cp phora.local.example.toml phora.local.toml
+# henia installs the harnesses from the user henia.toml that phora deploys; the sync hooks test both.
+phora sync --prune --no-hooks
+henia sync --global
+phora sync --prune
+mise run emacs:build
+mise run emacs:doom

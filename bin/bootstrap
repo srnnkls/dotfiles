@@ -24,26 +24,13 @@ main() {
   fi
   cd "$repo"
 
-  # mas waits forever without an App Store sign-in; App Store apps install in a later `brew bundle`.
-  HOMEBREW_BUNDLE_MAS_SKIP="$(sed -n 's/^mas .*id: \([0-9]*\).*/\1/p' .config/homebrew/Brewfile | xargs)" \
-    brew bundle --file .config/homebrew/Brewfile || echo "brew bundle: some entries failed; rerun it after bootstrap." >&2
-
   [ -x "$HOME/.local/bin/mise" ] || curl -fsSL https://mise.run | sh
   export PATH="$HOME/.local/bin:$PATH"
   export XDG_CONFIG_HOME="$HOME/.config" XDG_STATE_HOME="$HOME/.local/state" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache"
-  export MISE_GLOBAL_CONFIG_FILE="$PWD/.config/mise/config.toml"
-  mise install
+  export MISE_CONFIG_DIR="$PWD/.config/mise"
+  mise bootstrap --yes
 
-  [ -f phora.local.toml ] || cp phora.local.example.toml phora.local.toml
-  # henia installs the harnesses from the user henia.toml that phora deploys; the sync hooks test both.
-  mise exec -- phora sync --prune --no-hooks
-  mise exec -- henia sync --global
-  mise exec -- phora sync --prune
-
-  mise run emacs:build
-  mise run emacs:doom
-
-  echo "Done. Sign in to the App Store, then run: brew bundle"
+  echo "Done. Sign in to the App Store, then run: mise bootstrap"
 }
 
 # Piped, stdin is the script itself; prompts read the terminal instead.
