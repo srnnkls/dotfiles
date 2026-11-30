@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Usage: tests/vm/run HOST [--rebuild]
+# Runs bin/bootstrap, piped as on a new Mac, against HEAD in a fresh
+# dotfiles-bootstrap clone of the tahoe template on HOST, a Mac with tart and
+# mise in ~/.local/bin and the VM key in ~/.ssh/tart. The template is built
+# from tahoe.pkr.hcl when missing or with --rebuild.
+set -euo pipefail
+
+host="${1:?usage: tests/vm/run HOST [--rebuild]}"
+rebuild="${2:-}"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo="$(git -C "$here" rev-parse --show-toplevel)"
+
+scp -q "$here/tahoe.pkr.hcl" "$host:/tmp/tahoe.pkr.hcl"
+ip="$(ssh "$host" bash -s -- "$rebuild" <<'HOST'
+set -euo pipefail
+export PATH="$HOME/.local/bin:$PATH"
+if [ "${1:-}" = --rebuild ] || ! tart list --source local --quiet | grep -qx tahoe; then
+  tart delete tahoe 2>/dev/null || true
+  cd /tmp
+  mise x packer@latest -- packer init tahoe.pkr.hcl >&2
+  mise x packer@latest -- packer build -var "ssh_public_key=$(cat ~/.ssh/tart.pub)" tahoe.pkr.hcl >&2
+  tart prune --entries caches --older-than 0 >&2
+fi
+rm -f /tmp/tahoe.pkr.hcl
+tart stop dotfiles-bootstrap 2>/dev/null || true
+tart delete dotfiles-bootstrap 2>/dev/null || true
+tart clone tahoe dotfiles-bootstrap
+nohup tart run dotfiles-bootstrap --no-graphics >/dev/null 2>&1 &
+until ip="$(tart ip dotfiles-bootstrap 2>/dev/null)"; do sleep 2; done
+until ssh -i ~/.ssh/tart -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 "admin@$ip" true 2>/dev/null; do sleep 2; done
+echo "$ip"
+HOST
+)"
+[ -n "$ip" ] || { echo "no VM address from $host" >&2; exit 1; }
+
+vm() { ssh "$host" "ssh -i ~/.ssh/tart -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ServerAliveInterval=30 admin@$ip $(printf '%q' "$1")"; }
+
+git -C "$repo" archive HEAD | vm 'mkdir -p ~/dotfiles && tar -x -C ~/dotfiles && cd ~/dotfiles && git init -q && git add -A && git -c user.name=vm -c user.email=vm@localhost commit -qm HEAD'
+
+trap 'ssh "$host" "~/.local/bin/tart stop dotfiles-bootstrap" >/dev/null 2>&1' EXIT
+gh auth token | vm 'IFS= read -r GH_TOKEN; export GH_TOKEN NONINTERACTIVE=1
+start=$(date +%s)
+cat ~/dotfiles/bin/bootstrap | bash >~/bootstrap.log 2>&1; rc=$?
+echo "bootstrap exit $rc after $(( ($(date +%s) - start) / 60 )) min" >>~/bootstrap.log
+tail -40 ~/bootstrap.log
+exit $rc'
