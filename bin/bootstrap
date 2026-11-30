@@ -4,12 +4,7 @@
 set -euo pipefail
 
 main() {
-  if ! xcode-select -p >/dev/null 2>&1; then
-    xcode-select --install
-    echo "Waiting for the Command Line Tools installer to finish..."
-    until xcode-select -p >/dev/null 2>&1; do sleep 10; done
-  fi
-
+  # Homebrew's installer also installs the Command Line Tools.
   [ -x /opt/homebrew/bin/brew ] || /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
   eval "$(/opt/homebrew/bin/brew shellenv)"
   export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ENV_HINTS=1
