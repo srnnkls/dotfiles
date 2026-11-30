@@ -20,6 +20,14 @@ reviewers:
     native: false
     peer: true
     fanout_was: [gpt]
+  - id: peer-gpt6.2-sol
+    harness: claude
+    provider: openai
+    model: gpt-6.2-sol
+    alias: peer-sol6.2
+    effort: high
+    native: false
+    peer: true
   - id: peer-gpt6-astra
     harness: claude
     provider: openai
@@ -28,21 +36,31 @@ reviewers:
     effort: high
     native: false
     peer: true
-  - id: claude-gpt5.6-terra
+  - id: peer-gpt6.2-astra
     harness: claude
     provider: openai
-    model: gpt-5.6-terra
+    model: gpt-6.2-astra
+    alias: peer-astra6.2
+    effort: high
+    native: false
+    peer: true
+  - id: claude-gpt6.1-terra
+    harness: claude
+    provider: openai
+    model: gpt-6.1-terra
     alias: terra
+    was: [claude-gpt5.6-terra]
     effort: high
     native: true
     proxy: true
     peer: false
     override_was: [codex-gpt5.6-terra]
-  - id: peer-gpt5.6-terra
+  - id: peer-gpt6.1-terra
     harness: claude
     provider: openai
-    model: gpt-5.6-terra
+    model: gpt-6.1-terra
     alias: peer-terra
+    was: [peer-gpt5.6-terra]
     effort: high
     native: false
     peer: true
@@ -66,6 +84,14 @@ reviewers:
     native: false
     peer: true
     fanout_was: [luna]
+  - id: peer-gpt6-luna
+    harness: claude
+    provider: openai
+    model: gpt-6-luna
+    alias: peer-luna6
+    effort: high
+    native: false
+    peer: true
   - id: claude-deepseek-flash
     harness: claude
     provider: deepseek
@@ -84,4 +110,4 @@ reviewers:
     native: false
     peer: true
 defaults:
-  reviewers: [peer-gpt5.6-terra, claude-opus, peer-gpt5.6-luna]
+  reviewers: [peer-gpt6.2-sol, claude-opus, peer-gpt6-luna]
