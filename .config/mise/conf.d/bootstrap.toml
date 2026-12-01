@@ -58,14 +58,14 @@ pre-packages = "mise install ruby@latest"
 "brew-cask:signal" = "latest"
 "brew-cask:tailscale-app" = "latest"
 
-# mas comes from [tools], so the first run on a new Mac skips these;
-# rerun after signing in to the App Store.
-"mas:1601151613" = "latest" # Baking Soda
-"mas:1094255754" = "latest" # Outbank
-"mas:1120099014" = "latest" # PDF Viewer
-"mas:899247664" = "latest"  # TestFlight
-"mas:1480933944" = "latest" # Vimari
-"mas:1591303229" = "latest" # Vinegar
+# mas waits for an App Store sign-in, so these install only with
+# `mise bootstrap -E appstore`, after signing in.
+"mas:1601151613" = { version = "latest", env = "appstore" } # Baking Soda
+"mas:1094255754" = { version = "latest", env = "appstore" } # Outbank
+"mas:1120099014" = { version = "latest", env = "appstore" } # PDF Viewer
+"mas:899247664" = { version = "latest", env = "appstore" }  # TestFlight
+"mas:1480933944" = { version = "latest", env = "appstore" } # Vimari
+"mas:1591303229" = { version = "latest", env = "appstore" } # Vinegar
 
 [bootstrap.macos.launchd.agents.chrome-app-icons]
 program = "~/.local/bin/restore-chrome-app-icons"

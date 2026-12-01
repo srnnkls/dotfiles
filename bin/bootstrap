@@ -25,7 +25,7 @@ main() {
   export MISE_CONFIG_DIR="$PWD/.config/mise"
   mise bootstrap --yes
 
-  echo "Done. Sign in to the App Store, then run: mise bootstrap"
+  echo "Done. Sign in to the App Store, then run: mise bootstrap -E appstore"
 }
 
 # Piped, stdin is the script itself; prompts read the terminal instead.
