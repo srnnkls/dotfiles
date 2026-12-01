@@ -23,6 +23,8 @@ curl -fsSL https://raw.githubusercontent.com/srnnkls/dotfiles/main/bin/bootstrap
 
 App Store apps install only with `mise bootstrap -E appstore`. Sign in to the App Store app first: `mas` needs a signed-in Apple Account and cannot sign in itself, and signed out it hangs instead of failing. It also asks for your macOS password, since installing needs root.
 
+`tests/vm/run HOST` tests the piped bootstrap of the committed HEAD in a fresh macOS VM on HOST, any Mac reachable over ssh. It first converges HOST to `tests/vm/mise.toml` with `mise bootstrap remote`: [tart](https://tart.run), Packer, the VM key, and Local Network access to the VM bridge, which needs HOST's sudo password the first time. It builds the VM template from `tests/vm/tahoe.pkr.hcl` on first use.
+
 ### Machine-local state
 
 The checkout ignores these files, so a new machine takes them from the old one. Copy them into `~/dotfiles`, then rerun `mise bootstrap`:
@@ -75,5 +77,5 @@ FAS rules then link into the working tree and take effect on save. Skills and ha
 ├── .claude/                  # Claude Code settings, hooks, commands, local skills
 ├── .config/                  # Program configuration, one directory per program
 ├── bin/                      # Scripts linked into ~/.local/bin, and the bootstrap entrypoint
-└── tests/                    # Scrut deployment checks and runner tests
+└── tests/                    # Scrut deployment checks, runner tests, and the bootstrap VM test
 ```

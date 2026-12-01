@@ -1,0 +1,22 @@
+# The VM host: tests/vm/run applies this with `mise bootstrap remote`.
+
+[tools]
+packer = "latest"
+"github:cirruslabs/tart" = { version = "latest", bin_path = "tart.app/Contents/MacOS" }
+
+[bootstrap.hooks]
+final = '[ -f ~/.ssh/tart ] || ssh-keygen -q -t ed25519 -N "" -C tart -f ~/.ssh/tart'
+
+# Local Network privacy refuses tart's bridge to binaries that are not Apple's,
+# Packer's SSH client among them.
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.network.local-network"
+key = "AllowedEthernetLocalNetworkAddresses"
+scope = "system"
+value = ["192.168.64.0/24"]
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.network.local-network"
+key = "AllowedWiFiLocalNetworkAddresses"
+scope = "system"
+value = ["192.168.64.0/24"]
