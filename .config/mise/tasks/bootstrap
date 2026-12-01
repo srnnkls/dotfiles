@@ -4,9 +4,7 @@ set -euo pipefail
 
 cd "$(dirname "$(realpath "$0")")/../../.."
 [ -f phora.local.toml ] || cp phora.local.example.toml phora.local.toml
-# henia installs the harnesses from the user henia.toml that phora deploys; the sync hooks test both.
-phora sync --prune --no-hooks
-henia sync --global
 phora sync --prune
+henia sync --global
 mise run emacs:build
 mise run emacs:doom

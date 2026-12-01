@@ -1,5 +1,5 @@
 [hooks]
-post_sync = ["mise install", "mise -C ~/.claude install", "scrut test tests/scrut/tropos.md"]
+post_sync = ["mise install", "mise -C ~/.claude install", "phora verify"]
 
 [tools."github:srnnkls/henia"]
 mise = true

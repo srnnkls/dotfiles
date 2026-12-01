@@ -50,7 +50,7 @@ Secrets from the `getml-onepass` provider need the 1Password app signed in with 
 
 ## Tropos
 
-A phora sync builds the pinned Tropos package with Henia, deploys the compiled Claude, Codex and Pi harnesses, and runs `tests/scrut/tropos.md`. Advance Tropos with `phora update tropos --prune`.
+A phora sync builds the pinned Tropos package with Henia, deploys the compiled Claude, Codex and Pi harnesses, and runs `phora verify`. Advance Tropos with `phora update tropos --prune`.
 
 To work on Tropos live, override both sources in `phora.local.toml`:
 
