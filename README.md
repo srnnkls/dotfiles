@@ -13,13 +13,15 @@ Personal configuration files deployed with [phora](https://github.com/srnnkls/ph
 
 ## Getting Started
 
-`bin/bootstrap` sets up a Mac from nothing: the Command Line Tools, Homebrew, `gh` and its login, this checkout in `~/dotfiles`, and mise, which then runs `mise bootstrap`. On a new machine, pipe it:
+`bin/bootstrap` sets up a Mac from nothing: Homebrew with the Command Line Tools, `gh` and its login, this checkout in `~/dotfiles`, and mise, which then runs `mise bootstrap`. On a new machine, pipe it:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/srnnkls/dotfiles/main/bin/bootstrap | bash
 ```
 
-`mise bootstrap` converges the rest from `.config/mise/conf.d/bootstrap.toml` and the global mise config: Homebrew formulae and casks, App Store apps, LaunchAgents, macOS preferences and the mise tools. Its `bootstrap` task then runs the phora deployment, the Henia harnesses, Emacs and Doom. Rerun `mise bootstrap` at any time; it only changes what differs, and `mise bootstrap status` shows the drift. App Store apps wait for an App Store sign-in, so the first run skips them; sign in, then rerun.
+`mise bootstrap` converges the rest from `.config/mise/config.toml`, whose `[bootstrap]` tables declare the machine: Homebrew formulae and casks, App Store apps, LaunchAgents, macOS preferences and the mise tools. Its `bootstrap` task then runs the phora deployment, the Henia harnesses, Emacs and Doom. Rerun `mise bootstrap` at any time; it only changes what differs, and `mise bootstrap status` shows the drift.
+
+App Store apps install only with `mise bootstrap -E appstore`. Sign in to the App Store app first: `mas` needs a signed-in Apple Account and cannot sign in itself, and signed out it hangs instead of failing. It also asks for your macOS password, since installing needs root.
 
 ### Machine-local state
 
