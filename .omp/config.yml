@@ -17,3 +17,5 @@ skills:
   enableSkillCommands: true
 enabledProviders:
   - claude
+extensions:
+  - ~/.local/share/mise/installs/github-srnnkls-limen/latest

@@ -76,6 +76,7 @@ bat = "latest"
 "github:srnnkls/moira" = { version = "0.1.0", minimum_release_age = "0s" }
 "github:srnnkls/linea" = { version = "0.1.3", minimum_release_age = "0s" }
 "github:srnnkls/gestalt" = { version = "0.1.2", minimum_release_age = "0s" }
+"github:srnnkls/limen" = { version = "0.1.0", minimum_release_age = "0s" }
 "npm:signal-db-cli" = "latest"
 "npm:@artymclabin/gmail-mcp" = "latest"
 "cargo:mdopen" = "latest"

@@ -94,3 +94,15 @@ claude-fable-5-1 = { effortLevel = "medium" }
 claude-opus-5-5 = { effortLevel = "high" }
 ds-flash = { effortLevel = "xhigh" }
 gpt-6-astra = { effortLevel = "medium" }
+
+# TODO: henia 0.1.0-alpha.37 does not merge this into ~/.pi/agent/settings.json (asked the henia agent, msg_01M8SJPSMK4XWKPG8Z3654XCKQ).
+[harness.pi.config]
+packages = [
+  "npm:@juanibiapina/pi-extension-settings",
+  "npm:pi-watch",
+  "npm:pi-ask-tool-extension",
+  "npm:@vaayne/pi-subagent",
+  "npm:@juanibiapina/pi-plan",
+  "npm:@benvargas/pi-openai-fast",
+  "~/.local/share/mise/installs/github-srnnkls-limen/latest",
+]

@@ -1,4 +1,0 @@
-#!/bin/sh
-set -eu
-
-exec "$HOME/projects/limen/bin/limen" "$@"
