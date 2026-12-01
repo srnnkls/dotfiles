@@ -2708,6 +2708,31 @@ single window never fits the workspace's."
 
 (advice-add 'persp-frame-save-state :around #'+term-skip-wconf-save-a)
 
+(defun +term-kill-workspace-a (fn name)
+  "Ask before killing workspace NAME while another tty frame shows it.
+On yes those frames move to main, or off main to the first other workspace."
+  (let ((frames (and (+workspace-exists-p name)
+                     (cl-remove-if-not
+                      (lambda (frame)
+                        (and (+term-frame-p frame) (not (eq frame (selected-frame)))))
+                      (persp-frames-with-persp (persp-get-by-name name))))))
+    (when frames
+      (unless (y-or-n-p (format "Workspace %s is open on %s; kill it anyway? "
+                                name
+                                (if (cl-some (lambda (f) (frame-parameter f '+phone)) frames)
+                                    "the phone"
+                                  "a terminal frame")))
+        (user-error "Kept workspace %s" name))
+      (when-let* ((dest (if (equal name +workspaces-main)
+                            (cl-find name (+workspace-list-names) :test-not #'equal)
+                          +workspaces-main)))
+        (dolist (frame frames)
+          (with-selected-frame frame
+            (+workspace-switch dest t)))))
+    (funcall fn name)))
+
+(advice-add '+workspace/kill :around #'+term-kill-workspace-a)
+
 (defun +term-size-for-selected-frame (process windows)
   "Size PROCESS to the smallest of WINDOWS on the selected frame.
 A terminal shown on the phone and in the GUI follows whichever is in use."
