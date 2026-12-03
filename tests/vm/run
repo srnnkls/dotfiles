@@ -25,13 +25,13 @@ eval "$env"
 if [ "${2:-}" = --rebuild ] || ! tart list --source local --quiet | grep -qx tahoe; then
   tart delete tahoe 2>/dev/null || true
   packer init tahoe.pkr.hcl >&2
-  packer build -var "ssh_public_key=$(cat ~/.ssh/tart.pub)" tahoe.pkr.hcl >&2
+  caffeinate -s packer build -var "ssh_public_key=$(cat ~/.ssh/tart.pub)" tahoe.pkr.hcl >&2
   tart prune --entries caches --older-than 0 >&2
 fi
 tart stop dotfiles-bootstrap 2>/dev/null || true
 tart delete dotfiles-bootstrap 2>/dev/null || true
 tart clone tahoe dotfiles-bootstrap
-nohup tart run dotfiles-bootstrap --no-graphics </dev/null >/dev/null 2>&1 &
+nohup caffeinate -s tart run dotfiles-bootstrap --no-graphics </dev/null >/dev/null 2>&1 &
 until ip="$(tart ip dotfiles-bootstrap 2>/dev/null)"; do sleep 2; done
 until ssh -n -i ~/.ssh/tart -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 "admin@$ip" true 2>/dev/null; do sleep 2; done
 echo "$ip"
@@ -49,9 +49,10 @@ tar -C "$clone" -c dotfiles | vm 'tar -x -C ~'
 rm -rf "$clone"
 
 trap 'ssh "$host" "~/.local/bin/mise x github:cirruslabs/tart -- tart stop dotfiles-bootstrap" >/dev/null 2>&1' EXIT
+# TODO: Tailscale SSH to macOS always exits 0 (tailscale/tailscale#22538, fix in #22539),
+# so the verdict is the log's last line. Return to `exit $rc` once the fix ships.
 gh auth token | vm 'IFS= read -r GH_TOKEN; export GH_TOKEN NONINTERACTIVE=1
 start=$(date +%s)
 cat ~/dotfiles/bin/bootstrap | bash >~/bootstrap.log 2>&1; rc=$?
 echo "bootstrap exit $rc after $(( ($(date +%s) - start) / 60 )) min" >>~/bootstrap.log
-tail -40 ~/bootstrap.log
-exit $rc'
+tail -40 ~/bootstrap.log' | tee /dev/stderr | tail -1 | grep -q '^bootstrap exit 0 '
