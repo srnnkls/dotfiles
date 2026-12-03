@@ -1,41 +1,41 @@
 version = 1
 
 [[sources]]
-name = "gestalt"
-git = "https://github.com/srnnkls/gestalt.git"
-resolved = "main"
 commit = "686fcd73960e02e9f3734792e199f0e533778e73"
-digest = "blake3:c171190a8e8676336ab74920f2c7bc5ff3243a4af89f4bd0b537ca0834a73271"
 config_digest = "blake3:8532047ea4ebb82f678a2001e29adc3c9140b1956906cb46afcd16fc6c317c18"
-
-[[sources]]
-name = "ponytail"
-git = "https://github.com/DietrichGebert/ponytail.git"
-resolved = "v5.2.0"
-commit = "2961b52fc1fe6a5a87c7a959a79512e5c2f3ffe5"
-digest = "blake3:9ce865cd47f25fa07f349203833fb45a2d030c8f9a7b7e88ba16cbe1f614af95"
-config_digest = "blake3:5fe5e9f38897e5a4a6dfb0dc9f4f3438dc49727c1572cffbc54396fc08010a66"
-
-[[sources]]
-name = "limen"
-git = "https://github.com/srnnkls/limen.git"
+digest = "blake3:c171190a8e8676336ab74920f2c7bc5ff3243a4af89f4bd0b537ca0834a73271"
+git = "https://github.com/srnnkls/gestalt.git"
+name = "gestalt"
 resolved = "main"
+
+[[sources]]
 commit = "32cdf5ba23f59e17563c19026ff3ae04ec44dd62"
-digest = "blake3:def76e99f1696ae5dbc5fb1281ea1bc553860a7431192c712dfd4d539b2b9fde"
 config_digest = "blake3:f0169ccff2f4033bb94d13d09900d73bd0628d808be2b4fafeba788e42bca8be"
-
-[[sources]]
-name = "tropos"
-git = "https://github.com/srnnkls/tropos.git"
+digest = "blake3:def76e99f1696ae5dbc5fb1281ea1bc553860a7431192c712dfd4d539b2b9fde"
+git = "https://github.com/srnnkls/limen.git"
+name = "limen"
 resolved = "main"
-commit = "81a5dab22ac992432377f9b7f1d9d82acb1f349d"
-digest = "blake3:928e1795a624651677717d98fe1546f957e5bd9bfe26ccc481947448d56e17fe"
-config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
 
 [[sources]]
-name = "loqui"
+commit = "df0f98871ccbffd9fa488c9630275aba050765ac"
+config_digest = "blake3:16f121cd383ffed9ef63f315e60d24798150c1729cdb965aedaa7970e2af031a"
+digest = "blake3:a54c3a1fbcc96f6c723610fa1f25301151148899c6276f348b40dc9fab5a2871"
 git = "https://github.com/srnnkls/loqui.git"
+name = "loqui"
 resolved = "main"
-commit = "9fb7a325a18dece6ddc1dec66f00b021233749b6"
-digest = "blake3:fa1af80121a3763c4ff5c66cc16707d935663571257b28e307da7076534890e5"
-config_digest = "blake3:fec0c143d9ec948504db1bb44c3731ccdc4595203759bc6a2d6ee2a44663218d"
+
+[[sources]]
+commit = "2961b52fc1fe6a5a87c7a959a79512e5c2f3ffe5"
+config_digest = "blake3:5fe5e9f38897e5a4a6dfb0dc9f4f3438dc49727c1572cffbc54396fc08010a66"
+digest = "blake3:9ce865cd47f25fa07f349203833fb45a2d030c8f9a7b7e88ba16cbe1f614af95"
+git = "https://github.com/DietrichGebert/ponytail.git"
+name = "ponytail"
+resolved = "v5.2.0"
+
+[[sources]]
+commit = "99a9b92e10fef402ed82ec99f4d9ff28f3f746bc"
+config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
+digest = "blake3:e9f1a36d710252511d8e84aeeda688d97c06b997b6c458b7960c7a9da768c52b"
+git = "https://github.com/srnnkls/tropos.git"
+name = "tropos"
+resolved = "main"

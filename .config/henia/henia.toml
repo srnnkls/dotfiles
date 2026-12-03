@@ -19,7 +19,24 @@ provide = ["gestalt:gestalt#subagent-orientation"]
 enabled = true
 model = "minishlab/potion-retrieval-32M"
 
+[harness.claude]
+artifacts = ["skills", "agents", "config"]
+
+[harness.claude.skills]
+default = "dynamic"
+static = ["gestalt", "limen", "ponytail"]
+hybrid = ["clarify", "code", "continue", "debate", "dispatch", "git", "implement", "herdr", "issue", "loop", "loqui", "memex", "pr", "review", "rsb", "scope", "sweep", "tfcp", "tfcprr", "validate"]
+
+[harness.claude.agents]
+profile = "tropos:claude-agent"
+layout = "flat"
+
 [harness.claude.files]
+"CLAUDE.md" = { package = "tropos", source = "instructions/AGENTS.md" }
+"instructions/AGENTS.md" = { package = "tropos", source = "instructions/AGENTS.md" }
+"agents/implementer.toml" = { package = "tropos", source = "agents/implementer.toml" }
+"agents/reviewer.toml" = { package = "tropos", source = "agents/reviewer.toml" }
+"agents/tester.toml" = { package = "tropos", source = "agents/tester.toml" }
 "file-suggestion.sh" = { source = "claude/file-suggestion.sh" }
 "hooks/herdr-cwd.py" = { source = "claude/hooks/herdr-cwd.py" }
 "keybindings.json" = { source = "claude/keybindings.json" }
@@ -49,34 +66,54 @@ DISABLE_ERROR_REPORTING = "1"
 DISABLE_TELEMETRY = "1"
 
 [harness.claude.config.permissions]
+deny = ["SendMessage", "ListAgents"]
 defaultMode = "auto"
 
 [harness.claude.config.hooks]
 SessionStart = [
+  { hooks = [{ type = "command", command = "fas eval --harness claude" }] },
   { hooks = [{ type = "command", command = "/usr/bin/python3 \"$HOME/.claude/hooks/herdr-cwd.py\"", timeout = 2 }] },
   { hooks = [{ type = "command", command = "limen hook claude", timeout = 5 }] },
   { matcher = "^(startup|resume|clear|compact|fork)$", hooks = [{ type = "command", command = "bash \"$HOME/.claude/hooks/herdr-agent-state.sh\" session", timeout = 10 }] },
 ]
 UserPromptSubmit = [
+  { hooks = [{ type = "command", command = "fas eval --harness claude" }] },
   { hooks = [{ type = "command", command = "limen hook claude", timeout = 5 }] },
 ]
 PreToolUse = [
+  { hooks = [{ type = "command", command = "fas eval --harness claude" }] },
+  { matcher = "Task|Agent", hooks = [{ type = "command", command = "peer route hook -C \"$CLAUDE_PROJECT_DIR\"" }] },
   { matcher = "AskUserQuestion|request_user_input", hooks = [{ type = "command", command = "limen hook claude", timeout = 5 }] },
 ]
 PostToolUse = [
+  { hooks = [{ type = "command", command = "fas eval --harness claude" }] },
   { matcher = "EnterWorktree|ExitWorktree", hooks = [{ type = "command", command = "/usr/bin/python3 \"$HOME/.claude/hooks/herdr-cwd.py\"", timeout = 2 }] },
   { hooks = [{ type = "command", command = "limen hook claude", timeout = 5 }] },
 ]
 PostModelSwitch = [
   { hooks = [{ type = "command", command = "limen hook claude", timeout = 5 }] },
 ]
+Notification = [
+  { hooks = [{ type = "command", command = "fas eval --harness claude" }] },
+]
+PreCompact = [
+  { hooks = [{ type = "command", command = "fas eval --harness claude" }] },
+]
+SubagentStart = [
+  { hooks = [{ type = "command", command = "fas eval --harness claude" }] },
+]
+SubagentStop = [
+  { hooks = [{ type = "command", command = "fas eval --harness claude" }] },
+]
 CwdChanged = [
   { hooks = [{ type = "command", command = "/usr/bin/python3 \"$HOME/.claude/hooks/herdr-cwd.py\"", timeout = 2 }] },
 ]
 Stop = [
+  { hooks = [{ type = "command", command = "fas eval --harness claude" }] },
   { hooks = [{ type = "command", command = "limen hook claude", timeout = 5 }] },
 ]
 SessionEnd = [
+  { hooks = [{ type = "command", command = "fas eval --harness claude" }] },
   { hooks = [{ type = "command", command = "limen hook claude", timeout = 1 }] },
 ]
 
@@ -95,7 +132,41 @@ claude-opus-5-5 = { effortLevel = "high" }
 ds-flash = { effortLevel = "xhigh" }
 gpt-6-astra = { effortLevel = "medium" }
 
-# TODO: henia 0.1.0-alpha.37 does not merge this into ~/.pi/agent/settings.json (asked the henia agent, msg_01M8SJPSMK4XWKPG8Z3654XCKQ).
+[harness.codex]
+artifacts = ["skills", "agents"]
+
+[harness.codex.skills]
+default = "dynamic"
+hybrid = ["clarify", "code", "continue", "debate", "dispatch", "git", "implement", "herdr", "issue", "loop", "loqui", "memex", "pr", "review", "rsb", "scope", "sweep", "tfcp", "tfcprr", "validate"]
+
+[harness.codex.agents]
+profile = "tropos:portable-agent"
+layout = "flat"
+
+[harness.codex.files]
+"AGENTS.md" = { package = "tropos", source = "instructions/AGENTS.md" }
+"instructions/AGENTS.md" = { package = "tropos", source = "instructions/AGENTS.md" }
+
+[harness.pi]
+profile = "tropos:pi-omp"
+artifacts = ["skills", "agents", "config"]
+
+[harness.pi.skills]
+default = "dynamic"
+static = ["gestalt", "limen", "ponytail"]
+hybrid = ["clarify", "code", "continue", "debate", "dispatch", "git", "implement", "herdr", "issue", "loop", "loqui", "memex", "pr", "review", "rsb", "scope", "sweep", "tfcp", "tfcprr", "validate"]
+
+[harness.pi.references]
+skill = "/skill:{{ name }}"
+
+[harness.pi.agents]
+profile = "tropos:portable-agent"
+layout = "flat"
+
+[harness.pi.files]
+"AGENTS.md" = { package = "tropos", source = "instructions/AGENTS.md" }
+"instructions/AGENTS.md" = { package = "tropos", source = "instructions/AGENTS.md" }
+
 [harness.pi.config]
 packages = [
   "npm:@juanibiapina/pi-extension-settings",
@@ -106,3 +177,22 @@ packages = [
   "npm:@benvargas/pi-openai-fast",
   "~/.local/share/mise/installs/github-srnnkls-limen/latest",
 ]
+
+[harness.omp]
+profile = "tropos:pi-omp"
+artifacts = ["skills", "agents"]
+
+[harness.omp.skills]
+default = "dynamic"
+hybrid = ["clarify", "code", "continue", "debate", "dispatch", "git", "implement", "herdr", "issue", "loop", "loqui", "memex", "pr", "review", "rsb", "scope", "sweep", "tfcp", "tfcprr", "validate"]
+
+[harness.omp.references]
+skill = "/skill:{{ name }}"
+
+[harness.omp.agents]
+profile = "tropos:portable-agent"
+layout = "flat"
+
+[harness.omp.files]
+"AGENTS.md" = { package = "tropos", source = "instructions/AGENTS.md" }
+"instructions/AGENTS.md" = { package = "tropos", source = "instructions/AGENTS.md" }
