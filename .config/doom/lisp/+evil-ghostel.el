@@ -609,7 +609,7 @@ hidden terminal yields its size and drops its input."
     (dolist (buffer (buffer-list))
       (when-let* ((view (buffer-local-value '+evil-ghostel-view buffer))
                   ((buffer-live-p view))
-                  ((get-buffer-window view 'visible))
+                  ((herdr--shown-p view))
                   (state (buffer-local-value 'herdr--yield buffer)))
         (push (cons buffer state) held)
         (with-current-buffer buffer
@@ -858,9 +858,10 @@ and the window keeps its place, following the bottom if it was there."
             (setq +evil-ghostel--insert-from nil)))
         (dolist (var '(face-remapping-alist mode-line-format header-line-format))
           (set (make-local-variable var) (buffer-local-value var term)))
-        (dolist (fn (buffer-local-value 'window-state-change-functions term))
-          (when (functionp fn)
-            (add-hook 'window-state-change-functions fn nil t)))
+        (dolist (hook '(window-state-change-functions window-size-change-functions))
+          (dolist (fn (buffer-local-value hook term))
+            (when (functionp fn)
+              (add-hook hook fn nil t))))
         (setq-local evil-normal-state-local-map (+evil-ghostel--passthrough-map term 'normal)
                     evil-visual-state-local-map (+evil-ghostel--passthrough-map term 'visual))
         (setq +evil-ghostel--width (plist-get input :width))
@@ -999,31 +1000,42 @@ A prompt redrawn in place is missing for a frame."
                   ((buffer-live-p view)))
         (get-buffer-window view t))))
 
+(defun +evil-ghostel--showing-term (window fn)
+  "Call FN in the terminal while WINDOW shows it in place of its view.
+Glyphs and sizes are measured only for a window showing the buffer."
+  (let* ((view (window-buffer window))
+         (term (buffer-local-value '+evil-ghostel--term view))
+         (start (window-start window))
+         (vscroll (window-vscroll window t))
+         (point (window-point window))
+         (dedicated (window-dedicated-p window))
+         (inhibit-redisplay t))
+    (unwind-protect
+        (progn
+          (set-window-dedicated-p window nil)
+          (set-window-buffer window term t)
+          (with-current-buffer term
+            (funcall fn)))
+      (set-window-buffer window view t)
+      (set-window-start window start t)
+      (set-window-vscroll window vscroll t)
+      (set-window-point window point)
+      (set-window-dedicated-p window dedicated))))
+
 (defun +evil-ghostel--render-in-term-a (fn &rest args)
-  "Render the terminal in its own buffer while its view holds the window.
-The window shows the terminal for the render, which sizes glyphs only
-for a window showing it."
+  "Render the terminal in its own buffer while its view holds the window."
   (if (bound-and-true-p +evil-ghostel-view-mode)
-      (let* ((window (selected-window))
-             (view (current-buffer))
-             (term +evil-ghostel--term)
-             (start (window-start window))
-             (vscroll (window-vscroll window t))
-             (point (window-point window))
-             (dedicated (window-dedicated-p window))
-             (inhibit-redisplay t))
-        (unwind-protect
-            (progn
-              (set-window-dedicated-p window nil)
-              (set-window-buffer window term t)
-              (with-current-buffer term
-                (apply fn ghostel--term (cdr args))))
-          (set-window-buffer window view t)
-          (set-window-start window start t)
-          (set-window-vscroll window vscroll t)
-          (set-window-point window point)
-          (set-window-dedicated-p window dedicated)))
+      (+evil-ghostel--showing-term
+       (selected-window) (lambda () (apply fn ghostel--term (cdr args))))
     (apply fn args)))
+
+(defun +evil-ghostel--adjust-size-a (fn window &rest args)
+  "Size the terminal to WINDOW while its view holds WINDOW."
+  (if (and (window-live-p window)
+           (buffer-local-value '+evil-ghostel-view-mode (window-buffer window)))
+      (let ((+evil-ghostel--leaving t))
+        (+evil-ghostel--showing-term window (lambda () (apply fn window args))))
+    (apply fn window args)))
 
 (defun +evil-ghostel--in-term-a (fn &rest args)
   "Call FN with ARGS in the terminal a view stands in for."
@@ -1119,6 +1131,7 @@ elsewhere, so following the parked cell drags point below the input."
 (advice-add 'ghostel--buffer-focused-p :around #'+evil-ghostel--focused-a)
 (advice-add 'ghostel--get-render-window :around #'+evil-ghostel--render-window-a)
 (advice-add 'ghostel--redraw :around #'+evil-ghostel--render-in-term-a '((depth . -100)))
+(advice-add 'ghostel--adjust-size :around #'+evil-ghostel--adjust-size-a)
 (advice-add 'evil-operator-range :filter-return #'+evil-ghostel--clamp-range-a)
 (dolist (fn '(evil-change evil-delete))
   (advice-add fn :filter-args #'+evil-ghostel--clamp-args-a))

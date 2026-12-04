@@ -2750,7 +2750,9 @@ A terminal shown on the phone and in the GUI follows whichever is in use."
 (defun +term-ghostel-refit-h (&optional _frame)
   "Refit the ghostel terminals the selected frame shows."
   (dolist (window (window-list (selected-frame) 'nomini))
-    (when (with-current-buffer (window-buffer window) (derived-mode-p 'ghostel-mode))
+    (when (with-current-buffer (window-buffer window)
+            (or (derived-mode-p 'ghostel-mode)
+                (bound-and-true-p +evil-ghostel-view-mode)))
       (ghostel--adjust-size window))))
 
 (after! ghostel

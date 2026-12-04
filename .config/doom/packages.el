@@ -135,7 +135,7 @@
 (package! scholia :recipe (:host github :repo "srnnkls/scholia")
   :pin "bb5d4fd637917a39ba4b923dd3f422225e6ce4f2")
 (package! herdr :recipe (:host github :repo "srnnkls/herdr.el" :files (:defaults "bin"))
-  :pin "64089f84d1224d3fbc634f25f6f9bf68c2459da3")
+  :pin "1940bfb56c8608716fc22d7871261d7927054050")
 (package! cera :recipe (:host github :repo "srnnkls/cera")
   :pin "da1cdd04547c4cda5e57dee6036a258efceb8eb5")
 (package! lectio :recipe (:host github :repo "srnnkls/lectio")
