@@ -54,6 +54,7 @@ _phoraTargets: [
 	".local/bin/ghostty-mode",
 	".local/bin/emacs-open-pwd",
 	".local/bin/herdr-focused-cwd",
+	".local/bin/gh-merge",
 	".local/bin/peer",
 	".local/bin/issue",
 	".claude/mise.toml",
