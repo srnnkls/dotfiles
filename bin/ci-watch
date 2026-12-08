@@ -1,0 +1,81 @@
+#!/bin/sh
+# ci-watch [SHA]      watch the GitHub Actions runs of SHA (default HEAD), exit 1 if one fails
+# ci-watch hook       PostToolUse hook: under the agent's hc terminal, watch CI after a `git push'
+#                     and a PR after `gh pr create' or `gh pr ready'
+set -eu
+export GH_NO_UPDATE_NOTIFIER=1
+
+context() {
+  jq -n --arg text "$1" '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $text}}'
+}
+
+pr_key() {  # URL -> owner/repo/number
+  printf '%s' "$1" | sed -E 's#https://[^/]+/([^/]+/[^/]+)/pull/([0-9]+).*#\1/\2#'
+}
+
+watching() {  # PR-KEY -> whether a pr-watch of it is running
+  [ "$(hc ls --json --label "pr=$1" | jq '.terminals | length')" -gt 0 ]
+}
+
+watch_pr() {
+  url=$(gh pr view ${1:+"$1"} --json url,state -q 'select(.state == "OPEN") | .url' 2>/dev/null) || return 0
+  [ -n "$url" ] || return 0
+  key=$(pr_key "$url")
+  watching "$key" || hc run --bg --no-notify --parent "$HC_TERMINAL_ID" --label watch=pr --label "pr=$key" \
+    -- pr-watch "$url" "$HC_TERMINAL_ID" >/dev/null
+  context "PR $key is being watched: new reviews, comments and CI results arrive as hc messages. Do not poll it."
+}
+
+watch_push() {
+  sha=$(git rev-parse HEAD 2>/dev/null) || return 0
+  [ "$(git rev-parse '@{push}' 2>/dev/null)" = "$sha" ] || return 0
+  url=$(gh pr view --json url,state -q 'select(.state == "OPEN") | .url' 2>/dev/null || :)
+  if [ -n "$url" ] && watching "$(pr_key "$url")"; then return 0; fi
+  hc run --bg --parent "$HC_TERMINAL_ID" --label watch=ci --label "sha=$sha" -- ci-watch "$sha" >/dev/null
+  context "CI on $(git branch --show-current) is being watched; its result arrives as an hc note. Do not poll it."
+}
+
+hook() {
+  input=$(cat)
+  [ -n "${HC_TERMINAL_ID:-}" ] || exit 0
+  command=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
+  cd "$(printf '%s' "$input" | jq -r '.cwd // "."')"
+  start='(^|[;&|(]\s*)'
+  if printf '%s' "$command" | grep -Eq "${start}gh\s+pr\s+(create|ready)\b"; then
+    watch_pr "$(printf '%s' "$command" | sed -nE 's/.*gh[[:space:]]+pr[[:space:]]+ready[[:space:]]+([^-[:space:]][^[:space:]]*).*/\1/p')"
+  elif printf '%s' "$command" | grep -Eq "${start}git(\s+-C\s+\S+)?\s+push\b" &&
+       ! printf '%s' "$command" | grep -Eq "push\b.*(\s--delete\b|\s-d\b|\s:\S)"; then
+    watch_push
+  fi
+}
+
+watch() {
+  sha=$1
+  echo "CI for $(git log -1 --format='%h %s' "$sha" 2>/dev/null || echo "$sha")"
+  ids=
+  for _ in $(seq 24); do
+    ids=$(gh run list --commit "$sha" --json databaseId -q '.[].databaseId')
+    [ -n "$ids" ] && break
+    sleep 5
+  done
+  [ -n "$ids" ] || { echo "no CI run started for $sha"; exit 0; }
+  failed=
+  for id in $ids; do
+    gh run watch "$id" --exit-status --compact >/dev/null 2>&1 || failed="$failed $id"
+  done
+  gh run list --commit "$sha" --json workflowName,conclusion,url \
+    -q '.[] | "\(.conclusion)  \(.workflowName)  \(.url)"'
+  [ -z "$failed" ] && exit 0
+  for id in $failed; do
+    gh run view "$id" --log-failed 2>/dev/null | cut -f3- | sed -E 's/^[0-9T:.-]+Z //' |
+      awk '/##\[error\]/ { if (!seen) for (i = NR - 15; i < NR; i++) if (i > 0) print buf[i % 15]; seen = 1; print; next }
+           { buf[NR % 15] = $0 }' | head -n 40
+  done
+  exit 1
+}
+
+case ${1:-} in
+  hook) hook ;;
+  -h|--help) sed -n '2,3s/^# //p' "$0" ;;
+  *) watch "${1:-$(git rev-parse HEAD)}" ;;
+esac

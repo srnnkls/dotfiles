@@ -17,3 +17,6 @@ hooks = true
 
 [features.context_management]
 experimental_mode = true
+
+[hooks]
+PostToolUse = [{ hooks = [{ command = "ci-watch hook", timeout = 10, type = "command" }], matcher = "^Bash$" }]

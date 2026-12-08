@@ -1,0 +1,52 @@
+#!/bin/sh
+# pr-watch PR [TERMINAL]   send TERMINAL (default: this terminal's parent) every new review,
+#                          comment and CI result on PR, until it is merged or closed
+set -eu
+export GH_NO_UPDATE_NOTIFIER=1
+
+case ${1:-} in ''|-h|--help) sed -n '2,3s/^# //p' "$0"; exit 0 ;; esac
+pr=$(gh pr view "$1" --json url -q .url)
+to=${2:-$(hc get "$HC_TERMINAL_ID" --json | jq -r .parent)}
+every=${PR_WATCH_INTERVAL:-60}
+repo=$(printf '%s' "$pr" | sed -E 's#https://[^/]+/([^/]+/[^/]+)/pull/.*#\1#')
+number=${pr##*/}
+seen=$(mktemp -t pr-watch)
+trap 'trash "$seen" 2>/dev/null || :' EXIT
+
+events='
+def clip: if length > 600 then .[:600] + " …" else . end;
+def done: if .__typename == "CheckRun" then .status == "COMPLETED" else (.state | IN("PENDING", "EXPECTED") | not) end;
+def failed: if .__typename == "CheckRun" then (.conclusion | IN("FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"))
+            else (.state | IN("FAILURE", "ERROR")) end;
+.pr as $pr
+| [ ($pr.reviews[] | select(.body != "" or .state != "COMMENTED")
+     | {key: "r\(.id)", text: "review by @\(.author.login): \(.state)\(if .body != "" then "\n" + (.body | clip) else "" end)"}),
+    ($pr.comments[] | {key: "c\(.id)", text: "comment by @\(.author.login):\n\(.body | clip)"}),
+    (.inline[] | {key: "i\(.id)", text: "comment by @\(.user.login) on \(.path):\(.line // .original_line):\n\(.body | clip)"}),
+    ($pr.statusCheckRollup | select(length > 0 and all(.[]; done))
+     | map(select(failed)) as $failed
+     | {key: "ci\($pr.headRefOid)", ci: true,
+        text: (if $failed == [] then "CI passed on \($pr.headRefOid[:7]) (\(length) check\(if length == 1 then "" else "s" end))"
+               else "CI failed on \($pr.headRefOid[:7]): " + ($failed | map("\(.name // .context) \(.detailsUrl // .targetUrl)") | join(", ")) end)}),
+    ($pr.state | select(. != "OPEN") | {key: "state", text: "PR \(ascii_downcase)"})
+  ]'
+
+first=1
+while :; do
+  if data=$(jq -n --argjson pr "$(gh pr view "$pr" --json title,state,headRefOid,reviews,comments,statusCheckRollup)" \
+                  --argjson inline "$(gh api --paginate "repos/$repo/pulls/$number/comments")" \
+                  '{pr: $pr, inline: $inline}' | jq -c "$events"); then
+    new=$(printf '%s' "$data" | jq -c --rawfile seen "$seen" --argjson first "$first" \
+      '($seen | split("\n")) as $s | map(select(.key as $k | $s | index($k) | not))
+       | map(select($first == 0 or .ci or .key == "state"))')
+    printf '%s' "$data" | jq -r '.[].key' >> "$seen"
+    if [ "$new" != "[]" ]; then
+      title=$(gh pr view "$pr" --json title -q .title)
+      hc send "$to" "$(printf 'PR #%s %s (%s)\n\n%s' "$number" "$title" "$pr" \
+        "$(printf '%s' "$new" | jq -r 'map(.text) | join("\n\n")')")" >/dev/null
+    fi
+    printf '%s' "$new" | jq -e 'any(.key == "state")' >/dev/null && exit 0
+    first=0
+  fi
+  sleep "$every"
+done
