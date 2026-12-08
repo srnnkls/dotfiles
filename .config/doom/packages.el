@@ -37,7 +37,8 @@
 (package! lsp-rescript)
 (package! rescript-mode)
 
-(package! mise :recipe (:host github :repo "liuyinz/mise.el"))
+(package! mise :recipe (:host github :repo "srnnkls/mise.el" :branch "env-sync")
+  :pin "56c8b81b05a656f12e3587031fc4bdf0c7b32bdb")
 
 (package! copilot
   :recipe (:host github :repo "zerolfx/copilot.el" :files ("*.el")))
