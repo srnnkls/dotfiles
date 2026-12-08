@@ -45,6 +45,13 @@ hook() {
     watch_pr "$(printf '%s' "$command" | sed -nE 's/.*gh[[:space:]]+pr[[:space:]]+ready[[:space:]]+([^-[:space:]][^[:space:]]*).*/\1/p')"
   elif printf '%s' "$command" | grep -Eq "${start}git(\s+-C\s+\S+)?\s+push\b" &&
        ! printf '%s' "$command" | grep -Eq "push\b.*(\s--delete\b|\s-d\b|\s:\S)"; then
+    dir=$(printf '%s' "$command" | sed -nE 's/.*git[[:space:]]+-C[[:space:]]+([^[:space:]]+)[[:space:]]+push.*/\1/p')
+    [ -n "$dir" ] || dir=$(printf '%s' "$command" | sed -nE 's/^[[:space:]]*cd[[:space:]]+([^[:space:];&|]+)[[:space:]]*&&.*/\1/p')
+    if [ -n "$dir" ]; then
+      case $dir in *'$'*|*'`'*) exit 0 ;; esac
+      dir=$(printf '%s' "$dir" | sed -E "s#^~(/|\$)#$HOME\\1#; s#^[\"']##; s#[\"']\$##")
+      cd "$dir" 2>/dev/null || exit 0
+    fi
     watch_push
   fi
 }
