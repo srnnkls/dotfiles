@@ -2728,12 +2728,16 @@ On yes those frames move to main, or off main to the first other workspace."
 
 (defun +term-size-for-selected-frame (process windows)
   "Size PROCESS to the smallest of WINDOWS on the selected frame.
-A terminal shown on the phone and in the GUI follows whichever is in use."
-  (window-adjust-process-window-size-smallest
-   process
-   (or (cl-remove-if-not (lambda (window) (eq (window-frame window) (selected-frame)))
-                         windows)
-       windows)))
+A terminal shown on the phone and in the GUI follows whichever is in use.
+Rows a window leaves under the phone's chrome show history, not the terminal."
+  (let ((windows (or (cl-remove-if-not (lambda (window) (eq (window-frame window) (selected-frame)))
+                                       windows)
+                     windows)))
+    (when-let* ((size (window-adjust-process-window-size-smallest process windows)))
+      (cons (car size)
+            (cl-loop for window in windows
+                     minimize (- (with-selected-window window (floor (window-screen-lines)))
+                                 (+phone-top-rows-under-chrome window)))))))
 
 (defun +term-ghostel-size-a (fn &rest args)
   "Size ghostel terminals to the selected frame's windows."
@@ -3173,6 +3177,8 @@ FORCE resends the colour after a theme change."
 (add-hook 'window-selection-change-functions #'+phone-backdrop-h)
 (add-hook 'doom-load-theme-hook #'+phone-backdrop-refresh-h)
 (add-hook 'delete-frame-functions #'+phone-backdrop-reset-h)
+
+(load! "lisp/+phone-top-rows")
 
 (defun +phone-strip-tap-a (fn event &rest args)
   "Toggle the popup when a tap lands on the strip an overlay popup leaves."
