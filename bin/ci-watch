@@ -97,7 +97,8 @@ watch() {
   [ -n "$ids" ] || { echo "no CI run started for $sha"; exit 0; }
   failed=
   for id in $ids; do
-    gh run watch "$id" --exit-status --compact >/dev/null 2>&1 || failed="$failed $id"
+    until [ "$(gh run view "$id" --json status -q .status 2>/dev/null)" = completed ]; do sleep 15; done
+    gh run view "$id" --json conclusion -q .conclusion | grep -Eqx 'success|skipped|neutral' || failed="$failed $id"
   done
   gh run list --commit "$sha" --json workflowName,conclusion,url \
     -q '.[] | "\(.conclusion)  \(.workflowName)  \(.url)"'
