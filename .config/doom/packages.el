@@ -115,6 +115,9 @@
 
 (package! pkl-mode :recipe (:host github :repo "sin-ack/pkl-mode"))
 
+(package! nickel-ts-mode :recipe (:host github :repo "mboes/nickel-ts-mode")
+  :pin "d356e73cf082a909f17f875048d03cff6217aeac")
+
 (package! shell-maker)
 (package! acp)
 (package! agent-shell)

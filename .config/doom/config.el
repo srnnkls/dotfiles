@@ -3814,6 +3814,59 @@ through; a display string suppresses the composition outright."
         '("sh" "-c" "pkl format \"$0\" || [ $? -eq 11 ]" input))
   (setf (alist-get 'pkl-mode apheleia-mode-alist) '(pkl)))
 
+;;; Nickel
+(after! nickel-ts-mode
+  ;; The fork parses package imports (`import gens'), which `nls' and `nickel format' accept.
+  (setf (alist-get 'nickel treesit-language-source-alist)
+        '("https://github.com/srnnkls/tree-sitter-nickel" "import-forms" nil nil nil
+          "c481266a9c0adaf08860501fbe74c275faf4b01c"))
+  (define-advice nickel-ts-mode (:before (&rest _) ensure-grammar)
+    (treesit-ensure-installed 'nickel)))
+
+(after! lsp-mode
+  (add-to-list 'lsp-language-id-configuration '(nickel-ts-mode . "nickel"))
+  (lsp-register-client
+   (make-lsp-client
+    :new-connection (lsp-stdio-connection '("nls"))
+    :activation-fn (lsp-activate-on "nickel")
+    :server-id 'nls)))
+
+(add-hook 'nickel-ts-mode-hook #'lsp-deferred)
+
+;;; gens
+(defun +gens-file-p (file)
+  "Whether FILE is a gens project's `gens.ncl' or a file its last sync wrote."
+  (when-let* ((file (and file (expand-file-name file)))
+              (root (locate-dominating-file file ".gens/state.ncl")))
+    (let ((relative (file-relative-name file root)))
+      (or (equal relative "gens.ncl")
+          (with-temp-buffer
+            (insert-file-contents (expand-file-name ".gens/state.ncl" root))
+            (re-search-forward
+             (format "^  \\(%s\\|%s\\) = {"
+                     (regexp-quote (prin1-to-string relative))
+                     (regexp-quote relative))
+             nil t))))))
+
+(after! lsp-mode
+  (lsp-register-client
+   (make-lsp-client
+    :new-connection (lsp-stdio-connection '("gens" "lsp"))
+    :activation-fn (lambda (file _mode) (+gens-file-p file))
+    :add-on? t
+    :server-id 'gens)))
+
+(defun +gens-lsp-h ()
+  "Start lsp in a file gens writes, where `gens lsp' serves it."
+  (when (+gens-file-p buffer-file-name)
+    (lsp-deferred)))
+
+(add-hook 'find-file-hook #'+gens-lsp-h)
+
+(after! apheleia
+  (setf (alist-get 'nickel apheleia-formatters) '("nickel" "format"))
+  (setf (alist-get 'nickel-ts-mode apheleia-mode-alist) '(nickel)))
+
  ;;; Python
 ;; (set-formatter! 'autopep8 "autopep8 -")
 ;; (setq-hook! 'python-mode-hook
