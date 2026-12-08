@@ -415,10 +415,7 @@ command leaves for the terminal, turns it back off there instead."
                  keys)))))
 
 (defun +evil-ghostel--post-command-h ()
-  "Send the terminal what this command changed.
-The first command after the frame came back re-attaches the terminal."
-  (when (and +evil-ghostel--away (eq (frame-focus-state) t))
-    (+evil-ghostel--reattach (current-buffer)))
+  "Send the terminal what this command changed."
   (when (and +evil-ghostel-view-mode
              (eq (window-buffer (selected-window)) (current-buffer))
              (buffer-live-p +evil-ghostel--term)
@@ -569,63 +566,6 @@ A command reaching the view by a key of its own, not through
                 (setq mark-active t))
               (apply fn args)))))
     (apply fn args)))
-
-(defvar-local +evil-ghostel--away nil
-  "Non-nil once this proxy's frame lost focus, until its terminal re-attaches.")
-
-(defun +evil-ghostel--reattach (proxy)
-  "Have PROXY's terminal attach to herdr again, as showing it anew does.
-herdr-yield takes a show only from an attachment it let go of, so the
-terminal is hidden and shown in one go."
-  (with-current-buffer proxy
-    (setq +evil-ghostel--away nil)
-    (let ((term +evil-ghostel--term))
-      (when (and (buffer-live-p term)
-                 (buffer-local-value 'herdr--yield term))
-        (with-current-buffer term
-          (herdr-terminal-send "\e_herdr-yield;hide\e\\")
-          (herdr-terminal-send "\e_herdr-yield;show\e\\")
-          (setq herdr--yield 'shown))))))
-
-(defun +evil-ghostel--focus-change ()
-  "Re-attach the terminal of a proxy whose frame got focus back."
-  (dolist (frame (frame-list))
-    (let ((proxy (window-buffer (frame-selected-window frame))))
-      (when (buffer-local-value '+evil-ghostel-view-mode proxy)
-        (if (eq (frame-focus-state frame) t)
-            (when (buffer-local-value '+evil-ghostel--away proxy)
-              (+evil-ghostel--reattach proxy))
-          (with-current-buffer proxy
-            (setq +evil-ghostel--away t)))))))
-
-(add-function :after after-focus-change-function #'+evil-ghostel--focus-change)
-
-(defun +evil-ghostel--yield-a (fn &rest args)
-  "Tell herdr a terminal is shown while its view is, as FN does for it.
-FN judges a terminal by the windows showing its own buffer, and a
-hidden terminal yields its size and drops its input."
-  (let ((focused (seq-some #'frame-focus-state (visible-frame-list)))
-        held)
-    (dolist (buffer (buffer-list))
-      (when-let* ((view (buffer-local-value '+evil-ghostel-view buffer))
-                  ((buffer-live-p view))
-                  ((herdr--shown-p view))
-                  (state (buffer-local-value 'herdr--yield buffer)))
-        (push (cons buffer state) held)
-        (with-current-buffer buffer
-          (setq herdr--yield nil))))
-    (unwind-protect
-        (apply fn args)
-      (pcase-dolist (`(,buffer . ,state) held)
-        (with-current-buffer buffer
-          (let ((wanted (if focused 'shown 'hidden)))
-            (setq herdr--yield wanted)
-            (unless (eq state wanted)
-              (herdr-terminal-send (format "\e_herdr-yield;%s\e\\"
-                                           (if (eq wanted 'shown) "show" "hide"))))))))))
-
-(with-eval-after-load 'herdr
-  (advice-add 'herdr--yield-sync :around #'+evil-ghostel--yield-a))
 
 (with-eval-after-load 'herdr-agent
   (advice-add 'herdr-agent-buffer-target :around #'+evil-ghostel--buffer-target-a)

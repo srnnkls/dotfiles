@@ -928,10 +928,7 @@ The markers are the ones projectile makes a project root."
   "Return the annotation for project ROOT in the project picker."
   (string-join
    (delq nil (list (when-let* ((workspace (+workspace-for-project root)))
-                     (format "@%s" workspace))
-                   (when (fboundp 'herdr-session-for)
-                     (let ((session (herdr-session-for root)))
-                       (or (herdr-session-name session) "shared")))))
+                     (format "@%s" workspace))))
    "  "))
 
 (defun +workspace--read-project (&optional prompt)
@@ -1183,12 +1180,19 @@ opens the buffer empty rather than restoring what was left in it."
         (pop-to-buffer buffer))
     (doom/toggle-scratch-buffer arg)))
 
-;;; Sessions
+;;; Agents
+
+(defvar +ws-pin--attach-workspace nil
+  "The workspace the next herdr attach goes to, when a command chose one.")
 
 (defun +ws-pin--session-workspace (entry)
-  "Return the workspace herdr ENTRY belongs to, or nil to attach where you are."
+  "Return the workspace herdr ENTRY belongs to, or nil to attach where you are.
+An agent's `ws' label names the workspace it was started for."
   (or (+ws-pin-of (herdr--entry-buffer entry))
-      (bound-and-true-p herdr-attach-session-workspace)
+      +ws-pin--attach-workspace
+      (when-let* ((label (alist-get 'workspace_id entry))
+                  ((member label (+workspace-list-names))))
+        label)
       (+workspace-for-directory (herdr-entry-directory entry))))
 
 (defun +ws-pin--attach-a (fn entry)
@@ -1208,29 +1212,12 @@ opens the buffer empty rather than restoring what was left in it."
     (format "@%s" pin)))
 
 (defun +ws-pin-herdr-workspace-label (directory)
-  "Return the Emacs workspace DIRECTORY belongs to, for herdr's own UI.
-Workspaces line up on both sides this way: the herdr workspace carries
-the name of the Emacs one, and the agents inside it become its tabs.  A
-worktree answers with its repository, whose checkouts share a workspace."
+  "Return the Emacs workspace DIRECTORY belongs to, as herdr's `ws' label.
+A worktree answers with its repository, whose checkouts share a workspace."
   (or (when-let* ((root (+workspace-project-of directory)))
         (or (and (bound-and-true-p persp-mode) (+workspace-for-project root))
             (+workspace--project-name root)))
       (herdr-default-workspace-label directory)))
-
-(defun +ws-pin-open-herdr-workspace (_workspace directory)
-  "Open the Emacs workspace mirroring a herdr workspace working in DIRECTORY.
-The workspace belongs to DIRECTORY's repository, so every worktree of it
-lands in the one workspace named after the repository, whichever herdr
-workspace its agents sit in."
-  (let ((name (if-let* (((and directory (file-directory-p directory)))
-                        (root (+workspace-project-of directory)))
-                  (or (+workspace-for-project root)
-                      (+workspace-create-for-project root))
-                (+workspace-main-or-create))))
-    (+workspace-switch name)
-    name))
-
-(defvar herdr-attach-session-workspace)
 
 ;;;###autoload
 (defun +ws-pin/herdr-attach-in-project-workspace ()
@@ -1239,7 +1226,7 @@ workspace its agents sit in."
 already owns a workspace; this asks to open one instead."
   (interactive)
   (let* ((entry (or (herdr-status-entry-at-point)
-                    (user-error "No agent or pane at point")))
+                    (user-error "No agent or terminal at point")))
          (root (+workspace-project-of (herdr-entry-directory entry)))
          (workspace
           (or (and root (+workspace-for-project root))
@@ -1249,17 +1236,15 @@ already owns a workspace; this asks to open one instead."
                    (+workspace-create-for-project root))
               (+workspace-current-name))))
     (+workspace-switch workspace t)
-    (let ((herdr-attach-session-workspace workspace))
+    (let ((+ws-pin--attach-workspace workspace))
       (herdr-visit entry))))
 
 (with-eval-after-load 'herdr
   (add-hook 'herdr-buffer-functions #'+ws-pin-buffer)
   (add-hook 'herdr-entry-annotation-functions #'+ws-pin--session-annotation)
   (advice-add 'herdr-attach-entry :around #'+ws-pin--attach-a)
-  (setq herdr-attach-session-workspace-policy 'merge
-        herdr-current-workspace-label-function #'+workspace-current-name
-        herdr-workspace-label-function #'+ws-pin-herdr-workspace-label
-        herdr-workspace-open-function #'+ws-pin-open-herdr-workspace))
+  (setq herdr-current-workspace-label-function #'+workspace-current-name
+        herdr-workspace-label-function #'+ws-pin-herdr-workspace-label))
 
 ;;;###autoload
 (defun +ghostel/start-in-project (root &optional another)

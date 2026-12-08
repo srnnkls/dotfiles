@@ -2244,20 +2244,12 @@ Point would otherwise move on the screen it is about to replace."
   scrolled)
 
 (use-package! herdr
-  :commands (herdr-attach-agent herdr-attach-pane herdr-attach-session
-                                herdr-assign-project-session herdr-jump)
+  :commands (herdr-attach-agent herdr-attach-plain-terminal herdr-jump)
   :init
-  (set-popup-rule! "^\\*herdr \\(?:agent\\|pane\\): " :quit nil :ttl nil :side 'right :width 120
+  (set-popup-rule! "^\\*herdr \\(?:agent\\|terminal\\): " :quit nil :ttl nil :side 'right :width 120
     :slot +agent-window-slot)
   (setq herdr-use-side-window nil
-        herdr-executable (expand-file-name "bin/herdr-yield" (file-name-directory (locate-library "herdr")))
-        herdr-terminal-backend 'ghostel
-        herdr-wheel-lines 1
-        herdr-raw-attach t
-        herdr-state-file (file-name-concat doom-state-dir "herdr/project-sessions.eld"))
-  ;; Through the mise shim every herdr call the attach makes costs ~0.4 s.
-  (when-let* ((herdr (ignore-errors (car (process-lines "mise" "which" "herdr")))))
-    (setenv "HERDR_YIELD_BIN" herdr))
+        herdr-terminal-backend 'ghostel)
   :config
   (advice-add 'herdr--terminal-exec-1 :around #'+herdr-terminal-exec-cooked)
   (advice-add 'herdr--scroll-history-to :filter-return #'+herdr-await-scroll-a
@@ -2331,7 +2323,8 @@ beside the agent it was switched from."
         herdr-status-nerd-font 'auto
         herdr-status-expanded-states nil
         herdr-status-buffer-name-function #'herdr-status-workspace-buffer-name
-        herdr-status-sections '(herds agents panes sessions))
+        herdr-status-sections '(recent herds agents terminals)
+        herdr-status-workspace-sections '(herds agents terminals))
   :config
   (add-to-list 'herdr-status-predicates
                (cons 'worktree #'+herdr-status--worktree-predicate))
@@ -3463,8 +3456,7 @@ rather than taking you to its workspace, unless a window here shows it."
        :desc "Jump in chosen terminal"    "t" #'+herdr/jump-with-terminal
        :desc "Switch agent in workspace"  "a" #'herdr-switch-agent
        :desc "Switch agent anywhere"      "A" (cmd! (herdr-switch-agent t))
-       :desc "Attach pane"                "p" #'herdr-attach-pane
-       :desc "Route project to session"   "s" #'herdr-assign-project-session
+       :desc "Attach terminal"            "p" #'herdr-attach-plain-terminal
        (:prefix ("m" . "memex")
         :desc "Search"         "s" #'memex-search
         :desc "Search messages" "m" #'memex-search-messages
