@@ -1,0 +1,51 @@
+#!/bin/sh
+# hc, with `send' keeping a person's half-written prompt.
+#
+# Before a message is sent to a harness with a stash key, the draft in its
+# prompt is stashed and the prompt cleared; the harness restores the draft
+# once the message is submitted, and herdr-core sees no draft to wait for.
+# Every other command, and a send this cannot help, goes to herdr-core as is.
+set -eu
+
+core=${HC_CORE:-herdr-core}
+
+stash_key() {  # APP -> the hc key that stashes its draft, or nothing
+  case $1 in
+    claude-code) echo ctrl+s ;;
+  esac
+}
+
+[ "${1:-}" = send ] || exec "$core" "$@"
+
+terminal= expect= force=
+shift
+skip=
+for arg in "$@"; do
+  if [ -n "$skip" ]; then
+    [ "$skip" = if ] && expect=$arg
+    skip=
+    continue
+  fi
+  case $arg in
+    -h | --help) exec "$core" send "$@" ;;
+    --force) force=1 ;;
+    --if) skip=if ;;
+    --if=*) expect=${arg#--if=} ;;
+    --timeout) skip=timeout ;;
+    -*) ;;
+    *) [ -n "$terminal" ] || terminal=$arg ;;
+  esac
+done
+
+if [ -n "$terminal" ] && [ -z "$force" ] &&
+   status=$("$core" get "$terminal" --json 2>/dev/null |
+              jq -r '[.status.app // "", .status.state // ""] | @tsv' 2>/dev/null); then
+  app=${status%%	*}
+  state=${status#*	}
+  key=$(stash_key "$app")
+  if [ -n "$key" ] && [ "$state" != blocked ] &&
+     { [ -z "$expect" ] || [ "$expect" = "$state" ]; }; then
+    "$core" keys "$terminal" "$key" ctrl+u >/dev/null
+  fi
+fi
+exec "$core" send "$@"
