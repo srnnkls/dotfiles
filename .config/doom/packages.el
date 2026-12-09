@@ -145,7 +145,7 @@
 (package! lectio :recipe (:host github :repo "srnnkls/lectio")
   :pin "f51e16983121f32414b5893f6b43dd59d35db07b")
 (package! memex :recipe (:host github :repo "srnnkls/memex.el")
-  :pin "1ce0b3d2901e9abe1ab77a86bbce9b75572d57ab")
+  :pin "15380d3f172be0c515eba45f3773e61a074048b1")
 
 (package! ultra-scroll :recipe (:host github :repo "jdtsmith/ultra-scroll")
   :pin "8aa8e7496b06fd7c3585fcae8275300a77e57730")
