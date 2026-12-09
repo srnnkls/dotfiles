@@ -108,5 +108,5 @@ watch() {
 case ${1:-} in
   hook) hook ;;
   -h|--help) sed -n '2,3s/^# //p' "$0" ;;
-  *) watch "${1:-$(git rev-parse HEAD)}" ;;
+  *) watch "${1:-$(git rev-parse HEAD)}" "${2:-}" ;;
 esac
