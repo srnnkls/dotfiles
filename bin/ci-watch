@@ -112,7 +112,8 @@ watch() {
     printf '\n%s failed:\n' "$name"
     gh api --allow-escape-sequences "repos/$repo/actions/jobs/$job/logs" 2>/dev/null |
       sed -E 's/^[0-9T:.-]+Z //; s/\x1b\[[0-9;]*m//g' |
-      grep -E 'FAILED|[Ee]rror[: ]|:[0-9]+:([0-9]+:)? |unexpected|panicked|^\s*✗' |
+      awk '/^##\[group\]Run / { n = 0 } { step[++n] = $0 } /^##\[error\]/ { for (i = 1; i <= n; i++) print step[i]; exit }' |
+      grep -E 'FAILED|[Ee]rror[: ]|[Ww]arning \(|:[0-9]+:([0-9]+:)? |unexpected|panicked|not found|^\s*✗' |
       grep -vE 'Process completed with exit code|Immediate connect fail' | awk '!seen[$0]++' | head -n 15
   done
   exit 1
