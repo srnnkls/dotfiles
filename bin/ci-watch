@@ -89,34 +89,18 @@ hook() {
 watch() {
   sha=$(git rev-parse -q --verify "$1^{commit}" || echo "$1")
   echo "CI for $(git log -1 --format='%h %s' "$sha" 2>/dev/null || echo "$sha")"
-  ids=
-  for _ in $(seq 24); do
-    ids=$(gh run list --commit "$sha" --json databaseId -q '.[].databaseId')
-    [ -n "$ids" ] && break
-    sleep 5
-  done
-  [ -n "$ids" ] || { echo "no CI run started for $sha"; exit 0; }
-  bad='FAILURE|TIMED_OUT|CANCELLED|STARTUP_FAILURE|failure|timed_out|cancelled|startup_failure'
-  while :; do
-    runs=$(for id in $ids; do gh run view "$id" --json status,conclusion,workflowName,url,jobs; done | jq -s -c .)
-    failed=$(printf '%s' "$runs" | jq -r --arg bad "$bad" \
-      '.[] | .jobs[] | select(.conclusion | test("^(\($bad))$")) | "\(.databaseId)\t\(.name)"')
-    [ -n "$failed" ] && break
-    printf '%s' "$runs" | jq -e 'all(.[]; .status == "completed")' >/dev/null && break
-    sleep 15
-  done
-  printf '%s' "$runs" | jq -r '.[] | "\(if .status == "completed" then .conclusion else .status end)  \(.workflowName)  \(.url)"'
-  [ -z "$failed" ] && exit 0
-  repo=$(gh repo view --json nameWithOwner -q .nameWithOwner)
-  printf '%s\n' "$failed" | head -n 3 | while IFS="$(printf '\t')" read -r job name; do
-    printf '\n%s failed:\n' "$name"
-    gh api --allow-escape-sequences "repos/$repo/actions/jobs/$job/logs" 2>/dev/null |
-      sed -E 's/^[0-9T:.-]+Z //; s/\x1b\[[0-9;]*m//g' |
-      awk '/^##\[group\]Run / { n = 0 } { step[++n] = $0 } /^##\[error\]/ { for (i = 1; i <= n; i++) print step[i]; exit }' |
-      grep -E 'FAILED|[Ee]rror[: ]|[Ww]arning \(|:[0-9]+:([0-9]+:)? |unexpected|panicked|not found|^\s*✗' |
-      grep -vE 'Process completed with exit code|Immediate connect fail' | awk '!seen[$0]++' | head -n 15
-  done
-  exit 1
+  events=$(mktemp -t ci-watch)
+  trap 'trash "$events" 2>/dev/null || :' EXIT
+  status=0
+  gh watch commit "$sha" --timeout 2h >"$events" || status=$?
+  jq -r 'select(.event == "ci-passed" or .event == "ci-failed")
+         | (.details.failures // []) as $f
+         | ($f[] | select((.excerpt // []) == []) | "failed  \(.name)  \(.url)"),
+           ($f[] | select((.excerpt // []) != [])
+             | "\n\(.name)\(if .step then " · " + .step else "" end)  \(.url)", (.excerpt[] | "  " + .)),
+           "\n" + .summary' "$events"
+  [ "$status" -ne 124 ] || echo "no verdict within 2h"
+  exit "$status"
 }
 
 case ${1:-} in
