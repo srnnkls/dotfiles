@@ -13,15 +13,15 @@ pr_key() {  # URL -> owner/repo/number
   printf '%s' "$1" | sed -E 's#https://[^/]+/([^/]+/[^/]+)/pull/([0-9]+).*#\1/\2#'
 }
 
-watching() {  # PR-KEY -> whether a pr-watch of it is running
-  [ "$(hc ls --json --label "pr=$1" | jq '.terminals | length')" -gt 0 ]
+watching() {  # PR-KEY -> whether a pr-watch of it runs for this agent
+  [ "$(hc ls --json --label "pr=$1" --label "for=$HC_TERMINAL_ID" | jq '.terminals | length')" -gt 0 ]
 }
 
 watch_pr() {
   url=$(gh pr view ${1:+"$1"} --json url,state -q 'select(.state == "OPEN") | .url' 2>/dev/null) || return 0
   [ -n "$url" ] || return 0
   key=$(pr_key "$url")
-  watching "$key" || hc run --bg --no-notify --parent "$HC_TERMINAL_ID" --label watch=pr --label "pr=$key" \
+  watching "$key" || hc run --bg --no-notify --parent "$HC_TERMINAL_ID" --label watch=pr --label "pr=$key" --label "for=$HC_TERMINAL_ID" \
     -- pr-watch "$url" "$HC_TERMINAL_ID" >/dev/null
   context "PR $key is being watched: new reviews, comments and CI results arrive as hc messages. Do not poll it."
 }
