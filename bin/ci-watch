@@ -1,5 +1,5 @@
 #!/bin/sh
-# ci-watch [SHA]      watch the GitHub Actions runs of SHA (default HEAD), exit 1 if one fails
+# ci-watch [SHA [REPO]]  watch the GitHub Actions runs of SHA (default HEAD) in REPO, exit 1 if one fails
 # ci-watch hook       PostToolUse hook: under the agent's hc terminal, watch CI after a `git push'
 #                     and a PR after `gh pr create' or `gh pr ready'
 set -eu
@@ -26,11 +26,11 @@ watch_pr() {
   context "PR $key is being watched: new reviews, comments and CI results arrive as hc messages. Do not poll it."
 }
 
-watch_commit() {  # SHA BRANCH
+watch_commit() {  # SHA BRANCH REMOTE
   ls "$(git rev-parse --show-toplevel)"/.github/workflows/*.y*ml >/dev/null 2>&1 || return 0
   url=$(gh pr view "$2" --json url,state -q 'select(.state == "OPEN") | .url' 2>/dev/null || :)
   if [ -n "$url" ] && watching "$(pr_key "$url")"; then return 0; fi
-  hc run --bg --parent "$HC_TERMINAL_ID" --label watch=ci --label "sha=$1" -- ci-watch "$1" >/dev/null
+  hc run --bg --parent "$HC_TERMINAL_ID" --label watch=ci --label "sha=$1" -- ci-watch "$1" "$(git remote get-url "${3:-origin}" | sed -E 's#\.git$##; s#.*github\.com[:/]##')" >/dev/null
   context "CI for $(git rev-parse --short "$1") on $2 is being watched; its result arrives as an hc note. Do not poll it."
 }
 
@@ -49,7 +49,8 @@ watch_push() {  # the words after `git push'
     sha=$(git rev-parse HEAD 2>/dev/null) || return 0
     [ "$(git rev-parse '@{push}' 2>/dev/null)" = "$sha" ] || return 0
     tracking=$(git rev-parse --symbolic-full-name '@{push}')
-    watch_commit "$sha" "${tracking#refs/remotes/*/}"
+    remote=${tracking#refs/remotes/}
+    watch_commit "$sha" "${tracking#refs/remotes/*/}" "${remote%%/*}"
     return
   fi
   for spec in $specs; do
@@ -60,7 +61,7 @@ watch_push() {  # the words after `git push'
     dst=${dst#refs/heads/}
     sha=$(git rev-parse -q --verify "$src^{commit}") || continue
     [ "$(git rev-parse -q --verify "refs/remotes/$remote/$dst")" = "$sha" ] || continue
-    watch_commit "$sha" "$dst"
+    watch_commit "$sha" "$dst" "${remote:-origin}"
     return
   done
 }
@@ -93,7 +94,7 @@ watch() {
   events=$(mktemp -t ci-watch)
   trap 'trash "$events" 2>/dev/null || :' EXIT
   status=0
-  gh watch commit "$sha" --timeout 2h >"$events" || status=$?
+  gh watch commit "$sha" ${2:+-R "$2"} --timeout 2h >"$events" || status=$?
   jq -r 'select(.event == "ci-passed" or .event == "ci-failed")
          | (.details.failures // []) as $f
          | ($f[] | select((.excerpt // []) == []) | "failed  \(.name)  \(.url)"),
