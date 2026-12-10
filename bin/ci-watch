@@ -152,7 +152,10 @@ watch() {
   events=$(mktemp -t ci-watch)
   trap 'trash "$events" 2>/dev/null || :' EXIT
   status=0
-  gh watch commit "$sha" ${2:+-R "$2"} --timeout 2h >"$events" || status=$?
+  log="${XDG_STATE_HOME:-$HOME/.local/state}/ci-watch/$(printf '%.12s' "$sha").log"
+  mkdir -p "$(dirname "$log")"
+  gh watch commit "$sha" ${2:+-R "$2"} --timeout 2h >"$events" 2>"$log" || status=$?
+  [ "$status" -ne 3 ] && [ "$status" -ne 2 ] || tail -n 3 "$log"
   jq -r 'select(.event == "ci-passed" or .event == "ci-failed")
          | (.details.failures // []) as $f
          | ($f[] | select((.excerpt // []) == []) | "failed  \(.name)  \(.url)"),
@@ -170,7 +173,10 @@ release() {  # REPO (TAG | --commit SHA)
   events=$(mktemp -t ci-watch)
   trap 'trash "$events" 2>/dev/null || :' EXIT
   status=0
-  gh watch release "$@" -R "$repo" --timeout 3h >"$events" || status=$?
+  log="${XDG_STATE_HOME:-$HOME/.local/state}/ci-watch/release-$(printf '%s' "$repo:$*" | tr -c 'A-Za-z0-9._-' _).log"
+  mkdir -p "$(dirname "$log")"
+  gh watch release "$@" -R "$repo" --timeout 3h >"$events" 2>"$log" || status=$?
+  [ "$status" -ne 3 ] && [ "$status" -ne 2 ] || tail -n 3 "$log"
   jq -r 'select(.event | IN("release-ready", "release-build-failed", "release-incomplete"))
          | (.details.failures // []) as $f
          | ($f[] | select((.excerpt // []) == []) | "failed  \(.name)  \(.url)"),
