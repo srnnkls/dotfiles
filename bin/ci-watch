@@ -176,7 +176,7 @@ release() {  # REPO (TAG | --commit SHA)
          | ($f[] | select((.excerpt // []) == []) | "failed  \(.name)  \(.url)"),
            ($f[] | select((.excerpt // []) != [])
              | "\n\(.name)\(if .step then " · " + .step else "" end)  \(.url)", (.excerpt[] | "  " + .)),
-           (.details.assets // [] | if length > 0 then "\nassets: " + (map(.name) | join(" ")) else empty end),
+           (.details.assets // [] | if length > 0 then "\nassets: " + join(" ") else empty end),
            "\n" + .summary' "$events"
   [ "$status" -ne 124 ] || echo "no release verdict within 3h"
   exit "$status"
