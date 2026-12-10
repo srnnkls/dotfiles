@@ -1,7 +1,9 @@
 #!/bin/sh
 # ci-watch [SHA [REPO]]  watch the GitHub Actions runs of SHA (default HEAD) in REPO, exit 1 if one fails
+# ci-watch release REPO (TAG | --commit SHA)  wait until the release has its binaries
 # ci-watch hook       PostToolUse hook: under the agent's hc terminal, watch CI after a `git push'
-#                     and a PR after `gh pr create' or `gh pr ready'
+#                     and a PR after `gh pr create' or `gh pr ready', the merge commit after a merge,
+#                     and the release after a release PR's merge or a tag push
 set -eu
 export GH_NO_UPDATE_NOTIFIER=1
 
@@ -34,18 +36,66 @@ watch_commit() {  # SHA BRANCH REMOTE
   context "CI for $(git rev-parse --short "$1") on $2 is being watched; its result arrives as an hc note. Do not poll it."
 }
 
+repo_of() {  # REMOTE -> owner/name
+  git remote get-url "${1:-origin}" 2>/dev/null | sed -E 's#\.git$##; s#.*github\.com[:/]##'
+}
+
+watch_release() {  # REPO (TAG | --commit SHA)
+  gh watch release --help >/dev/null 2>&1 || return 0
+  repo=$1
+  shift
+  hc run --bg --parent "$HC_TERMINAL_ID" --label watch=release --label "release=$repo:$*" \
+    -- ci-watch release "$repo" "$@" >/dev/null
+  releases="${releases:+$releases, }$* in $repo"
+}
+
+release_context() {
+  [ -n "${releases:-}" ] || return 0
+  context "Release $releases is being watched until its binaries are attached; the result arrives as an hc note. Do not poll it."
+}
+
+watch_merge() {  # the words after `gh-merge' or `gh pr merge'
+  set -f
+  set -- $1
+  set +f
+  pr= repo=
+  while [ $# -gt 0 ]; do
+    case $1 in
+      -R|--repo) repo=$2; shift ;;
+      --repo=*) repo=${1#--repo=} ;;
+      -*) ;;
+      *) [ -n "$pr" ] || pr=$1 ;;
+    esac
+    shift
+  done
+  view=$(gh pr view ${pr:+"$pr"} ${repo:+-R "$repo"} --json state,url,headRefName,mergeCommit 2>/dev/null) || return 0
+  [ "$(printf '%s' "$view" | jq -r .state)" = MERGED ] || return 0
+  sha=$(printf '%s' "$view" | jq -r '.mergeCommit.oid')
+  repo=$(printf '%s' "$view" | jq -r '.url' | sed -E 's#https://[^/]+/([^/]+/[^/]+)/pull/.*#\1#')
+  ls "$(git rev-parse --show-toplevel 2>/dev/null)"/.github/workflows/*.y*ml >/dev/null 2>&1 || return 0
+  hc run --bg --parent "$HC_TERMINAL_ID" --label watch=ci --label "sha=$sha" -- ci-watch "$sha" "$repo" >/dev/null
+  case $(printf '%s' "$view" | jq -r .headRefName) in
+    release-plz-*|release-please--*) watch_release "$repo" --commit "$sha"; release_context ;;
+    *) context "CI for the merge commit $(printf '%.7s' "$sha") is being watched; its result arrives as an hc note. Do not poll it." ;;
+  esac
+}
+
 watch_push() {  # the words after `git push'
   set -f
   set -- $1
   set +f
   remote= specs=
+  tags=
   for word; do
     case $word in
+      --tags|--follow-tags) tags=$(git tag --points-at HEAD) ;;
       -*) ;;
       *) if [ -z "$remote" ]; then remote=$word; else specs="$specs $word"; fi ;;
     esac
   done
   if [ -z "$specs" ]; then
+    for tag in $tags; do watch_release "$(repo_of "${remote:-origin}")" "$tag"; done
+    [ -z "$tags" ] || { release_context; return 0; }
     sha=$(git rev-parse HEAD 2>/dev/null) || return 0
     [ "$(git rev-parse '@{push}' 2>/dev/null)" = "$sha" ] || return 0
     tracking=$(git rev-parse --symbolic-full-name '@{push}')
@@ -56,6 +106,10 @@ watch_push() {  # the words after `git push'
   for spec in $specs; do
     spec=${spec#+} src=${spec%%:*} dst=${spec#*:}
     [ -n "$src" ] || continue
+    if git show-ref -q --verify "refs/tags/${src#refs/tags/}"; then
+      tags="$tags ${src#refs/tags/}"
+      continue
+    fi
     [ "$dst" != "$spec" ] || dst=$src
     [ "$dst" != HEAD ] || dst=$(git branch --show-current)
     dst=${dst#refs/heads/}
@@ -64,6 +118,8 @@ watch_push() {  # the words after `git push'
     watch_commit "$sha" "$dst" "${remote:-origin}"
     return
   done
+  for tag in $tags; do watch_release "$(repo_of "${remote:-origin}")" "$tag"; done
+  release_context
 }
 
 hook() {
@@ -72,7 +128,9 @@ hook() {
   command=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
   cd "$(printf '%s' "$input" | jq -r '.cwd // "."')"
   start='(^|[;&|(]\s*)'
-  if printf '%s' "$command" | grep -Eq "${start}gh\s+pr\s+(create|ready)\b"; then
+  if printf '%s' "$command" | grep -Eq "${start}(gh-merge|gh\s+pr\s+merge)\b"; then
+    watch_merge "$(printf '%s' "$command" | sed -nE 's/.*(gh-merge|gh[[:space:]]+pr[[:space:]]+merge)([^;&|>]*).*/\2/p')"
+  elif printf '%s' "$command" | grep -Eq "${start}gh\s+pr\s+(create|ready)\b"; then
     watch_pr "$(printf '%s' "$command" | sed -nE 's/.*gh[[:space:]]+pr[[:space:]]+ready[[:space:]]+([^-[:space:]][^[:space:]]*).*/\1/p')"
   elif printf '%s' "$command" | grep -Eq "${start}git(\s+-C\s+\S+)?\s+push\b" &&
        ! printf '%s' "$command" | grep -Eq "push\b.*(\s--delete\b|\s-d\b|\s:\S)"; then
@@ -105,8 +163,28 @@ watch() {
   exit "$status"
 }
 
+release() {  # REPO (TAG | --commit SHA)
+  repo=$1
+  shift
+  echo "Release $* in $repo"
+  events=$(mktemp -t ci-watch)
+  trap 'trash "$events" 2>/dev/null || :' EXIT
+  status=0
+  gh watch release "$@" -R "$repo" --timeout 3h >"$events" || status=$?
+  jq -r 'select(.event | IN("release-ready", "release-build-failed", "release-incomplete"))
+         | (.details.failures // []) as $f
+         | ($f[] | select((.excerpt // []) == []) | "failed  \(.name)  \(.url)"),
+           ($f[] | select((.excerpt // []) != [])
+             | "\n\(.name)\(if .step then " · " + .step else "" end)  \(.url)", (.excerpt[] | "  " + .)),
+           (.details.assets // [] | if length > 0 then "\nassets: " + (map(.name) | join(" ")) else empty end),
+           "\n" + .summary' "$events"
+  [ "$status" -ne 124 ] || echo "no release verdict within 3h"
+  exit "$status"
+}
+
 case ${1:-} in
   hook) hook ;;
+  release) shift; release "$@" ;;
   -h|--help) sed -n '2,3s/^# //p' "$0" ;;
   *) watch "${1:-$(git rev-parse HEAD)}" "${2:-}" ;;
 esac
