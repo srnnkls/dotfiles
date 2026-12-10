@@ -2,7 +2,7 @@
 # Merge a pull request only when CI is green.
 # An active ruleset requiring status checks on the base branch leaves enforcement to GitHub.
 # Otherwise, feature PR: at least one check, every check passed or skipped.
-# Release PR (head release-plz-*): the base branch head has at least one
+# Release PR (head release-plz-* or release-please--*): the base branch head has at least one
 # GitHub Actions check run, all successful.
 set -euo pipefail
 
@@ -41,7 +41,7 @@ if jq -e 'type == "array" and any(.[]; .type == "required_status_checks")' <<<"$
     exec gh pr merge "$pr" "$@"
 fi
 
-if [[ $head == release-plz-* ]]; then
+if [[ $head == release-plz-* || $head == release-please--* ]]; then
     runs=$(gh api "repos/$repo/commits/$base/check-runs?per_page=100" \
         --jq '[.check_runs[] | select(.app.slug == "github-actions")
                | {name, status, conclusion}]')
