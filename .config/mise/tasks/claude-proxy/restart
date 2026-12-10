@@ -4,21 +4,25 @@ set -euo pipefail
 
 domain="gui/$(id -u)"
 service="$domain/com.srnnkls.claude-code-proxy"
+pid=""
 if launchctl print "$service" >/dev/null 2>&1; then
+    pid=$(launchctl print "$service" | awk '/pid =/ { print $3; exit }')
     launchctl bootout "$service"
 fi
-for attempt in {1..1200}; do
-    if ! launchctl print "$service" >/dev/null 2>&1; then
-        break
+if [[ -n "$pid" ]]; then
+    for attempt in {1..1200}; do
+        if ! kill -0 "$pid" 2>/dev/null; then
+            break
+        fi
+        sleep 0.1
+    done
+    if kill -0 "$pid" 2>/dev/null; then
+        echo "Proxy is still shutting down; check mise run claude-proxy:status." >&2
+        exit 1
     fi
-    sleep 0.1
-done
-if launchctl print "$service" >/dev/null 2>&1; then
-    echo "Proxy is still shutting down; check mise run claude-proxy:status." >&2
-    exit 1
 fi
 launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/com.srnnkls.claude-code-proxy.plist"
-for attempt in {1..50}; do
+for attempt in {1..300}; do
     if curl --noproxy '*' --max-time 1 --silent --fail http://127.0.0.1:18765/monitor >/dev/null; then
         echo "Proxy running at http://127.0.0.1:18765"
         exit 0
