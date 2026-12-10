@@ -3,7 +3,7 @@
 # An active ruleset requiring status checks on the base branch leaves enforcement to GitHub.
 # Otherwise, feature PR: at least one check, every check passed or skipped.
 # Release PR (head release-plz-* or release-please--*): the base branch head has at least one
-# GitHub Actions check run, all successful.
+# GitHub Actions check run, all successful or skipped.
 set -euo pipefail
 
 usage() {
@@ -47,7 +47,7 @@ if [[ $head == release-plz-* || $head == release-please--* ]]; then
                | {name, status, conclusion}]')
     [[ $(jq length <<<"$runs") -gt 0 ]] ||
         refuse "release PR, and $base head has no GitHub Actions check runs"
-    bad=$(jq -r '.[] | select(.status != "completed" or .conclusion != "success")
+    bad=$(jq -r '.[] | select(.status != "completed" or (.conclusion | IN("success", "skipped") | not))
                  | "  \(.name): \(.conclusion // .status)"' <<<"$runs")
     [[ -z $bad ]] || refuse "release PR, and $base head is not green:"$'\n'"$bad"
 else
