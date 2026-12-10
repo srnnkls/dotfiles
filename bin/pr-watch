@@ -13,18 +13,22 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/pr-watch/$(printf '%s' "$repo" | tr
 mkdir -p "$(dirname "$state")"
 
 gh watch pr "$number" -R "$repo" --state "$state" |
-  jq --unbuffered -r --arg url "$url" '
+  jq --unbuffered -r --arg url "$url" --arg repo "$repo" --arg number "$number" '
     def clip: if length > 600 then .[:600] + " …" else . end;
     select((.event | IN("ci-passed", "ci-failed", "review-submitted", "review-requested", "comment-added",
                        "merge-conflict-changed", "pr-merged", "pr-closed", "pr-reopened", "ready-for-review",
                        "converted-to-draft", "auto-merge-enabled", "auto-merge-disabled",
                        "merge-queue-entered", "merge-queue-status-changed", "merge-queue-removed"))
            or (.event == "pr-pushed" and .details.kind == "force"))
-    | [ "\($url)\n\n\(.summary)",
+    | def esc: tostring | gsub("&"; "&amp;") | gsub("\""; "&quot;") | gsub("<"; "&lt;") | gsub("\n"; " ");
+      ({repo: $repo, pr: $number, event: .event, actor: (.actor // .details.author),
+        summary: .summary, url: (.details.url // $url)}) as $a
+    | [ "<gh-watch " + ([$a | to_entries[] | select(.value != null and .value != "") | "\(.key)=\"\(.value | esc)\""] | join(" ")) + ">",
         (.details.body // empty | clip),
         (.details.failures[]? | "\(.name)\(if .step then " · " + .step else "" end)  \(.url)"
-                                 + ((.excerpt // []) | map("\n  " + .) | join(""))) ]
-    | join("\n\n") | @json' |
+                                 + ((.excerpt // []) | map("\n  " + .) | join(""))),
+        "</gh-watch>" ]
+    | join("\n") | @json' |
   while IFS= read -r message; do
     hc send "$to" "$(printf '%s' "$message" | jq -r .)" >/dev/null
   done

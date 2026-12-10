@@ -32,7 +32,7 @@ watch_commit() {  # SHA BRANCH REMOTE
   ls "$(git rev-parse --show-toplevel)"/.github/workflows/*.y*ml >/dev/null 2>&1 || return 0
   url=$(gh pr view "$2" --json url,state -q 'select(.state == "OPEN") | .url' 2>/dev/null || :)
   if [ -n "$url" ] && watching "$(pr_key "$url")"; then return 0; fi
-  hc run --bg --parent "$HC_TERMINAL_ID" --label watch=ci --label "sha=$1" -- ci-watch "$1" "$(git remote get-url "${3:-origin}" | sed -E 's#\.git$##; s#.*github\.com[:/]##')" >/dev/null
+  hc run --bg --no-notify --parent "$HC_TERMINAL_ID" --label watch=ci --label "sha=$1" -- ci-watch "$1" "$(git remote get-url "${3:-origin}" | sed -E 's#\.git$##; s#.*github\.com[:/]##')" >/dev/null
   context "CI for $(git rev-parse --short "$1") on $2 is being watched; its result arrives as an hc note. Do not poll it."
 }
 
@@ -41,12 +41,20 @@ repo_of() {  # REMOTE -> owner/name
 }
 
 watch_release() {  # REPO (TAG | --commit SHA)
-  gh watch release --help >/dev/null 2>&1 || return 0
   repo=$1
   shift
-  hc run --bg --parent "$HC_TERMINAL_ID" --label watch=release --label "release=$repo:$*" \
-    -- ci-watch release "$repo" "$@" >/dev/null
-  releases="${releases:+$releases, }$* in $repo"
+  events=$(mktemp -t ci-watch)
+  trap 'trash "$events" 2>/dev/null || :' EXIT
+  status=0
+  log="${XDG_STATE_HOME:-$HOME/.local/state}/ci-watch/release-$(printf '%s' "$repo:$*" | tr -c 'A-Za-z0-9._-' _).log"
+  mkdir -p "$(dirname "$log")"
+  gh watch release "$@" -R "$repo" --timeout 3h >"$events" 2>"$log" || status=$?
+  tag=$(jq -rs 'map(.details.tag // empty) | last // empty' "$events")
+  title="Release ${tag:-$*}"
+  [ "$status" -ne 3 ] && [ "$status" -ne 2 ] || title="$title (log: $log)"
+  deliver "$(render "$events" "$status" "$(jq -n --arg repo "$repo" --arg tag "${tag:-}" '{repo: $repo, tag: $tag}')" \
+    "$title" 'release-ready|release-build-failed|release-incomplete')"
+  exit "$status"
 }
 
 release_context() {
@@ -73,7 +81,7 @@ watch_merge() {  # the words after `gh-merge' or `gh pr merge'
   sha=$(printf '%s' "$view" | jq -r '.mergeCommit.oid')
   repo=$(printf '%s' "$view" | jq -r '.url' | sed -E 's#https://[^/]+/([^/]+/[^/]+)/pull/.*#\1#')
   ls "$(git rev-parse --show-toplevel 2>/dev/null)"/.github/workflows/*.y*ml >/dev/null 2>&1 || return 0
-  hc run --bg --parent "$HC_TERMINAL_ID" --label watch=ci --label "sha=$sha" -- ci-watch "$sha" "$repo" >/dev/null
+  hc run --bg --no-notify --parent "$HC_TERMINAL_ID" --label watch=ci --label "sha=$sha" -- ci-watch "$sha" "$repo" >/dev/null
   case $(printf '%s' "$view" | jq -r .headRefName) in
     release-plz-*|release-please--*) watch_release "$repo" --commit "$sha"; release_context ;;
     *) context "CI for the merge commit $(printf '%.7s' "$sha") is being watched; its result arrives as an hc note. Do not poll it." ;;
@@ -146,23 +154,40 @@ hook() {
   fi
 }
 
+deliver() {  # MESSAGE: print it, and send it to the agent this watch reports to
+  printf '%s\n' "$1"
+  [ -n "${HC_TERMINAL_ID:-}" ] || return 0
+  to=$(hc get "$HC_TERMINAL_ID" --json 2>/dev/null | jq -r '.parent // empty')
+  [ -z "$to" ] || hc send "$to" "$1" >/dev/null || :
+}
+
+render() {  # EVENTS STATUS ATTRS-JSON TITLE VERDICTS: the verdict as a <gh-watch> element
+  jq -rs --argjson status "$2" --argjson attrs "$3" --arg title "$4" --arg verdicts "$5" '
+    def esc: tostring | gsub("&"; "&amp;") | gsub("\""; "&quot;") | gsub("<"; "&lt;") | gsub("\n"; " ");
+    (map(select(.event | test("^(" + $verdicts + ")$"))) | last) as $found
+    | ($found // {event: (if $status == 124 then "timeout" else "watch-error" end),
+                  summary: (if $status == 124 then "no verdict before the timeout" else "gh watch exited \($status)" end),
+                  details: {}}) as $v
+    | ($attrs + {event: $v.event, summary: $v.summary, url: $v.details.url}) as $a
+    | "<gh-watch " + ([$a | to_entries[] | select(.value != null and .value != "") | "\(.key)=\"\(.value | esc)\""] | join(" ")) + ">",
+      $title,
+      (($v.details.failures // [])[] | "\(.name)\(if .step then " · " + .step else "" end)  \(.url)", ((.excerpt // [])[] | "  " + .)),
+      (($v.details.assets // []) | if length > 0 then "assets: " + join(" ") else empty end),
+      "</gh-watch>"' "$1"
+}
+
 watch() {
   sha=$(git rev-parse -q --verify "$1^{commit}" || echo "$1")
-  echo "CI for $(git log -1 --format='%h %s' "$sha" 2>/dev/null || echo "$sha")"
   events=$(mktemp -t ci-watch)
   trap 'trash "$events" 2>/dev/null || :' EXIT
   status=0
   log="${XDG_STATE_HOME:-$HOME/.local/state}/ci-watch/$(printf '%.12s' "$sha").log"
   mkdir -p "$(dirname "$log")"
   gh watch commit "$sha" ${2:+-R "$2"} --timeout 2h >"$events" 2>"$log" || status=$?
-  [ "$status" -ne 3 ] && [ "$status" -ne 2 ] || tail -n 3 "$log"
-  jq -r 'select(.event == "ci-passed" or .event == "ci-failed")
-         | (.details.failures // []) as $f
-         | ($f[] | select((.excerpt // []) == []) | "failed  \(.name)  \(.url)"),
-           ($f[] | select((.excerpt // []) != [])
-             | "\n\(.name)\(if .step then " · " + .step else "" end)  \(.url)", (.excerpt[] | "  " + .)),
-           "\n" + .summary' "$events"
-  [ "$status" -ne 124 ] || echo "no verdict within 2h"
+  title="CI for $(git log -1 --format='%h %s' "$sha" 2>/dev/null || printf '%.7s' "$sha")"
+  [ "$status" -ne 3 ] && [ "$status" -ne 2 ] || title="$title (log: $log)"
+  deliver "$(render "$events" "$status" "$(jq -n --arg repo "${2:-}" --arg sha "$sha" '{repo: $repo, sha: $sha[:7]}')" \
+    "$title" 'ci-passed|ci-failed')"
   exit "$status"
 }
 
