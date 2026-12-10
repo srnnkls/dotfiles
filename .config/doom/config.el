@@ -1864,7 +1864,8 @@ In other Vertico sessions, invoke `embark-act'."
   :init
   (add-hook 'prog-mode-hook #'+copilot-enable-in-file-h)
   :config
-  (setq copilot-indent-offset-warning-disable t)
+  (setq copilot-indent-offset-warning-disable t
+        copilot-max-char-warning-disable t)
   (let ((node-bin (string-trim
                    (shell-command-to-string "mise which node 2>/dev/null")))
         (server-bin (string-trim
