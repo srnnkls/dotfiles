@@ -100,7 +100,7 @@ mr-boxington = "latest"
 tssh = "latest"
 "github:trzsz/tsshd" = "latest"
 "github:srnnkls/herdr" = "0.9.3-messages.2"
-"github:srnnkls/claude-code-proxy" = { version = "0.1.49-local.1", minimum_release_age = "0s" }
+"github:srnnkls/claude-code-proxy" = { version = "0.1.51-local.2", minimum_release_age = "0s" }
 "npm:agent-browser" = "0.43.0"
 cmake = "latest"
 difftastic = "latest"
