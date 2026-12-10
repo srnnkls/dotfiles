@@ -41,20 +41,12 @@ repo_of() {  # REMOTE -> owner/name
 }
 
 watch_release() {  # REPO (TAG | --commit SHA)
+  gh watch release --help >/dev/null 2>&1 || return 0
   repo=$1
   shift
-  events=$(mktemp -t ci-watch)
-  trap 'trash "$events" 2>/dev/null || :' EXIT
-  status=0
-  log="${XDG_STATE_HOME:-$HOME/.local/state}/ci-watch/release-$(printf '%s' "$repo:$*" | tr -c 'A-Za-z0-9._-' _).log"
-  mkdir -p "$(dirname "$log")"
-  gh watch release "$@" -R "$repo" --timeout 3h >"$events" 2>"$log" || status=$?
-  tag=$(jq -rs 'map(.details.tag // empty) | last // empty' "$events")
-  title="Release ${tag:-$*}"
-  [ "$status" -ne 3 ] && [ "$status" -ne 2 ] || title="$title (log: $log)"
-  deliver "$(render "$events" "$status" "$(jq -n --arg repo "$repo" --arg tag "${tag:-}" '{repo: $repo, tag: $tag}')" \
-    "$title" 'release-ready|release-build-failed|release-incomplete')"
-  exit "$status"
+  hc run --bg --no-notify --parent "$HC_TERMINAL_ID" --label watch=release --label "release=$repo:$*" \
+    -- ci-watch release "$repo" "$@" >/dev/null
+  releases="${releases:+$releases, }$* in $repo"
 }
 
 release_context() {
@@ -194,22 +186,17 @@ watch() {
 release() {  # REPO (TAG | --commit SHA)
   repo=$1
   shift
-  echo "Release $* in $repo"
   events=$(mktemp -t ci-watch)
   trap 'trash "$events" 2>/dev/null || :' EXIT
   status=0
   log="${XDG_STATE_HOME:-$HOME/.local/state}/ci-watch/release-$(printf '%s' "$repo:$*" | tr -c 'A-Za-z0-9._-' _).log"
   mkdir -p "$(dirname "$log")"
   gh watch release "$@" -R "$repo" --timeout 3h >"$events" 2>"$log" || status=$?
-  [ "$status" -ne 3 ] && [ "$status" -ne 2 ] || tail -n 3 "$log"
-  jq -r 'select(.event | IN("release-ready", "release-build-failed", "release-incomplete"))
-         | (.details.failures // []) as $f
-         | ($f[] | select((.excerpt // []) == []) | "failed  \(.name)  \(.url)"),
-           ($f[] | select((.excerpt // []) != [])
-             | "\n\(.name)\(if .step then " · " + .step else "" end)  \(.url)", (.excerpt[] | "  " + .)),
-           (.details.assets // [] | if length > 0 then "\nassets: " + join(" ") else empty end),
-           "\n" + .summary' "$events"
-  [ "$status" -ne 124 ] || echo "no release verdict within 3h"
+  tag=$(jq -rs 'map(.details.tag // empty) | last // empty' "$events")
+  title="Release ${tag:-$*}"
+  [ "$status" -ne 3 ] && [ "$status" -ne 2 ] || title="$title (log: $log)"
+  deliver "$(render "$events" "$status" "$(jq -n --arg repo "$repo" --arg tag "${tag:-}" '{repo: $repo, tag: $tag}')" \
+    "$title" 'release-ready|release-build-failed|release-incomplete')"
   exit "$status"
 }
 
