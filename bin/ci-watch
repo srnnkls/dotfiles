@@ -28,11 +28,17 @@ watch_pr() {
   context "PR $key is being watched: new reviews, comments and CI results arrive as hc messages. Do not poll it."
 }
 
+launch_ci() {  # SHA REPO: start a CI watch for this agent, unless one already runs
+  [ "$(hc ls --json --label watch=ci --label "sha=$1" --label "for=$HC_TERMINAL_ID" | jq '.terminals | length')" -eq 0 ] || return 0
+  hc run --bg --no-notify --parent "$HC_TERMINAL_ID" --label watch=ci --label "sha=$1" --label "for=$HC_TERMINAL_ID" \
+    -- ci-watch "$1" "$2" >/dev/null
+}
+
 watch_commit() {  # SHA BRANCH REMOTE
   ls "$(git rev-parse --show-toplevel)"/.github/workflows/*.y*ml >/dev/null 2>&1 || return 0
   url=$(gh pr view "$2" --json url,state -q 'select(.state == "OPEN") | .url' 2>/dev/null || :)
   if [ -n "$url" ] && watching "$(pr_key "$url")"; then return 0; fi
-  hc run --bg --no-notify --parent "$HC_TERMINAL_ID" --label watch=ci --label "sha=$1" -- ci-watch "$1" "$(git remote get-url "${3:-origin}" | sed -E 's#\.git$##; s#.*github\.com[:/]##')" >/dev/null
+  launch_ci "$1" "$(repo_of "${3:-origin}")"
   context "CI for $(git rev-parse --short "$1") on $2 is being watched; its result arrives as an hc note. Do not poll it."
 }
 
@@ -44,7 +50,8 @@ watch_release() {  # REPO (TAG | --commit SHA)
   gh watch release --help >/dev/null 2>&1 || return 0
   repo=$1
   shift
-  hc run --bg --no-notify --parent "$HC_TERMINAL_ID" --label watch=release --label "release=$repo:$*" \
+  [ "$(hc ls --json --label watch=release --label "release=$repo:$*" --label "for=$HC_TERMINAL_ID" | jq '.terminals | length')" -eq 0 ] || return 0
+  hc run --bg --no-notify --parent "$HC_TERMINAL_ID" --label watch=release --label "release=$repo:$*" --label "for=$HC_TERMINAL_ID" \
     -- ci-watch release "$repo" "$@" >/dev/null
   releases="${releases:+$releases, }$* in $repo"
 }
@@ -68,12 +75,12 @@ watch_merge() {  # the words after `gh-merge' or `gh pr merge'
     esac
     shift
   done
-  view=$(gh pr view ${pr:+"$pr"} ${repo:+-R "$repo"} --json state,url,headRefName,mergeCommit 2>/dev/null) || return 0
-  [ "$(printf '%s' "$view" | jq -r .state)" = MERGED ] || return 0
+  view=$(gh pr view ${pr:+"$pr"} ${repo:+-R "$repo"} --json state,url,headRefName,mergeCommit,mergedAt 2>/dev/null) || return 0
+  printf '%s' "$view" | jq -e '.state == "MERGED" and (now - (.mergedAt | fromdate)) < 600' >/dev/null || return 0
   sha=$(printf '%s' "$view" | jq -r '.mergeCommit.oid')
   repo=$(printf '%s' "$view" | jq -r '.url' | sed -E 's#https://[^/]+/([^/]+/[^/]+)/pull/.*#\1#')
   ls "$(git rev-parse --show-toplevel 2>/dev/null)"/.github/workflows/*.y*ml >/dev/null 2>&1 || return 0
-  hc run --bg --no-notify --parent "$HC_TERMINAL_ID" --label watch=ci --label "sha=$sha" -- ci-watch "$sha" "$repo" >/dev/null
+  launch_ci "$sha" "$repo"
   case $(printf '%s' "$view" | jq -r .headRefName) in
     release-plz-*|release-please--*) watch_release "$repo" --commit "$sha"; release_context ;;
     *) context "CI for the merge commit $(printf '%.7s' "$sha") is being watched; its result arrives as an hc note. Do not poll it." ;;
@@ -169,14 +176,16 @@ render() {  # EVENTS STATUS ATTRS-JSON TITLE VERDICTS: the verdict as a <gh-watc
 }
 
 watch() {
-  sha=$(git rev-parse -q --verify "$1^{commit}" || echo "$1")
+  sha=$(git rev-parse -q --verify "$1^{commit}" 2>/dev/null || echo "$1")
   events=$(mktemp -t ci-watch)
   trap 'trash "$events" 2>/dev/null || :' EXIT
   status=0
   log="${XDG_STATE_HOME:-$HOME/.local/state}/ci-watch/$(printf '%.12s' "$sha").log"
   mkdir -p "$(dirname "$log")"
   gh watch commit "$sha" ${2:+-R "$2"} --timeout 2h >"$events" 2>"$log" || status=$?
-  title="CI for $(git log -1 --format='%h %s' "$sha" 2>/dev/null || printf '%.7s' "$sha")"
+  subject=$(git log -1 --format=%s "$sha" 2>/dev/null ||
+    gh api "repos/${2:-{owner\}/{repo\}}/commits/$sha" -q '.commit.message | split("\n")[0]' 2>/dev/null || :)
+  title="CI for $(printf '%.7s' "$sha")${subject:+ $subject}"
   [ "$status" -ne 3 ] && [ "$status" -ne 2 ] || title="$title (log: $log)"
   deliver "$(render "$events" "$status" "$(jq -n --arg repo "${2:-}" --arg sha "$sha" '{repo: $repo, sha: $sha[:7]}')" \
     "$title" 'ci-passed|ci-failed')"
