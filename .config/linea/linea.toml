@@ -8,4 +8,4 @@ enabled = true
 command = ["limen", "hook", "claude"]
 body = '''{"hook_event_name":"StatusLine","model":{{ model.id | default("") | tojson }},"effort":{{ ("" if linea.effort == "default" else linea.effort) | tojson }},"session_id":{{ session_id | default(none) | tojson }},"transcript_path":{{ transcript_path | default(none) | tojson }},"cwd":{{ cwd | default(none) | tojson }},"context_window":{{ context_window.context_window_size | default(none) | tojson }}}'''
 acknowledge = { marker = '"received":true' }
-requires = "HERDR_PANE_ID"
+requires = "HC_TERMINAL_ID"
