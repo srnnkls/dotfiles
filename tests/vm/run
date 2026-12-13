@@ -7,8 +7,9 @@
 # tahoe.pkr.hcl when missing or with --rebuild, from the base image tart keeps
 # cached until an explicit tart prune --entries caches. Where the host runs the
 # tart CI runner, the run holds its VM lease from the clone until the clone is
-# deleted. The VM gets the token of this machine's gh login in place of the
-# interactive gh auth login a new Mac asks for.
+# deleted. In place of the interactive gh auth login a new Mac asks for, the
+# VM gets the read-only token in the keychain item dotfiles-vm-token
+# (fine-grained, all repositories, Contents: read), never this machine's login.
 set -euo pipefail
 
 host="${1:?usage: tests/vm/run HOST [--rebuild]}"
@@ -60,7 +61,8 @@ git -C "$clone/dotfiles" remote set-url origin https://github.com/srnnkls/dotfil
 tar -C "$clone" -c dotfiles | vm 'tar -x -C ~'
 rm -rf "$clone"
 
-token="$(gh auth token)"
+token="$(security find-generic-password -s dotfiles-vm-token -w)" ||
+  { echo "no read-only token: store one with security add-generic-password -s dotfiles-vm-token -a \"\$USER\" -w" >&2; exit 1; }
 trap 'ssh "$host" "~/.local/bin/mise x github:cirruslabs/tart -- sh -c \"tart stop dotfiles-bootstrap; tart delete dotfiles-bootstrap\"; ! command -v tart-ci >/dev/null || tart-ci lease release" >/dev/null 2>&1' EXIT
 # TODO: Tailscale SSH to macOS always exits 0 (tailscale/tailscale#22538, fix in #22539),
 # so the verdict is the log's last line. Return to `exit $rc` once the fix ships.
