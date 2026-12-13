@@ -1,12 +1,14 @@
 #!/bin/bash
-# Replaces the icon of each Chrome app with ~/.config/chrome-app-icons/<name>.png,
-# where <name> is the app name or a prefix that matches exactly one app.
+# Replaces the icon of each app with ~/.config/app-icons/<name>.png, where <name>
+# is the name of a Chrome app or an app in /Applications, or a prefix that
+# matches exactly one of them.
 set -u
 
-icons_dir="${XDG_CONFIG_HOME:-$HOME/.config}/chrome-app-icons"
-cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/chrome-app-icons"
-apps_dir="$HOME/Applications/Chrome Apps.localized"
+icons_dir="${XDG_CONFIG_HOME:-$HOME/.config}/app-icons"
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/app-icons"
+apps_dirs=("$HOME/Applications/Chrome Apps.localized" /Applications)
 mkdir -p "$cache_dir"
+shopt -s nullglob
 
 build_icns() {
     local src="$1" out="$2" iconset
@@ -22,12 +24,15 @@ build_icns() {
 
 changed=0
 for src in "$icons_dir"/*.png; do
-    [ -f "$src" ] || continue
     name="$(basename "$src" .png)"
-    matches=("$apps_dir/$name"*.app)
-    [ "${#matches[@]}" -eq 1 ] && [ -d "${matches[0]}" ] || { echo "No single Chrome app matches $name"; continue; }
+    matches=()
+    for dir in "${apps_dirs[@]}"; do
+        matches+=("$dir/$name"*.app)
+    done
+    [ "${#matches[@]}" -eq 1 ] || { echo "No single app matches $name"; continue; }
     app="${matches[0]}"
-    target="$app/Contents/Resources/app.icns"
+    icon="$(defaults read "$app/Contents/Info" CFBundleIconFile 2>/dev/null)" || { echo "$app names no icon file"; continue; }
+    target="$app/Contents/Resources/${icon%.icns}.icns"
     cached="$cache_dir/$name.icns"
     [ "$cached" -nt "$src" ] || build_icns "$src" "$cached"
     cmp -s "$target" "$cached" && continue

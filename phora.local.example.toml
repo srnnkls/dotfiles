@@ -22,7 +22,7 @@ collapse = false
 take = [
   "amethyst/",
   "anax/",
-  "chrome-app-icons/",
+  "app-icons/",
   "claude-code-proxy/",
   "doom/",
   "fnox/",

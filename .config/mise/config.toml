@@ -197,12 +197,12 @@ pre-packages = "mise install ruby@latest"
 "mas:1480933944" = { version = "latest", env = "appstore" } # Vimari
 "mas:1591303229" = { version = "latest", env = "appstore" } # Vinegar
 
-[bootstrap.macos.launchd.agents.chrome-app-icons]
-program = "~/.local/bin/restore-chrome-app-icons"
+[bootstrap.macos.launchd.agents.app-icons]
+program = "~/.local/bin/restore-app-icons"
 run_at_load = true
 start_interval = 900
-stdout_path = "/tmp/chrome-app-icons.log"
-stderr_path = "/tmp/chrome-app-icons.log"
+stdout_path = "/tmp/app-icons.log"
+stderr_path = "/tmp/app-icons.log"
 
 [bootstrap.macos.launchd.agents.colorterm]
 program = "/bin/launchctl"
