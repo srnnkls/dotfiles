@@ -4,10 +4,11 @@
 # dotfiles-bootstrap clone of the tahoe template on HOST, any Mac reachable
 # over ssh, this one included. HOST is first converged to mise.toml here, which
 # asks for its sudo password the first time. The template is built from
-# tahoe.pkr.hcl when missing or with --rebuild. Where the host runs the tart
-# CI runner, the run holds its VM lease from the clone until the clone is
-# deleted. The VM gets a read-only token from the keychain item
-# dotfiles-vm-token, never the gh login.
+# tahoe.pkr.hcl when missing or with --rebuild, from the base image tart keeps
+# cached until an explicit tart prune --entries caches. Where the host runs the
+# tart CI runner, the run holds its VM lease from the clone until the clone is
+# deleted. The VM gets the token of this machine's gh login in place of the
+# interactive gh auth login a new Mac asks for.
 set -euo pipefail
 
 host="${1:?usage: tests/vm/run HOST [--rebuild]}"
@@ -28,8 +29,13 @@ eval "$env"
 if [ "${2:-}" = --rebuild ] || ! tart list --source local --quiet | grep -qx tahoe; then
   tart delete tahoe 2>/dev/null || true
   packer init tahoe.pkr.hcl >&2
+  base="$(sed -n 's/^ *vm_base_name *= *"\(.*\)"/\1/p' tahoe.pkr.hcl)"
+  for try in 1 2 3 4 5 6; do
+    caffeinate -s tart pull "$base" >&2 && break
+    [ "$try" -lt 6 ] || exit 1
+    sleep 60
+  done
   caffeinate -s packer build -var "ssh_public_key=$(cat ~/.ssh/tart.pub)" tahoe.pkr.hcl >&2
-  tart prune --entries caches --older-than 0 >&2
 fi
 if command -v tart-ci >/dev/null; then
   tart-ci lease acquire --wait --vm dotfiles-bootstrap --ttl 3h >&2
@@ -54,8 +60,7 @@ git -C "$clone/dotfiles" remote set-url origin https://github.com/srnnkls/dotfil
 tar -C "$clone" -c dotfiles | vm 'tar -x -C ~'
 rm -rf "$clone"
 
-token="$(security find-generic-password -s dotfiles-vm-token -w)" ||
-  { echo "no read-only token: add it with security add-generic-password -s dotfiles-vm-token -a \"\$USER\" -w" >&2; exit 1; }
+token="$(gh auth token)"
 trap 'ssh "$host" "~/.local/bin/mise x github:cirruslabs/tart -- sh -c \"tart stop dotfiles-bootstrap; tart delete dotfiles-bootstrap\"; ! command -v tart-ci >/dev/null || tart-ci lease release" >/dev/null 2>&1' EXIT
 # TODO: Tailscale SSH to macOS always exits 0 (tailscale/tailscale#22538, fix in #22539),
 # so the verdict is the log's last line. Return to `exit $rc` once the fix ships.
