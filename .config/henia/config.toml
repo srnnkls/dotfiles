@@ -89,7 +89,7 @@ PostToolUse = [
   { hooks = [{ type = "command", command = "fas eval --harness claude" }] },
   { matcher = "EnterWorktree|ExitWorktree", hooks = [{ type = "command", command = "/usr/bin/python3 \"$HOME/.claude/hooks/herdr-cwd.py\"", timeout = 2 }] },
   { hooks = [{ type = "command", command = "limen hook claude", timeout = 5 }] },
-  { matcher = "Bash", hooks = [{ type = "command", command = "ci-watch hook", timeout = 10 }] },
+  { matcher = "Bash", hooks = [{ type = "command", command = "gh watch hook", timeout = 10 }] },
 ]
 PostModelSwitch = [
   { hooks = [{ type = "command", command = "limen hook claude", timeout = 5 }] },
@@ -137,7 +137,7 @@ gpt-6-astra = { effortLevel = "medium" }
 artifacts = ["skills", "agents", "config"]
 
 [harness.codex.config.hooks]
-PostToolUse = [{ matcher = "^Bash$", hooks = [{ type = "command", command = "ci-watch hook", timeout = 10 }] }]
+PostToolUse = [{ matcher = "^Bash$", hooks = [{ type = "command", command = "gh watch hook", timeout = 10 }] }]
 
 [harness.codex.skills]
 default = "dynamic"

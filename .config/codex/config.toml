@@ -19,4 +19,4 @@ hooks = true
 experimental_mode = true
 
 [hooks]
-PostToolUse = [{ hooks = [{ command = "ci-watch hook", timeout = 10, type = "command" }], matcher = "^Bash$" }]
+PostToolUse = [{ hooks = [{ command = "gh watch hook", timeout = 10, type = "command" }], matcher = "^Bash$" }]
