@@ -24,14 +24,12 @@ credential_command = "/opt/homebrew/bin/gh auth token"
 [tools]
 bun = "latest"
 "cargo:emacs-lsp-booster" = "latest"
-copier = "latest"
 node = "latest"
 "npm:@github/copilot-language-server" = "latest"
 "npm:@openai/codex" = "latest"
 "npm:ccusage" = "latest"
 "npm:degit" = "latest"
 "npm:jsonlint" = "latest"
-"pipx:hatch" = "latest"
 "pipx:pyflakes" = "latest"
 rust = { version = "latest", mr_boxington = true }
 yq = "latest"
@@ -103,7 +101,6 @@ tssh = "latest"
 "npm:agent-browser" = "0.43.0"
 cmake = "latest"
 difftastic = "latest"
-direnv = "latest"
 dive = "latest"
 eza = "latest"
 fd = "latest"
@@ -154,7 +151,6 @@ pre-packages = "mise install ruby@latest"
 "brew:libssh2" = "latest"
 "brew:libmediainfo" = "latest"
 "brew:ghostscript" = "latest"
-"brew:postgresql@15" = "latest"
 
 # Emacs build and runtime libraries
 "brew:automake" = "latest"
@@ -214,15 +210,6 @@ args = ["exec", "--", "pitchfork", "supervisor", "run", "--boot"]
 run_at_load = true
 environment = { HOME = "{{ env.HOME }}", PATH = "{{ env.HOME }}/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin" }
 
-[bootstrap.macos.launchd.agents.postgresql]
-program = "/bin/sh"
-args = ["-c", 'data=/opt/homebrew/var/postgresql@15; [ -d "$data" ] || exit 0; exec /opt/homebrew/opt/postgresql@15/bin/postgres -D "$data"']
-run_at_load = true
-keep_alive_on_failure = true
-environment = { LC_ALL = "C" }
-working_directory = "/opt/homebrew"
-stdout_path = "/opt/homebrew/var/log/postgresql@15.log"
-stderr_path = "/opt/homebrew/var/log/postgresql@15.log"
 
 [bootstrap.settings.macos.dock]
 autohide = true

@@ -15,5 +15,12 @@ export PATH="$PATH:$HOME/.local/share/mise/shims"
 : ${LANG:=en_US.UTF-8}
 export LANG
 
+: ${XDG_CONFIG_HOME:=$HOME/.config} ${XDG_STATE_HOME:=$HOME/.local/state}
+: ${XDG_DATA_HOME:=$HOME/.local/share} ${XDG_CACHE_HOME:=$HOME/.cache}
+export XDG_CONFIG_HOME XDG_STATE_HOME XDG_DATA_HOME XDG_CACHE_HOME
+
+# rg reads a config only from this variable; --follow traverses the symlinked dotfiles, for agent shells too.
+export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/config"
+
 export HOMEBREW_NO_AUTO_UPDATE=1
 export HOMEBREW_NO_ENV_HINTS=1
