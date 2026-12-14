@@ -11,7 +11,6 @@ fas-rules = { path = "~/.config/fas/rules", sources.tropos-fas = { offer = "fas"
 fas-moira = { path = "~/.config/fas/rules/moira", sources = ["moira"] }
 launchd = { path = "~/Library/LaunchAgents", sources.launchd = { collapse = false } }
 omp = { path = "~/.omp/agent", sources.omp = { collapse = false } }
-pi = { path = "~/.pi/agent", sources.pi = { collapse = false } }
 zsh = { path = "~", sources.zsh = { collapse = false } }
 
 [targets.config]

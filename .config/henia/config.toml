@@ -151,37 +151,6 @@ layout = "flat"
 "AGENTS.md" = { package = "tropos", source = "instructions/AGENTS.md" }
 "instructions/AGENTS.md" = { package = "tropos", source = "instructions/AGENTS.md" }
 
-[harness.pi]
-profile = "tropos:pi-omp"
-artifacts = ["skills", "agents", "config"]
-
-[harness.pi.skills]
-default = "dynamic"
-static = ["gestalt", "limen", "ponytail"]
-hybrid = ["clarify", "code", "continue", "debate", "dispatch", "git", "implement", "herdr", "issue", "loop", "loqui", "memex", "pr", "review", "rsb", "scope", "sweep", "tfcp", "tfcprr", "validate"]
-
-[harness.pi.references]
-skill = "/skill:{{ name }}"
-
-[harness.pi.agents]
-profile = "tropos:portable-agent"
-layout = "flat"
-
-[harness.pi.files]
-"AGENTS.md" = { package = "tropos", source = "instructions/AGENTS.md" }
-"instructions/AGENTS.md" = { package = "tropos", source = "instructions/AGENTS.md" }
-
-[harness.pi.config]
-packages = [
-  "npm:@juanibiapina/pi-extension-settings",
-  "npm:pi-watch",
-  "npm:pi-ask-tool-extension",
-  "npm:@vaayne/pi-subagent",
-  "npm:@juanibiapina/pi-plan",
-  "npm:@benvargas/pi-openai-fast",
-  "~/.local/share/mise/installs/github-srnnkls-limen/latest",
-]
-
 [harness.omp]
 profile = "tropos:pi-omp"
 artifacts = ["skills", "agents"]

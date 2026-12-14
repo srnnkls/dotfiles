@@ -1,2 +1,0 @@
-[secrets]
-OPENROUTER_API_KEY = { provider = "getml-onepass", value = "vshp5pn5kyhz7ai5ylu7rwzs2q/credential" }
