@@ -10,7 +10,7 @@
 (require 'cl-lib)
 (require 'ert)
 
-(load (expand-file-name "../.config/doom/lisp/+tty-super.el"
+(load (expand-file-name "../doom/lisp/+tty-super.el"
                         (file-name-directory (or load-file-name buffer-file-name)))
       nil t)
 

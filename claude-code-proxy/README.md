@@ -4,7 +4,7 @@ The installed build is a release of the `srnnkls/claude-code-proxy` fork: an
 upstream release with the fork's `local` branch on top, which adds opt-in
 Anthropic passthrough, direct DeepSeek access, and config-defined DeepSeek
 model aliases. mise installs the release pinned as
-`github:srnnkls/claude-code-proxy` in `.config/mise/config.toml`.
+`github:srnnkls/claude-code-proxy` in `mise/config.toml`.
 
 ```sh
 mise run claude-proxy:start    # start now and enable at login
@@ -32,7 +32,7 @@ launchd starts the proxy through `fnox --non-interactive`. The tracked
 the local snapshot and fails instead of prompting when it is unavailable.
 
 Decrypting the snapshot needs the age identity in the `fnox-age-key` Keychain
-item, which `.config/mise/config.local.toml` exports as `FNOX_AGE_KEY`. On a new
+item, which `mise/config.local.toml` exports as `FNOX_AGE_KEY`. On a new
 machine, or after changing the 1Password item, recreate the snapshot while
 signed in to the 1Password CLI:
 
@@ -48,7 +48,7 @@ In `~/projects/claude-code-proxy`, rebase `local` onto the upstream tag, set the
 `Cargo.toml` version to `<upstream>-local.<n>`, and push the matching `v` tag to
 `origin`; the release workflow publishes the binaries. When the macOS runner
 never picks up the darwin-arm64 job, build it locally and upload it to the
-release. Then raise the pin in `.config/mise/config.toml`:
+release. Then raise the pin in `mise/config.toml`:
 
 ```sh
 mise install

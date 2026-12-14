@@ -21,7 +21,7 @@
 (require 'ghostel)
 (require 'evil-ghostel)
 
-(load (expand-file-name "../.config/doom/lisp/+evil-ghostel.el"
+(load (expand-file-name "../doom/lisp/+evil-ghostel.el"
                         (file-name-directory (or load-file-name buffer-file-name)))
       nil t)
 

@@ -10,7 +10,7 @@
 (require 'ert)
 (require 'seq)
 
-(load (expand-file-name "../.config/doom/lisp/+ghostel.el"
+(load (expand-file-name "../doom/lisp/+ghostel.el"
                         (file-name-directory (or load-file-name buffer-file-name)))
       nil t)
 

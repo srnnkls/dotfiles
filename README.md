@@ -4,12 +4,14 @@ Personal configuration files deployed with [phora](https://github.com/srnnkls/ph
 
 ## Contents
 
-| Config          | Description                                                                                           |
-|-----------------|-------------------------------------------------------------------------------------------------------|
-| `.claude/`      | [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) configuration |
-| `.config/mise/` | [mise](https://mise.jdx.dev/) global tools, tasks and machine bootstrap                               |
-| `.config/fas/`  | [fas](https://github.com/srnnkls/fas) configuration; rules come from Tropos                           |
-| `.config/doom/` | [Doom Emacs](https://github.com/doomemacs/core) configuration                                         |
+| Config    | Description                                                                                           |
+|-----------|-------------------------------------------------------------------------------------------------------|
+| `claude/` | [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) configuration |
+| `mise/`   | [mise](https://mise.jdx.dev/) global tools, tasks and machine bootstrap                               |
+| `fas/`    | [fas](https://github.com/srnnkls/fas) configuration; rules come from Tropos                           |
+| `doom/`   | [Doom Emacs](https://github.com/doomemacs/core) configuration                                         |
+
+Each program has one directory at the top level. `phora.toml` decides where it lands: the `config` source's `include` list goes to `~/.config`, and every other source names its own destination, such as `claude/` to `~/.claude` or `zsh/` to `~`.
 
 ## Getting Started
 
@@ -19,7 +21,7 @@ Personal configuration files deployed with [phora](https://github.com/srnnkls/ph
 curl -fsSL https://raw.githubusercontent.com/srnnkls/dotfiles/main/bin/bootstrap | bash
 ```
 
-`mise bootstrap` converges the rest from `.config/mise/config.toml`, whose `[bootstrap]` tables declare the machine: Homebrew formulae and casks, App Store apps, LaunchAgents, macOS preferences and the mise tools. Its `bootstrap` task then runs the phora deployment, the Henia harnesses, Emacs and Doom. Rerun `mise bootstrap` at any time; it only changes what differs, and `mise bootstrap status` shows the drift.
+`mise bootstrap` converges the rest from `mise/config.toml`, whose `[bootstrap]` tables declare the machine: Homebrew formulae and casks, App Store apps, LaunchAgents, macOS preferences and the mise tools. Its `bootstrap` task then runs the phora deployment, the Henia harnesses, Emacs and Doom. Rerun `mise bootstrap` at any time; it only changes what differs, and `mise bootstrap status` shows the drift.
 
 App Store apps install only with `mise bootstrap -E appstore`. Sign in to the App Store app first: `mas` needs a signed-in Apple Account and cannot sign in itself, and signed out it hangs instead of failing. It also asks for your macOS password, since installing needs root.
 
@@ -32,11 +34,11 @@ The checkout ignores these files, so a new machine takes them from the old one. 
 | File | Holds |
 |------|-------|
 | `phora.local.toml` | Deployment targets and local source overrides; without it, bootstrap copies `phora.local.example.toml` |
-| `.config/mise/config.local.toml` | Machine environment (`FNOX_AGE_KEY`, `TROPOS_DIR`, `GOG_ACCOUNT`), trusted config paths, extra tools |
-| `.config/git/config.local` | Git identity (`user.email`) |
-| `.config/doom/config.local.el` | Personal Doom settings such as the org-gcal calendar |
-| `.config/doom/packages.local.el` | Doom packages loaded from `~/projects` checkouts, which must exist before the Doom sync |
-| `.claude/settings.local.json` | Claude Code permission allowlist |
+| `mise/config.local.toml` | Machine environment (`FNOX_AGE_KEY`, `TROPOS_DIR`, `GOG_ACCOUNT`), trusted config paths, extra tools |
+| `git/config.local` | Git identity (`user.email`) |
+| `doom/config.local.el` | Personal Doom settings such as the org-gcal calendar |
+| `doom/packages.local.el` | Doom packages loaded from `~/projects` checkouts, which must exist before the Doom sync |
+| `claude/settings.local.json` | Claude Code permission allowlist |
 | `resources/` | Reference material and links into `~/projects` |
 
 fnox decrypts its `age-local` secrets, the claude-code-proxy snapshot among them, with the age identity in the login Keychain item `fnox-age-key`. Read it on the old machine and store it on the new one, which prompts for the value:
@@ -46,7 +48,7 @@ security find-generic-password -s fnox-age-key -w
 security add-generic-password -s fnox-age-key -a "$USER" -w
 ```
 
-Secrets from the `getml-onepass` provider need the 1Password app signed in with its CLI integration enabled; `.config/claude-code-proxy/README.md` recreates the proxy snapshot.
+Secrets from the `getml-onepass` provider need the 1Password app signed in with its CLI integration enabled; `claude-code-proxy/README.md` recreates the proxy snapshot.
 
 ## Tropos
 
@@ -74,8 +76,7 @@ FAS rules then link into the working tree and take effect on save. Skills and ha
 ├── phora.local.example.toml  # Home destinations; copy to phora.local.toml
 ├── hk.pkl                    # Pre-commit secret scan
 ├── apps/                     # Overrides merged into installed apps, such as Emacs.app's document types
-├── .claude/                  # Claude Code settings, hooks, commands, local skills
-├── .config/                  # Program configuration, one directory per program
+├── <program>/                # One directory per program: claude/, doom/, mise/, zsh/, …
 ├── bin/                      # Scripts linked into ~/.local/bin, and the bootstrap entrypoint
 └── tests/                    # Scrut deployment checks, runner tests, and the bootstrap VM test
 ```

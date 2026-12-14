@@ -1,6 +1,6 @@
 # Amethyst configuration
 # Deployed to: ~/.config/amethyst/amethyst.yml
-# Source of truth: ~/dotfiles/.config/amethyst/amethyst.yml
+# Source of truth: ~/dotfiles/amethyst/amethyst.yml
 #
 # Note: if settings aren't picked up, run:
 #   defaults delete com.amethyst.Amethyst && relaunch Amethyst

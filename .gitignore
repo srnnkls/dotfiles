@@ -4,7 +4,7 @@
 *.local.toml
 
 # Lock files
-.claude/hooks/uv.lock
+claude/hooks/uv.lock
 
 __pycache__
 /.DS_Store
@@ -15,5 +15,6 @@ __pycache__
 /phora.lock
 
 *.local.el
-.omp/config.yml.lock
-/.config/git/config.local
+omp/config.yml.lock
+/git/config.local
+claude/settings.local.json

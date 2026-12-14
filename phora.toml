@@ -5,12 +5,12 @@ post_sync = ["mise install", "mise -C ~/.claude install", "phora verify"]
 tropos = { repo = "srnnkls/tropos", branch = "main", transitive = true }
 tropos-fas = { repo = "srnnkls/tropos", branch = "main", transitive = true }
 moira = { repo = "srnnkls/moira", branch = "main", root = "rules/fas" }
-config = { path = ".", root = ".config", deploy = "link", exclude = ["claude-code-proxy/README.md"] }
+config = { path = ".", deploy = "link", include = ["/amethyst/", "/anax/", "/app-icons/", "/claude-code-proxy/", "/doom/", "/fnox/", "/gh/", "/ghostty/", "/git/", "/henia/", "/herdr/", "/karabiner/", "/linea/", "/mise/", "/nvim/", "/peer/", "/pitchfork/", "/ripgrep/", "/zellij/"], exclude = ["claude-code-proxy/README.md"] }
 bin = { path = ".", root = "bin", deploy = "link", include = ["emacsclient-server-edit", "emacs-server-up", "e", "ghostty-mode", "ghostty-new-tab", "emacs-open-pwd", "herdr-focused-cwd", "restore-app-icons", "gh-merge", "hc"] }
-cargo = { path = ".", root = ".cargo", deploy = "link" }
-claude = { path = ".", root = ".claude", deploy = "link" }
-codex = { path = ".", root = ".config/codex", deploy = "link" }
-fas = { path = ".", root = ".config/fas", deploy = "link" }
-launchd = { path = ".", root = ".config/launchd", deploy = "link" }
-omp = { path = ".", root = ".omp", deploy = "link" }
-zsh = { path = ".", deploy = "link", include = ["/.zshrc", "/.zshenv", "/.zprofile", "/.p10k.zsh", "/.zfunc/"] }
+cargo = { path = ".", root = "cargo", deploy = "link" }
+claude = { path = ".", root = "claude", deploy = "link" }
+codex = { path = ".", root = "codex", deploy = "link" }
+fas = { path = ".", root = "fas", deploy = "link" }
+launchd = { path = ".", root = "launchd", deploy = "link" }
+omp = { path = ".", root = "omp", deploy = "link" }
+zsh = { path = ".", root = "zsh", deploy = "link" }

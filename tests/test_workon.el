@@ -14,7 +14,7 @@
 (defun limen-workon-skill (harness skill)
   (concat (if (equal harness "codex") "$" "/") skill))
 
-(load (expand-file-name "../.config/doom/lisp/+workon.el"
+(load (expand-file-name "../doom/lisp/+workon.el"
                         (file-name-directory (or load-file-name buffer-file-name)))
       nil t)
 

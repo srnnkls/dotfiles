@@ -10,7 +10,7 @@
 (require 'ert)
 (require 'server)
 
-(load (expand-file-name "../.config/doom/lisp/+server.el"
+(load (expand-file-name "../doom/lisp/+server.el"
                         (file-name-directory (or load-file-name buffer-file-name)))
       nil t)
 

@@ -1,8 +1,8 @@
 # Program targets in the local Phora home
 
 The shared file grants Henia as a mise tool, and Tropos offers its builds; the
-local deployment selects programs. XDG configuration directories keep their repository paths, with no
-leaf aliases, except where the program reads a fixed location: Codex reads
+local deployment selects programs. Each program has one top-level directory, deployed without
+leaf aliases under `~/.config/<program>`, except where the program reads a fixed location: Codex reads
 `~/.codex` and launchd `~/Library/LaunchAgents`. Tropos offers
 supply Claude, Codex, FAS rules and helpers; OMP reads Claude in the same home.
 
@@ -26,10 +26,10 @@ $ uv run --offline --python 3.12 - "$TESTDIR/../.." <<'PY'
 > assert "codex-skills" not in local["targets"] and "home" not in local["targets"]
 > native = {"codex": "~/.codex", "launchd": "~/Library/LaunchAgents"}
 > shared = local["targets"]["config"]
-> assert config["sources"]["config"]["root"] == ".config" and shared["path"] == "~/.config"
+> assert "root" not in config["sources"]["config"] and shared["path"] == "~/.config"
 > assert shared["sources"]["config"]["collapse"] is False
 > for entry in shared["sources"]["config"]["take"]:
->     assert entry.endswith("/") and (root / ".config" / entry).is_dir()
+>     assert entry.endswith("/") and (root / entry).is_dir()
 >     assert entry.rstrip("/") not in config["sources"]
 > for name, source in config["sources"].items():
 >     if name in {"tropos", "tropos-fas", "config"}:
@@ -39,9 +39,9 @@ $ uv run --offline --python 3.12 - "$TESTDIR/../.." <<'PY'
 >     if isinstance(target["sources"], dict):
 >         assert "take" not in target["sources"][name]
 >     root = source.get("root", "")
->     if root.startswith(".config/"):
->         assert root == f".config/{name}"
->         assert target["path"] == native.get(name, f"~/{root}")
+>     if name in native or target["path"].startswith("~/.config/"):
+>         assert root == name
+>         assert target["path"] == native.get(name, f"~/.config/{name}")
 > for name, offer in {"claude": "claude", "codex": "codex", "bin": "claude"}.items():
 >     assert local["targets"][name]["sources"]["tropos"]["offer"] == offer
 > assert "take" in local["targets"]["bin"]["sources"]["tropos"]

@@ -30,7 +30,7 @@ else
     make install
 fi
 
-types="$(dirname "$(realpath "$0")")/../../../../apps/emacs/document-types.json"
+types="$(dirname "$(realpath "$0")")/../../../apps/emacs/document-types.json"
 if /usr/bin/python3 - "$app/Contents/Info.plist" "$types" <<'PY'
 import json, plistlib, sys
 path, types = sys.argv[1], json.load(open(sys.argv[2]))

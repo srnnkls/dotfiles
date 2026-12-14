@@ -95,7 +95,7 @@
 (defun herdr-status-refresh () nil)
 (defun herdr-api-tab-close (tab-id) (push tab-id peers-test--closed))
 
-(load (expand-file-name "../.config/doom/lisp/+herdr-peers.el"
+(load (expand-file-name "../doom/lisp/+herdr-peers.el"
                         (file-name-directory (or load-file-name buffer-file-name)))
       nil t)
 

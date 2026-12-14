@@ -20,7 +20,7 @@
   (setq mru-test--dwim (list arg (copy-sequence embark-default-action-overrides))))
 (defun +embark-set-window () (interactive))
 
-(load (expand-file-name "../.config/doom/lisp/+embark.el"
+(load (expand-file-name "../doom/lisp/+embark.el"
                         (file-name-directory (or load-file-name buffer-file-name)))
       nil t)
 

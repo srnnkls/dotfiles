@@ -73,7 +73,7 @@
              " "))
 
 (provide 'herdr)
-(load (expand-file-name "../.config/doom/lisp/+workspaces.el"
+(load (expand-file-name "../doom/lisp/+workspaces.el"
                         (file-name-directory (or load-file-name buffer-file-name)))
       nil t)
 

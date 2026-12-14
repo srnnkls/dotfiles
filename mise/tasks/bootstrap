@@ -2,7 +2,7 @@
 #MISE description="Deploy the dotfiles and Henia harnesses, then build Emacs and install Doom"
 set -euo pipefail
 
-cd "$(dirname "$(realpath "$0")")/../../.."
+cd "$(dirname "$(realpath "$0")")/../.."
 [ -f phora.local.toml ] || cp phora.local.example.toml phora.local.toml
 phora sync --prune
 henia sync --global
