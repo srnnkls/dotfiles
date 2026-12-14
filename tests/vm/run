@@ -9,7 +9,8 @@
 # tart CI runner, the run holds its VM lease from the clone until the clone is
 # deleted. In place of the interactive gh auth login a new Mac asks for, the
 # VM gets the read-only token in the keychain item dotfiles-vm-token
-# (fine-grained, all repositories, Contents: read), never this machine's login.
+# (fine-grained, all repositories, Contents and Attestations: read, the latter for
+# mise's attestation checks), never this machine's login.
 set -euo pipefail
 
 host="${1:?usage: tests/vm/run HOST [--rebuild]}"
