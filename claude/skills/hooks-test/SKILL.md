@@ -7,16 +7,7 @@ description: Test Claude Code hooks in isolation and via integration. Use when d
 
 Test hooks at three levels: unit tests (Python), direct invocation, and headless Claude.
 
-> **Reference**: See [reference.md](reference.md) for complete payload schemas.
-
----
-
-## When to Use
-
-- Developing new hooks
-- Debugging hook failures
-- Validating hook behavior before deployment
-- Regression testing after hook changes
+Payload schemas: [reference.md](reference.md).
 
 ---
 
@@ -29,7 +20,7 @@ Test hook logic in isolation using the test harness with pytest.
 Use [templates/test-harness.py](templates/test-harness.py):
 
 ```python
-from test_harness import create_payload, run_hook, assert_blocked, assert_allowed
+from test_harness import create_payload, run_hook, assert_blocked, assert_allowed, assert_modified_input
 
 def test_blocks_dangerous_commands():
     payload = create_payload("PreToolUse", tool_name="Bash",
@@ -127,7 +118,7 @@ claude -p "prompt here" --debug
 
 ### Test Patterns
 
-**Test PreToolUse blocks dangerous commands:**
+#### PreToolUse blocks dangerous commands
 
 ```bash
 # Prompt that would trigger dangerous Bash command
@@ -139,7 +130,7 @@ if echo "$output" | grep -q "blocked"; then
 fi
 ```
 
-**Test PostToolUse reacts to failures:**
+#### PostToolUse reacts to failures
 
 ```bash
 # Prompt that triggers a command expected to fail
@@ -149,7 +140,7 @@ output=$(claude -p "run: exit 1" --debug 2>&1)
 echo "$output" | grep -q "Hook command completed"
 ```
 
-**Test UserPromptSubmit adds context:**
+#### UserPromptSubmit adds context
 
 ```bash
 # Any prompt triggers UserPromptSubmit
@@ -159,7 +150,7 @@ output=$(claude -p "hello" --debug 2>&1)
 echo "$output" | grep "UserPromptSubmit"
 ```
 
-**Test Stop hook continues execution:**
+#### Stop hook continues execution
 
 ```bash
 # Prompt that completes, triggering Stop hook
@@ -215,7 +206,7 @@ Use `.claude/settings.local.json` for test hooks (not committed):
     "PreToolUse": [
       {
         "matcher": "Bash",
-        "hooks": [".claude/hooks/test-blocker.py"]
+        "hooks": [{ "type": "command", "command": ".claude/hooks/test-blocker.py" }]
       }
     ]
   }
@@ -267,11 +258,11 @@ Test: continue on conditions, verify TDD evidence, prevent loops when `stop_hook
 
 ## Debugging Tips
 
-1. **Hook not running?** Check `/hooks` menu, verify matcher syntax
-2. **JSON parse error?** Validate hook outputs valid JSON on exit 0
-3. **Timeout?** Default is 60s, increase with `"timeout": 120000`
-4. **Wrong exit code?** Use `sys.exit(2)` to block, `sys.exit(0)` to allow
-5. **Stderr not showing?** Only displayed in verbose mode (`ctrl+o`)
+- Hook not running: check the `/hooks` menu and the matcher syntax.
+- JSON parse error: on exit 0, the hook's stdout must be valid JSON or plain text.
+- Timeout: the default is 60 s; raise it per hook with `"timeout": 120` (seconds).
+- Wrong exit code: `sys.exit(2)` blocks, `sys.exit(0)` allows.
+- Stderr missing: it shows only in verbose mode (`ctrl+o`).
 
 ---
 
@@ -288,7 +279,6 @@ Test: continue on conditions, verify TDD evidence, prevent loops when `stop_hook
 
 ## Integration
 
-**Related:**
 - Docs: `claude --help` for CLI flags
 - Command: `/hooks` to manage hooks
 - Config: `.claude/settings.json`, `.claude/settings.local.json`

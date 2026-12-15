@@ -31,7 +31,7 @@ Complete JSON schemas for Claude Code hook events.
 }
 ```
 
-**Tool Input Examples:**
+Tool input examples:
 
 ```json
 // Bash
@@ -67,7 +67,7 @@ Complete JSON schemas for Claude Code hook events.
 }
 ```
 
-**Tool Response Examples:**
+Tool response examples:
 
 ```json
 // Write
@@ -114,7 +114,7 @@ Complete JSON schemas for Claude Code hook events.
 }
 ```
 
-**Note:** `stop_hook_active=true` means Claude is already continuing from a previous stop hook (prevents infinite loops).
+`stop_hook_active=true` means Claude is already continuing from a previous stop hook (prevents infinite loops).
 
 ---
 
@@ -150,7 +150,7 @@ Complete JSON schemas for Claude Code hook events.
 }
 ```
 
-**Additional env var:** `CLAUDE_ENV_FILE` - path to write persistent env vars.
+`CLAUDE_ENV_FILE`: path to write persistent env vars.
 
 ---
 
@@ -189,7 +189,7 @@ Complete JSON schemas for Claude Code hook events.
 
 ### JSON Output (Exit 0)
 
-**Common fields:**
+Common fields:
 
 ```json
 {
@@ -237,9 +237,9 @@ Complete JSON schemas for Claude Code hook events.
 
 ### UserPromptSubmit Output
 
-**Plain text:** Any non-JSON stdout is added as context.
+Plain text: any non-JSON stdout is added as context.
 
-**JSON:**
+JSON:
 
 ```json
 {

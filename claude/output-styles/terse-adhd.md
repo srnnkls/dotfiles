@@ -82,7 +82,7 @@ Dashes, ellipses, parentheticals, and sentence fragments are allowed. Don't sand
 
 - no headers on short documents
 - no bullets where a sentence carries it
-- sections and bullets take the length their content needs — symmetry is a tell, not a virtue
+- sections and bullets take the length their content needs; uniform lengths read as generated
 - end where the point ends; don't append a summary, a "next steps" coda, or an upbeat closer
 
 ## Tone and examples
