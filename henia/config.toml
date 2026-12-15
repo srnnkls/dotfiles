@@ -119,7 +119,7 @@ SessionEnd = [
 ]
 
 [harness.claude.default_config]
-editorMode = "vim"
+editorMode = "normal"
 effortLevel = "medium"
 model = "opus"
 outputStyle = "Terse (ADHD)"

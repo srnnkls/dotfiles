@@ -94,8 +94,8 @@ Its :point is where point stands in the input, nil when outside it."
   "Return where the input from BEG ends, the cursor at CURSOR, or nil.
 A shell marking its input marks a right prompt drawn after it too, so
 only the marked run starting at BEG is input; none there means the
-input ends at the cursor.  A greyed suggestion past the cursor is not
-input either."
+input ends at the cursor, as an empty one after a marked prompt does.
+A greyed suggestion past the cursor is not input either."
   (let ((eol (save-excursion (goto-char cursor) (line-end-position))))
     (cond ((get-text-property beg 'ghostel-input)
            (let ((end (next-single-property-change beg 'ghostel-input nil eol)))
@@ -103,27 +103,109 @@ input either."
                  cursor
                end)))
           ((text-property-any beg eol 'ghostel-input t) cursor)
+          ((and (> beg (point-min)) (get-text-property (1- beg) 'ghostel-prompt)) cursor)
           (t (evil-ghostel--input-end)))))
 
+(defun +evil-ghostel--prompt-end (bol eol)
+  "Return the position past the last prompt character from BOL to EOL, or nil."
+  (let ((pos eol))
+    (while (and (> pos bol) (not (get-text-property (1- pos) 'ghostel-prompt)))
+      (setq pos (1- pos)))
+    (and (> pos bol) pos)))
+
+(defun +evil-ghostel--input-row-p ()
+  "Non-nil when point's row can continue the input of the row above.
+It is empty, starts with input, or is flagged a continuation; the flag
+alone misses the second row of an input."
+  (or (= (line-beginning-position) (line-end-position))
+      (get-text-property (line-beginning-position) 'ghostel-input)
+      (ghostel--prompt-continuation-p)))
+
+(defun +evil-ghostel--row-prompt-end ()
+  "Return the position past the prompt on point's row, or nil."
+  (+evil-ghostel--prompt-end (line-beginning-position) (line-end-position)))
+
+(defun +evil-ghostel--shell-rows (cursor)
+  "Return the rows of the shell input around CURSOR as (START . EOL), or nil.
+The first row is the prompt's, its START past the prompt; the others
+continue it.  A row drawing a prompt of its own begins a new input, and
+empty rows below the cursor's are the screen's, not the input's."
+  (save-excursion
+    (goto-char cursor)
+    (let ((cursor-bol (line-beginning-position))
+          start rows)
+      (while (and (not (setq start (if (= (line-beginning-position) cursor-bol)
+                                       (ghostel--cursor-row-input-start)
+                                     (+evil-ghostel--row-prompt-end))))
+                  (+evil-ghostel--input-row-p)
+                  (zerop (forward-line -1))))
+      (when start
+        (push (cons start (line-end-position)) rows)
+        (while (and (zerop (forward-line 1))
+                    (< (line-end-position) (point-max))
+                    (+evil-ghostel--input-row-p)
+                    (not (+evil-ghostel--row-prompt-end)))
+          (push (cons (line-beginning-position) (line-end-position)) rows))
+        (while (and (cdr rows)
+                    (> (caar rows) cursor-bol)
+                    (= (caar rows) (cdar rows)))
+          (pop rows))
+        (nreverse rows)))))
+
+(defun +evil-ghostel--row-input-end (start eol cursor)
+  "Return where the input from START ends on its row up to EOL.
+On the cursor's row that is past the cursor, short of a suggestion.
+Blanks the line editor left when the row shrank are not input."
+  (save-excursion
+    (if (<= start cursor eol)
+        (progn
+          (goto-char (max cursor (or (+evil-ghostel--shell-input-end start cursor) cursor)))
+          (skip-chars-backward " \t" cursor))
+      (goto-char (if (get-text-property start 'ghostel-input)
+                     (next-single-property-change start 'ghostel-input nil eol)
+                   start))
+      (skip-chars-backward " \t" start))
+    (point)))
+
 (defun +evil-ghostel--shell-input ()
-  "Return the input on a shell prompt's row, or nil.
+  "Return the input from a shell prompt down its continued rows, or nil.
 Its :point is where point stands in the input, nil when outside it."
   (when-let* (((not (ghostel-alt-screen-p)))
+              ((not ghostel--command-running))
               (cursor ghostel--cursor-char-pos)
-              (beg (ghostel--cursor-row-input-start))
-              ((<= beg cursor)))
-    (let ((end (save-excursion
-                 (goto-char (max cursor (or (+evil-ghostel--shell-input-end beg cursor)
-                                            cursor)))
-                 (skip-chars-backward " \t" cursor)
-                 (point))))
+              (rows (+evil-ghostel--shell-rows cursor)))
+    (let* ((spans (mapcar (lambda (row)
+                            (cons (car row)
+                                  (+evil-ghostel--row-input-end (car row) (cdr row) cursor)))
+                          rows))
+           (seps (mapcar (lambda (row)
+                           (if (get-text-property (cdr row) 'ghostel-wrap) "" "\n"))
+                         rows))
+           (offset (lambda (pos)
+                     (let ((sum 0) (prev 0) found)
+                       (cl-loop for (from . to) in spans
+                                for sep in seps
+                                until found
+                                do (cond ((< pos from) (setq found (- sum prev)))
+                                         ((<= pos to) (setq found (+ sum (- pos from))))
+                                         (t (setq sum (+ sum (- to from) (length sep))
+                                                  prev (length sep)))))
+                       found)))
+           (beg (car (car spans)))
+           (end (cdr (car (last spans)))))
       (list :kind 'shell
             :origin 'shell
             :beg beg
             :end end
-            :text (buffer-substring-no-properties beg end)
-            :cursor (- cursor beg)
-            :point (and (<= beg (point) end) (- (point) beg))))))
+            :text (mapconcat #'identity
+                             (cl-mapcar (lambda (span sep)
+                                          (concat (buffer-substring-no-properties
+                                                   (car span) (cdr span))
+                                                  sep))
+                                        spans (append (butlast seps) '("")))
+                             "")
+            :cursor (funcall offset cursor)
+            :point (and (<= beg (point) end) (funcall offset (point)))))))
 
 (cl-defstruct (+evil-ghostel-source
                (:constructor +evil-ghostel-source-create))
@@ -213,8 +295,8 @@ A key is a symbol naming it, or a string of text to type."
                (ghostel--send-string line)))))))
 
 (defun +evil-ghostel--send-agent (keys)
-  "Send KEYS to an agent's editor, a line break as Shift+Return."
-  (+evil-ghostel--send keys (lambda () (ghostel--send-encoded "return" "shift"))))
+  "Send KEYS to an agent's editor, a line break pasted."
+  (+evil-ghostel--send keys (lambda () (ghostel--paste-text "\n"))))
 
 (defun +evil-ghostel--send-shell (keys)
   "Send KEYS to a shell's line editor, a line break pasted."

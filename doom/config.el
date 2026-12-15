@@ -1591,7 +1591,7 @@ throws off the column count FN goes by."
         "C-c C-y" #'ghostel-copy-mode
         :i "C-h" (cmd! (ghostel-send-key "backspace"))
         :i "C-b" #'+herdr/send-ctrl-b
-        :i "S-<return>" (cmd! (ghostel-send-key "return" "shift"))
+        :i "S-<return>" (cmd! (ghostel-paste-string "\n"))
         :i "C-<return>" (cmd! (ghostel-send-key "return" "ctrl"))))
 
 (after! herdr-agent

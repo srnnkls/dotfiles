@@ -89,8 +89,9 @@ export LESS='-g -i -M -R -S -w -z-4'
 # zsh's default kills the whole line.
 bindkey '^U' backward-kill-line
 
-# zsh-vim-mode
-zinit light softmoth/zsh-vim-mode
+if [[ ${INSIDE_EMACS%%,*} != ghostel ]]; then
+    zinit light softmoth/zsh-vim-mode
+fi
 bindkey '^P' up-line-or-history
 bindkey '^N' down-line-or-history
 

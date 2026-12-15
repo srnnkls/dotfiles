@@ -57,7 +57,7 @@
       (should (eq (plist-get (+evil-ghostel--input) :kind) 'shell)))))
 
 (ert-deftest +evil-ghostel-test-send-per-source ()
-  "A line break reaches an agent as Shift+Return and a shell as paste."
+  "A line break reaches an agent and a shell as paste."
   (let (log)
     (cl-letf (((symbol-function 'ghostel--send-string)
                (lambda (string) (push (list :string string) log)))
@@ -68,7 +68,7 @@
       (funcall (+evil-ghostel-source-send +evil-ghostel-agent-source)
                '("ab\ncd"))
       (should (equal (nreverse log)
-                     '((:string "ab") (:key "return" "shift") (:string "cd"))))
+                     '((:string "ab") (:paste "\n") (:string "cd"))))
       (setq log nil)
       (funcall (+evil-ghostel-source-send +evil-ghostel-shell-source)
                '("ab\ncd"))
