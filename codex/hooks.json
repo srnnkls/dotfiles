@@ -45,6 +45,16 @@
     ],
     "PostToolUse": [
       {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "gh watch hook",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "AskUserQuestion|request_user_input",
         "hooks": [
           {
