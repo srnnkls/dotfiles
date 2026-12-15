@@ -1,9 +1,5 @@
 [user]
 	name = Sören Nikolaus
-[core]
-	editor = emacsclient -n
-[github]
-	user = srnnkls
 [init]
 	defaultBranch = main
 [pull]
@@ -19,10 +15,8 @@
 	smudge = git-lfs smudge -- %f
 	process = git-lfs filter-process
 	required = true
-[http]
-	postBuffer = 524288000
 [merge]
-	conflictStyle = diff3
+	conflictStyle = zdiff3
 [hook "hk-commit-msg"]
 	command = test \"${HK:-1}\" = \"0\" || ~/.local/bin/mise x hk -- hk run commit-msg --from-hook
 	event = commit-msg
