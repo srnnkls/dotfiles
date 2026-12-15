@@ -9,7 +9,7 @@ prefix = "ctrl+space"
 [[keys.command]]
 key = "ctrl+alt+e"
 type = "shell"
-command = "sh -c '$HOME/.local/bin/emacs-open-pwd'"
+command = '"$HOME/.local/bin/e" --gui "${HERDR_ACTIVE_PANE_CWD:-.}"'
 
 [ui]
 mouse_scroll_lines = 1

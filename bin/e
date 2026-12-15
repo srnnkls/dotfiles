@@ -1,6 +1,18 @@
 #!/bin/sh
 
-"$(dirname "$0")/emacs-server-up" || exit 1
+usage() {
+    cat <<EOF
+usage: e [--phone | --gui] [FILE...]
+
+Open FILEs in the Emacs server, starting Emacs when none answers.
+
+  (default)  a terminal frame here; under Ghostty, Emacs owns the super plane
+             while it runs
+  --phone    a terminal frame with the phone layout; the default when the
+             terminal is narrower than E_PHONE_COLS (${E_PHONE_COLS:-120}) over ssh or tssh
+  --gui      a GUI frame for FILEs (default: .), raising Emacs
+EOF
+}
 
 # A shell under tsshd need not carry the SSH variables, so the process tree has the last word;
 # `*sshd*` matches tsshd too.
@@ -21,28 +33,36 @@ remote_narrow() {
     [ "$(tput cols 2>/dev/null || echo 0)" -lt "${E_PHONE_COLS:-120}" ] && remote
 }
 
+mode=
 case "${1:-}" in
-    --phone) shift; phone=1 ;;
-    --gui) phone= ;;
-    *) remote_narrow && phone=1 ;;
+    -h|--help) usage; exit 0 ;;
+    --phone) shift; mode=phone ;;
+    --gui) shift; mode=gui ;;
+    *) remote_narrow && mode=phone ;;
 esac
 
-if [ -n "${phone:-}" ]; then
-    exec /usr/bin/env emacsclient -nw -F '((+phone . t))' "$@"
-fi
+"$(dirname "$0")/emacs-server-up" || exit 1
 
-if [ "${1:-}" != "--gui" ]; then
-    exec "$(dirname "$0")/ghostty-mode" with passthrough \
-         /usr/bin/env emacsclient -nw "$@"
-fi
-shift
+case $mode in
+    phone)
+        exec /usr/bin/env emacsclient -nw -F '((+phone . t))' "$@" ;;
+    gui) ;;
+    *)
+        exec "$(dirname "$0")/ghostty-mode" with passthrough \
+             /usr/bin/env emacsclient -nw "$@" ;;
+esac
+
+[ $# -gt 0 ] || set -- .
 
 # A daemon with only terminal frames needs a new GUI frame.
 gui=$(/usr/bin/env emacsclient -a false -e \
       '(and (memq t (mapcar (lambda (f) (display-graphic-p f)) (frame-list))) t)' \
       2>/dev/null)
 if [ "$gui" = "t" ]; then
-    exec /usr/bin/env emacsclient -n "${@:-.}"
+    /usr/bin/env emacsclient -n "$@" || exit
 else
-    exec /usr/bin/env emacsclient -c -n "${@:-.}"
+    /usr/bin/env emacsclient -c -n "$@" || exit
 fi
+
+# emacsclient -n leaves Emacs in the background.
+exec open -a "${EMACS_APP:-/Applications/Emacs.app}"
