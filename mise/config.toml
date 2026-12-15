@@ -1,4 +1,3 @@
-wrappers = { cargo = { command = "mbx", env = { MBX_CARGO_SHIM_MODE = "1" } } }
 [env]
 GOPRIVATE = "github.com/srnnkls/*"
 GOBIN = "{{env.HOME}}/go/bin"
@@ -8,16 +7,15 @@ GOG_KEYRING_BACKEND = "keychain"
 [settings]
 experimental = true
 activate_shims = false
-idiomatic_version_file_enable_tools = []
 
 [settings.status]
 show_env = true
 
 [settings.python]
-uv_venv_auto = true
+uv_venv_auto = "create|source"
 
 [settings.npm]
-bun = true
+package_manager = "bun"
 
 [settings.github]
 credential_command = "/opt/homebrew/bin/gh auth token"
@@ -27,79 +25,68 @@ bun = "latest"
 "cargo:emacs-lsp-booster" = "latest"
 node = "latest"
 "npm:@github/copilot-language-server" = "latest"
-"npm:@openai/codex" = "latest"
+codex = "latest"
 "npm:ccusage" = "latest"
-"npm:degit" = "latest"
 "npm:jsonlint" = "latest"
-"pipx:pyflakes" = "latest"
 rust = { version = "latest", mr_boxington = true }
 yq = "latest"
 "github:facebookincubator/scrut" = "latest"
-"npm:openskills" = "latest"
-"pipx:tombi" = "latest"
 "npm:@sourcegraph/scip-python" = "latest"
 uv = "latest"
 ast-grep = "latest"
-"npm:tree-sitter-cli" = "latest"
+tree-sitter = "latest"
 hyperfine = "latest"
 "github:sindresorhus/macos-trash" = "latest"
 age = "latest"
 biome = "latest"
-"npm:@github/copilot" = "latest"
+copilot = "latest"
 go = "latest"
-"npm:tweakcc" = "latest"
 duckdb = "1.5.2"
 pandoc = "latest"
-"github:goreleaser/goreleaser" = "latest"
+goreleaser = "latest"
 "github:sourcegraph/scip-go" = "latest"
-bfs = "latest"
-"github:asciinema/asciinema" = "latest"
 "github:maaslalani/slides" = "latest"
-zellij = "latest"
 fzf = "latest"
 claude = "latest"
 "npm:@sourcegraph/scip-typescript" = "latest"
 actionlint = "latest"
-"go:cuelang.org/go/cmd/cue" = "latest"
+cue = "0.18.0"
 hk = "latest"
 betterleaks = "latest"
 "github:srnnkls/git-worktreeinclude" = "latest"
 git-filter-repo = "latest"
-"github:jdx/fnox" = "latest"
+fnox = "latest"
 bat = "latest"
 "github:srnnkls/fas" = { version = "latest", prerelease = "true", minimum_release_age = "0s" }
 "github:srnnkls/henia" = { version = "0.1.1", minimum_release_age = "0s" }
 "github:srnnkls/phora" = { version = "0.6.1", minimum_release_age = "0s" }
-"cargo:https://github.com/nicosuave/memex" = { version = "rev:677c6642b6724f10418640927134c353d7198d6f", crate = "memex" }
-"github:srnnkls/nickel" = { version = "1.18.0-gens.1", minimum_release_age = "0s" }
+"github:srnnkls/gens" = { version = "0.2.1", minimum_release_age = "0s" }
+"github:nicosuave/memex" = { version = "latest", asset_pattern = "memex-*-macos-arm64.tar.gz" }
+"github:srnnkls/nickel" = { version = "1.18.0-gens.3", minimum_release_age = "0s" }
 "github:srnnkls/moira" = { version = "0.1.0", minimum_release_age = "0s" }
 "github:srnnkls/linea" = { version = "0.2.0", minimum_release_age = "0s" }
 "github:srnnkls/gestalt" = { version = "0.1.2", minimum_release_age = "0s" }
 "github:srnnkls/limen" = { version = "0.3.0", minimum_release_age = "0s" }
 "npm:signal-db-cli" = "latest"
 "npm:@artymclabin/gmail-mcp" = "latest"
-"cargo:mdopen" = "latest"
 "npm:impeccable" = "latest"
 "github:raine/claude-history" = "latest"
 "npm:@emacs-eask/cli" = "latest"
 usage = "latest"
 mas = "latest"
 "npm:ntn" = "latest"
-"npm:@agentclientprotocol/codex-acp" = "latest"
 pkl = "latest"
 "github:can1357/oh-my-pi" = "latest"
 "github:openclaw/gogcli" = "latest"
 tombi = "latest"
 pitchfork = "latest"
 "cargo:flamegraph" = "latest"
-"go:golang.org/x/tools/gopls" = "latest"
-"go:tailscale.com/cmd/tailscaled" = "1.102.2"
+"go:golang.org/x/tools/gopls" = "0.24.0"
 mr-boxington = "latest"
 tssh = "latest"
 "github:trzsz/tsshd" = "latest"
-"github:srnnkls/herdr" = "0.9.3-messages.2"
 "github:srnnkls/claude-code-proxy" = { version = "0.1.51-local.4", minimum_release_age = "0s" }
-"npm:agent-browser" = "0.43.0"
+agent-browser = "0.45.0"
 cmake = "latest"
 difftastic = "latest"
 dive = "latest"
@@ -113,26 +100,19 @@ ripgrep = "latest"
 shfmt = "latest"
 mutagen = "latest"
 mole = "latest"
-"github:asciinema/agg" = "latest"
 "github:shenwei356/brename" = "latest"
 "github:ayoisaiah/f2" = "latest"
 "github:loichyan/nerdfix" = "latest"
 "github:microsoft/go-sqlcmd" = "latest"
-"pipx:clang-format" = "latest"
-"cargo:https://github.com/srnnkls/gens" = "rev:554df954dc4c5d0d3dd3b8a43b19afeae72237b4"
-
-[tasks.init]
-description = "Initialize mise.toml for a language"
-run = "~/.config/mise/tasks/init {{arg(name='language')}}"
+"pypi:clang-format" = "latest"
+agy = "latest"
+git-lfs = "latest"
+zoxide = "latest"
+ruff = "latest"
 
 # Take over apps already in /Applications instead of replacing them.
 [bootstrap.brew]
 adopt = true
-
-[bootstrap.hooks]
-# Casks from taps without API metadata, such as kiri, need Ruby 3 to evaluate,
-# and the packages step does not install it.
-pre-packages = "mise install ruby@latest"
 
 [bootstrap.packages]
 "brew:gh" = "latest"
@@ -147,10 +127,9 @@ pre-packages = "mise install ruby@latest"
 "brew:parallel" = "latest"
 "brew:duti" = "latest"
 "brew:terminal-notifier" = "latest"
-"brew:watchman" = "latest"
 "brew:signal-cli" = "latest"
 "brew:libssh2" = "latest"
-"brew:libmediainfo" = "latest"
+"brew:media-info" = "latest"
 "brew:ghostscript" = "latest"
 
 # Emacs build and runtime libraries
@@ -164,8 +143,7 @@ pre-packages = "mise install ruby@latest"
 "brew:librsvg" = "latest"
 "brew:little-cms2" = "latest"
 "brew:webp" = "latest"
-"brew:enchant" = "latest"
-"brew:ispell" = "latest"
+"brew:aspell" = "latest"
 "brew:imagemagick" = "latest"
 "brew:poppler" = "latest"
 "brew:graphviz" = "latest"
@@ -197,8 +175,8 @@ pre-packages = "mise install ruby@latest"
 program = "~/.local/bin/restore-app-icons"
 run_at_load = true
 start_interval = 900
-stdout_path = "/tmp/app-icons.log"
-stderr_path = "/tmp/app-icons.log"
+stdout_path = "~/Library/Logs/app-icons.log"
+stderr_path = "~/Library/Logs/app-icons.log"
 
 [bootstrap.macos.launchd.agents.colorterm]
 program = "/bin/launchctl"
@@ -227,5 +205,5 @@ tilesize = 56.0 # Dock stores it as a real
 
 [bootstrap.settings.macos.defaults.NSGlobalDomain]
 AppleInterfaceStyleSwitchesAutomatically = true
-AppleKeyboardUIMode = 3
+AppleKeyboardUIMode = 2
 NSWindowShouldDragOnGesture = true

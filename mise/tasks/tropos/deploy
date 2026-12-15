@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-#MISE description="Advance the Tropos pin in ~/dotfiles to origin/main and redeploy the compiled skills"
-
-set -euo pipefail
-
-exec phora -C "$HOME/dotfiles" update tropos --prune "$@"

@@ -1,6 +1,0 @@
-[daemons.tailscale-personal]
-run = 'exec tailscaled --tun=userspace-networking --socks5-server=localhost:1055 --port=0 --statedir="$HOME/.local/state/tailscale-personal" --socket="$HOME/.local/state/tailscale-personal/tailscaled.sock"'
-ready_port = 1055
-retry = true
-boot_start = true
-mise = true
