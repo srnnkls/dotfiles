@@ -1,7 +1,7 @@
 #!/usr/bin/env zsh
 # workon - issue/scope-driven harness launcher: link a branch, create a worktree, launch a harness.
 #   workon [--harness <name>] [--dry] [<gh issue develop opts>] <issue#|scope-path> [<extra prompt>]
-# Harnesses: claude (default), gpt via Claude on gpt-5.6-sol[1m], pi, codex.
+# Harnesses: claude (default), gpt via Claude on gpt-5.6-sol[1m], codex.
 # Codex uses $skill prefix; others use /skill.
 # --dry prints the assembled prompt and exits without launching the harness.
 # A numeric first positional (optionally #-prefixed) is a GitHub issue; a path
@@ -17,7 +17,7 @@
 # checkout — promoted there if draft — and is @-referenced relative to cwd.
 # Forwards -b/--base, -n/--name, -c/--checkout, -R/--repo, --branch-repo to gh.
 # -m/--model <name> is forwarded to the harness as --model <name>.
-# -e/--effort <level> is forwarded per harness: claude --effort, pi --thinking,
+# -e/--effort <level> is forwarded per harness: claude --effort,
 #   codex -c model_reasoning_effort=<level>.
 # Other flags are passed through to the harness (value-taking ones need
 # --flag=value form).
@@ -72,7 +72,7 @@ done
 (( $# )) && { extra=$1; shift; }
 
 if [[ -z $target ]]; then
-  print -u2 "usage: $0 [--harness claude|gpt|pi|codex] [--dry] [gh options] <issue#|scope-path> [<extra prompt>]"
+  print -u2 "usage: $0 [--harness claude|gpt|codex] [--dry] [gh options] <issue#|scope-path> [<extra prompt>]"
   return 1
 fi
 
@@ -105,9 +105,8 @@ case $harness in
   claude) cmd=claude; skill_prefix='/'; [[ -n $effort ]] && harness_args+=(--effort "$effort") ;;
   gpt)    cmd=claude; skill_prefix='/'; : "${model:=gpt-5.6-sol[1m]}"
           [[ -n $effort ]] && harness_args+=(--effort "$effort") ;;
-  pi)     cmd=pi;    skill_prefix='/'; [[ -n $effort ]] && harness_args+=(--thinking "$effort") ;;
   codex)  cmd=codex; skill_prefix='$'; [[ -n $effort ]] && harness_args+=(-c "model_reasoning_effort=$effort") ;;
-  *) print -u2 "$0: unknown harness '$harness' (want: claude, gpt, pi, codex)"; return 1 ;;
+  *) print -u2 "$0: unknown harness '$harness' (want: claude, gpt, codex)"; return 1 ;;
 esac
 [[ -n $model ]] && harness_args=(--model "$model" "${harness_args[@]}")
 
@@ -200,7 +199,7 @@ if [[ -n $issue ]] && (( ! dry )); then
   existing=(${(f)"$(gh issue develop "${repo_args[@]}" --list "$issue" 2>/dev/null \
     | awk -F'\t' 'NF {print $1}')"})
   # --base only applies to a freshly created branch; gh reuses any existing
-  # linked branch and silently ignores the base. Refuse rather than mislead.
+  # linked branch and silently ignores the base.
   if (( force_create && ! force_name )) && (( $#existing )); then
     print -u2 "$0: #$issue already has linked branch ${existing[1]}; --base applies only to new branches."
     print -u2 "$0: pass -n <name> for a fresh branch off the base, or rebase ${existing[1]} manually."
