@@ -2,7 +2,7 @@
 #MISE description="Stop the proxy gracefully and disable it at login"
 set -euo pipefail
 
-service="gui/$(id -u)/com.srnnkls.claude-code-proxy"
+service="gui/$(id -u)/dev.mise.claude-code-proxy"
 launchctl disable "$service"
 if launchctl print "$service" >/dev/null 2>&1; then
     launchctl bootout "$service"

@@ -34,7 +34,7 @@ The checkout ignores these files, so a new machine takes them from the old one. 
 | File | Holds |
 |------|-------|
 | `phora.local.toml` | Deployment targets and local source overrides; without it, bootstrap copies `phora.local.example.toml` |
-| `mise/config.local.toml` | Machine environment (`FNOX_AGE_KEY`, `TROPOS_DIR`, `GOG_ACCOUNT`), trusted config paths, extra tools |
+| `mise/config.local.toml` | Machine environment (`TROPOS_DIR`, `GOG_ACCOUNT`), trusted config paths, extra tools |
 | `git/config.local` | Git identity (`user.email`) |
 | `doom/config.local.el` | Personal Doom settings such as the org-gcal calendar |
 | `doom/packages.local.el` | Doom packages loaded from `~/projects` checkouts, which must exist before the Doom sync |

@@ -183,11 +183,15 @@ program = "/bin/launchctl"
 args = ["setenv", "COLORTERM", "truecolor"]
 run_at_load = true
 
-[bootstrap.macos.launchd.agents.pitchfork]
-program = "~/.local/bin/mise"
-args = ["exec", "--", "pitchfork", "supervisor", "run", "--boot"]
+[bootstrap.macos.launchd.agents.claude-code-proxy]
+program = "/bin/sh"
+args = ["-c", 'FNOX_AGE_KEY="$(security find-generic-password -s fnox-age-key -w)" exec "$HOME/.local/bin/mise" exec -- fnox --non-interactive --if-missing error exec --replace -- claude-code-proxy serve --no-monitor']
 run_at_load = true
+keep_alive_on_failure = true
+working_directory = "~/.config/claude-code-proxy"
 environment = { HOME = "{{ env.HOME }}", PATH = "{{ env.HOME }}/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin" }
+stdout_path = "~/.local/state/claude-code-proxy/service.log"
+stderr_path = "~/.local/state/claude-code-proxy/service.log"
 
 
 [bootstrap.settings.macos.dock]

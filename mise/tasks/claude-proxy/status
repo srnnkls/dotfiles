@@ -2,4 +2,4 @@
 #MISE description="Show the proxy service status"
 set -euo pipefail
 
-launchctl print "gui/$(id -u)/com.srnnkls.claude-code-proxy"
+launchctl print "gui/$(id -u)/dev.mise.claude-code-proxy"
