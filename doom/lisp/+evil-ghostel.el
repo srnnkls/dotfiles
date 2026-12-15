@@ -704,6 +704,79 @@ is in the view."
 (dolist (event '([wheel-up] [wheel-down] [mouse-4] [mouse-5]))
   (define-key +evil-ghostel-view-mode-map event #'+evil-ghostel-wheel))
 
+(defvar dnd-protocol-alist)
+(defvar yank-media-preferred-types)
+(declare-function dnd-open-local-file "dnd" (uri action))
+(declare-function yank-media-handler "yank-media" (types handler))
+
+(defun +evil-ghostel--prepare-drop ()
+  "Clear view state that would ignore or overwrite a terminal drop."
+  (when (evil-visual-state-p)
+    (evil-exit-visual-state))
+  (setq +evil-ghostel--sent-at 0))
+
+(defun +evil-ghostel--dnd-handle-file (uri action)
+  "Forward a file drop of URI with ACTION from this view to its terminal."
+  (if (and (bound-and-true-p +evil-ghostel-view-mode)
+           (buffer-live-p +evil-ghostel--term))
+      (let ((term +evil-ghostel--term))
+        (+evil-ghostel--prepare-drop)
+        (with-current-buffer term
+          (ghostel--dnd-handle-file uri action)))
+    (dnd-open-local-file uri action)))
+
+(defun +evil-ghostel--yank-media-data (mimetype data)
+  "Forward clipboard DATA of MIMETYPE from this view to its terminal."
+  (unless (and (bound-and-true-p +evil-ghostel-view-mode)
+               (buffer-live-p +evil-ghostel--term))
+    (user-error "View has no live terminal"))
+  (let ((term +evil-ghostel--term))
+    (+evil-ghostel--prepare-drop)
+    (with-current-buffer term
+      (ghostel--yank-media-data mimetype data))))
+
+(defun +evil-ghostel--drop (event)
+  "Forward a drag-and-drop EVENT on a view to its terminal."
+  (interactive "e")
+  (let* ((window (posn-window (nth 1 event)))
+         (buf (if (windowp window) (window-buffer window) (current-buffer))))
+    (if-let* (((buffer-live-p buf))
+              ((buffer-local-value '+evil-ghostel-view-mode buf))
+              (term (buffer-local-value '+evil-ghostel--term buf))
+              ((buffer-live-p term)))
+        (let ((arg (nth 2 event)))
+          (when (and arg (not (eq arg 'lambda)))
+            (with-current-buffer buf
+              (+evil-ghostel--prepare-drop))
+            (let ((type (car arg))
+                  (objects (cddr arg)))
+              (with-current-buffer term
+                (if (eq type 'file)
+                    (ghostel--dnd-send-files objects)
+                  (ghostel-paste-string (mapconcat #'identity objects "\n")))))))
+      (ghostel--drop event))))
+
+(defun +evil-ghostel--setup-dnd (term)
+  "Set up drag-and-drop and media paste in this view for TERM."
+  (setq-local dnd-protocol-alist
+              (append '(("^file:///" . +evil-ghostel--dnd-handle-file)
+                        ("^file://"  . +evil-ghostel--dnd-handle-file)
+                        ("^file:"    . +evil-ghostel--dnd-handle-file))
+                      (default-value 'dnd-protocol-alist)))
+  (when (fboundp 'yank-media-handler)
+    (yank-media-handler '("image/.*" application/pdf)
+                        #'+evil-ghostel--yank-media-data))
+  (when (boundp 'yank-media-preferred-types)
+    (setq-local yank-media-preferred-types
+                (buffer-local-value 'yank-media-preferred-types term))))
+
+(dolist (key '([drag-n-drop]
+               [mode-line drag-n-drop]
+               [header-line drag-n-drop]
+               [left-fringe drag-n-drop]
+               [right-fringe drag-n-drop]))
+  (define-key +evil-ghostel-view-mode-map key #'+evil-ghostel--drop))
+
 (defun +evil-ghostel--collect-keys (map prefix)
   "Return the keys under PREFIX that MAP binds to commands of its own.
 Remaps and evil's motions and operators stay with the view, which edits
@@ -784,6 +857,7 @@ the input itself."
           (buffer-disable-undo)
           (setq-local truncate-lines t
                       filter-buffer-substring-function #'ghostel--filter-buffer-substring)
+          (+evil-ghostel--setup-dnd term)
           (+evil-ghostel-view-mode 1)
           (evil-local-mode 1)
           (add-hook 'post-command-hook #'+evil-ghostel--post-command-h nil t)
