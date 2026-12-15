@@ -21,6 +21,12 @@
     }
   },
   "codex": {
-    "previousResponseId": true
+    "previousResponseId": true,
+    "models": [
+      {
+        "slug": "gpt-6.3-astra",
+        "lite": true
+      }
+    ]
   }
 }
