@@ -95,12 +95,12 @@
   :recipe (:host github :repo "srnnkls/ghostel" :branch "srnnkls"
            :files (:defaults "etc" "src" "vendor"
                    "build.zig" "build.zig.zon" "symbols.map"))
-  :pin "8138d12de553e7540944bfda23e7fa0d4d9679f6")
+  :pin "cd573fdb2bfc06fe16b897c4bace2daccee3cb63")
 
 (package! evil-ghostel
   :recipe (:host github :repo "srnnkls/ghostel" :branch "srnnkls"
            :files ("extensions/evil-ghostel/*.el"))
-  :pin "8138d12de553e7540944bfda23e7fa0d4d9679f6")
+  :pin "cd573fdb2bfc06fe16b897c4bace2daccee3cb63")
 
 (package! cooked
   :recipe (:host github :repo "vodik/cooked"

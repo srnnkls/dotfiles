@@ -454,6 +454,8 @@ command leaves for the terminal, turns it back off there instead."
     (let ((end (point)))
       (+evil-ghostel--insert-terminal (plist-get input :end) end-of-term)
       (set-marker +evil-ghostel--end end))
+    (when-let* ((width (plist-get input :width)))
+      (setq +evil-ghostel--width width))
     (+evil-ghostel--decorate)))
 
 (defun +evil-ghostel--sync ()
@@ -952,7 +954,7 @@ and the window keeps its place, following the bottom if it was there."
             (setq +evil-ghostel--merge t))
           (with-current-buffer term
             (setq +evil-ghostel--insert-from nil)))
-        (dolist (var '(face-remapping-alist mode-line-format header-line-format))
+        (dolist (var '(face-remapping-alist mode-line-format header-line-format line-spacing))
           (set (make-local-variable var) (buffer-local-value var term)))
         (dolist (hook '(window-state-change-functions window-size-change-functions))
           (dolist (fn (buffer-local-value hook term))
@@ -1089,12 +1091,22 @@ A prompt redrawn in place is missing for a frame."
         (apply fn args))
     (apply fn args)))
 
-(defun +evil-ghostel--render-window-a (fn buffer)
-  "Render BUFFER in the window of its view when no window shows it."
-  (or (funcall fn buffer)
-      (when-let* ((view (buffer-local-value '+evil-ghostel-view buffer))
-                  ((buffer-live-p view)))
-        (get-buffer-window view t))))
+(defun +evil-ghostel--windows-a (fn &optional buffer all-frames)
+  "Include windows showing a terminal's view alongside the terminal's own."
+  (let ((windows (funcall fn buffer all-frames))
+        extra)
+    (walk-windows
+     (lambda (window)
+       (let ((view (window-buffer window)))
+         (when (and (buffer-local-value '+evil-ghostel-view-mode view)
+                    (let ((term (buffer-local-value '+evil-ghostel--term view)))
+                      (and (buffer-live-p term)
+                           (or (null buffer) (eq term buffer))))
+                    (not (ghostel--daemon-dummy-frame-p (window-frame window)))
+                    (not (memq window windows)))
+           (push window extra))))
+     'no-minibuf all-frames)
+    (append windows (nreverse extra))))
 
 (defun +evil-ghostel--showing-term (window fn)
   "Call FN in the terminal while WINDOW shows it in place of its view.
@@ -1120,17 +1132,35 @@ Glyphs and sizes are measured only for a window showing the buffer."
 
 (defun +evil-ghostel--render-in-term-a (fn &rest args)
   "Render the terminal in its own buffer while its view holds the window."
-  (if (bound-and-true-p +evil-ghostel-view-mode)
-      (+evil-ghostel--showing-term
-       (selected-window) (lambda () (apply fn ghostel--term (cdr args))))
-    (apply fn args)))
+  (let ((window (selected-window)))
+    (if (buffer-local-value '+evil-ghostel-view-mode (window-buffer window))
+        (+evil-ghostel--showing-term
+         window
+         (lambda ()
+           (funcall fn ghostel--term
+                    (or (nth 1 args)
+                        ghostel--repair-pending
+                        (eq ghostel--input-mode 'line))
+                    (or (nth 2 args)
+                        ghostel--force-next-redraw))))
+      (apply fn args))))
 
 (defun +evil-ghostel--adjust-size-a (fn window &rest args)
   "Size the terminal to WINDOW while its view holds WINDOW."
-  (if (and (window-live-p window)
-           (buffer-local-value '+evil-ghostel-view-mode (window-buffer window)))
-      (let ((+evil-ghostel--leaving t))
-        (+evil-ghostel--showing-term window (lambda () (apply fn window args))))
+  (if-let* (((window-live-p window))
+            (view (window-buffer window))
+            ((buffer-local-value '+evil-ghostel-view-mode view))
+            (term (buffer-local-value '+evil-ghostel--term view))
+            ((buffer-live-p term)))
+      (let ((+evil-ghostel--leaving t)
+            (before (with-current-buffer term
+                      (list ghostel--term-cols ghostel--term-rows
+                            (buffer-chars-modified-tick)))))
+        (+evil-ghostel--showing-term window (lambda () (apply fn window args)))
+        (unless (equal before (with-current-buffer term
+                                (list ghostel--term-cols ghostel--term-rows
+                                      (buffer-chars-modified-tick))))
+          (+evil-ghostel--redraw-a term)))
     (apply fn window args)))
 
 (defun +evil-ghostel--in-term-a (fn &rest args)
@@ -1224,8 +1254,8 @@ elsewhere, so following the parked cell drags point below the input."
 (advice-add 'evil-ghostel--reset-cursor-point :around
             #'+evil-ghostel--reset-cursor-point-a)
 (advice-add 'ghostel--redraw-now :after #'+evil-ghostel--redraw-a)
-(advice-add 'ghostel--buffer-focused-p :around #'+evil-ghostel--focused-a)
-(advice-add 'ghostel--get-render-window :around #'+evil-ghostel--render-window-a)
+(advice-add 'ghostel-buffer-focused-p :around #'+evil-ghostel--focused-a)
+(advice-add 'ghostel--windows :around #'+evil-ghostel--windows-a)
 (advice-add 'ghostel--redraw :around #'+evil-ghostel--render-in-term-a '((depth . -100)))
 (advice-add 'ghostel--adjust-size :around #'+evil-ghostel--adjust-size-a)
 (advice-add 'evil-operator-range :filter-return #'+evil-ghostel--clamp-range-a)
