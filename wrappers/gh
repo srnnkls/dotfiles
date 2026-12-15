@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# gh, with `pr merge' held to green CI when git config `gh-merge.requireGreen'
+# is true.
+#
+# Green: an active ruleset requiring status checks on the base branch leaves
+# enforcement to GitHub. Otherwise, feature PR: at least one check, every check
+# passed or skipped. Release PR (head release-plz-* or release-please--*): the
+# base branch head has at least one GitHub Actions check run, all successful or
+# skipped.
+# Every other command, and `pr merge' without a policy, goes to gh as is.
+set -euo pipefail
+
+gh=""
+IFS=: read -ra dirs <<<"$PATH"
+for dir in "${dirs[@]}"; do
+    if [[ -x $dir/gh && ! $dir/gh -ef ${BASH_SOURCE[0]} ]]; then
+        gh=$dir/gh
+        break
+    fi
+done
+[[ -n $gh ]] || { echo "gh wrapper: no gh on PATH" >&2; exit 127; }
+
+[[ ${1:-} == pr && ${2:-} == merge ]] || exec "$gh" "$@"
+for arg in "$@"; do
+    [[ $arg == -h || $arg == --help ]] && exec "$gh" "$@"
+done
+
+require_green=$(git config --type=bool --get gh-merge.requireGreen) || {
+    status=$?
+    [[ $status -eq 1 ]] || exit "$status"
+    require_green=false
+}
+[[ $require_green == true ]] || exec "$gh" "$@"
+shift 2
+
+pr=""
+[[ $# -eq 0 || $1 == -* ]] || pr=$1
+
+target=${pr:-"the current branch's PR"}
+
+refuse() {
+    echo "gh pr merge: refusing to merge $target: $*" >&2
+    exit 1
+}
+
+repo_args=()
+args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+    case ${args[i]} in
+        -R | --repo) repo_args=(--repo "${args[i + 1]:-}") ;;
+        --repo=*) repo_args=("${args[i]}") ;;
+    esac
+done
+
+view=$("$gh" pr view ${pr:+"$pr"} "${repo_args[@]}" --json number,url,headRefName,baseRefName,state)
+state=$(jq -r .state <<<"$view")
+[[ $state == OPEN ]] || refuse "state is $state"
+number=$(jq -r .number <<<"$view")
+head=$(jq -r .headRefName <<<"$view")
+base=$(jq -r .baseRefName <<<"$view")
+repo=$(jq -r '.url | capture("github.com/(?<r>[^/]+/[^/]+)/pull/").r' <<<"$view")
+
+rules=$("$gh" api "repos/$repo/rules/branches/$base" 2>/dev/null) || rules='[]'
+if jq -e 'type == "array" and any(.[]; .type == "required_status_checks")' <<<"$rules" >/dev/null 2>&1; then
+    exec "$gh" pr merge "$@"
+fi
+
+if [[ $head == release-plz-* || $head == release-please--* ]]; then
+    runs=$("$gh" api "repos/$repo/commits/$base/check-runs?per_page=100" \
+        --jq '[.check_runs[] | select(.app.slug == "github-actions")
+               | {name, status, conclusion}]')
+    [[ $(jq length <<<"$runs") -gt 0 ]] ||
+        refuse "release PR, and $base head has no GitHub Actions check runs"
+    bad=$(jq -r '.[] | select(.status != "completed" or (.conclusion | IN("success", "skipped") | not))
+                 | "  \(.name): \(.conclusion // .status)"' <<<"$runs")
+    [[ -z $bad ]] || refuse "release PR, and $base head is not green:"$'\n'"$bad"
+else
+    checks=$("$gh" pr checks "$number" --repo "$repo" --json name,bucket 2>&1) || true
+    jq -e 'type == "array" and length > 0' <<<"$checks" >/dev/null 2>&1 ||
+        refuse "no checks: ${checks//$'\n'/ }"
+    bad=$(jq -r '.[] | select(.bucket != "pass" and .bucket != "skipping")
+                 | "  \(.name): \(.bucket)"' <<<"$checks")
+    [[ -z $bad ]] || refuse "checks not green:"$'\n'"$bad"
+fi
+
+exec "$gh" pr merge "$@"

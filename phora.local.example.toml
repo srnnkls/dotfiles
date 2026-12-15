@@ -4,6 +4,7 @@
 [targets]
 bin = { path = "~/.local/bin", sources.bin = {}, sources.tropos = { take = [{ "skills/peer/scripts/peer" = "peer" }, { "skills/issue/scripts/issue" = "issue" }] } }
 cargo = { path = "~/.cargo", sources = ["cargo"] }
+wrappers = { path = "~/.local/wrappers", sources = ["wrappers"] }
 claude = { path = "~/.claude", sources.claude = { collapse = false } }
 codex = { path = "~/.codex", sources.codex = { collapse = false } }
 fas = { path = "~/.config/fas", sources.fas = { collapse = false } }

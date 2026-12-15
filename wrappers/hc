@@ -7,7 +7,20 @@
 # Every other command, and a send this cannot help, goes to herdr-core as is.
 set -eu
 
-core=${HC_CORE:-herdr-core}
+core=${HC_CORE:-}
+if [ -z "$core" ]; then
+  set -f
+  IFS=:
+  for dir in $PATH; do
+    if [ -x "$dir/hc" ] && ! [ "$dir/hc" -ef "$0" ]; then
+      core=$dir/hc
+      break
+    fi
+  done
+  unset IFS
+  set +f
+  [ -n "$core" ] || { echo "hc wrapper: no hc on PATH" >&2; exit 127; }
+fi
 
 stash_key() {  # APP -> the hc key that stashes its draft, or nothing
   case $1 in
@@ -17,7 +30,7 @@ stash_key() {  # APP -> the hc key that stashes its draft, or nothing
 
 [ "${1:-}" = send ] || exec "$core" "$@"
 
-terminal= expect= force=
+terminal="" expect="" force=""
 shift
 skip=
 for arg in "$@"; do

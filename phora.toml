@@ -6,7 +6,8 @@ tropos = { repo = "srnnkls/tropos", branch = "main", transitive = true }
 tropos-fas = { repo = "srnnkls/tropos", branch = "main", transitive = true }
 moira = { repo = "srnnkls/moira", branch = "main", root = "rules/fas" }
 config = { path = ".", deploy = "link", include = ["/amethyst/", "/anax/", "/app-icons/", "/claude-code-proxy/", "/doom/", "/fnox/", "/gh/", "/ghostty/", "/git/", "/henia/", "/herdr/", "/karabiner/", "/linea/", "/mise/", "/nvim/", "/peer/", "/pitchfork/", "/ripgrep/", "/zellij/"], exclude = ["claude-code-proxy/README.md"] }
-bin = { path = ".", root = "bin", deploy = "link", include = ["emacsclient-server-edit", "emacs-server-up", "e", "ghostty-mode", "ghostty-new-tab", "emacs-open-pwd", "herdr-focused-cwd", "restore-app-icons", "gh-merge", "hc"] }
+bin = { path = ".", root = "bin", deploy = "link", include = ["emacsclient-server-edit", "emacs-server-up", "e", "ghostty-mode", "ghostty-new-tab", "emacs-open-pwd", "herdr-focused-cwd", "restore-app-icons"] }
+wrappers = { path = ".", root = "wrappers", deploy = "link" }
 cargo = { path = ".", root = "cargo", deploy = "link" }
 claude = { path = ".", root = "claude", deploy = "link" }
 codex = { path = ".", root = "codex", deploy = "link" }

@@ -68,6 +68,14 @@ deploy = "link"
 
 FAS rules then link into the working tree and take effect on save. Skills and harnesses remain copied Henia build output, so run `phora sync` after editing them.
 
+## Wrappers
+
+phora links these from `wrappers/` into `~/.local/wrappers`, which `.zprofile` puts ahead of the programs they wrap; each runs the next program of its name on `PATH`:
+
+| Wrapper | Does |
+|---------|------|
+| `gh` | With git config `gh-merge.requireGreen` true, `gh pr merge` merges only when CI is green; otherwise it passes through |
+| `hc` | Stashes a half-written prompt before `send` |
 ## Structure
 
 ```
@@ -78,5 +86,6 @@ FAS rules then link into the working tree and take effect on save. Skills and ha
 ├── apps/                     # Overrides merged into installed apps, such as Emacs.app's document types
 ├── <program>/                # One directory per program: claude/, doom/, mise/, zsh/, …
 ├── bin/                      # Scripts linked into ~/.local/bin, and the bootstrap entrypoint
+├── wrappers/                 # Wrappers linked into ~/.local/wrappers, ahead of the programs they wrap
 └── tests/                    # Scrut deployment checks, runner tests, and the bootstrap VM test
 ```

@@ -7,6 +7,7 @@ GOG_KEYRING_BACKEND = "keychain"
 
 [settings]
 experimental = true
+activate_shims = false
 idiomatic_version_file_enable_tools = []
 
 [settings.status]

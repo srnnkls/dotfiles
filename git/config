@@ -44,5 +44,7 @@
 
 [filter "codex-state"]
 	clean = awk -f ~/.config/git/codex-state.awk
+[gh-merge]
+	requireGreen = true
 [include]
 	path = config.local
