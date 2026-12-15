@@ -72,3 +72,14 @@ start=$(date +%s)
 cat ~/dotfiles/bin/bootstrap | bash >~/bootstrap.log 2>&1; rc=$?
 echo "bootstrap exit $rc after $(( ($(date +%s) - start) / 60 )) min" >>~/bootstrap.log
 tail -40 ~/bootstrap.log' | tee /dev/stderr | tail -1 | grep -q '^bootstrap exit 0 '
+
+# Post-bootstrap: an interactive shell starts without errors and no deployed
+# link dangles. Verdicts travel in the output for the same Tailscale reason.
+post="$(vm 'script -q /dev/null zsh -i -c exit </dev/null 2>&1 | grep -E ":[0-9]+: |^zsh: |command not found|[Nn]o such file|parse error"
+{ find ~ -maxdepth 2 -type l; find ~/.local/bin ~/.config ~/.cargo ~/.claude ~/.codex ~/Library/LaunchAgents -type l 2>/dev/null; } |
+  while IFS= read -r link; do
+    case $(readlink "$link") in "$HOME"/dotfiles/*) [ -e "$link" ] || echo "dangling: $link" ;; esac
+  done
+echo post-bootstrap checks done')"
+printf '%s\n' "$post"
+[ "$post" = "post-bootstrap checks done" ]
