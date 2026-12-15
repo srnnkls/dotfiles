@@ -1,20 +1,14 @@
-.cache/
-
-# fnox age cache (machine-local, holds resolved secrets)
+# Machine-local overrides
 *.local.toml
-
-# Lock files
-claude/hooks/uv.lock
-
-__pycache__
-/.DS_Store
-/resources/
-/.nvimlog
-/.worktrees/
-/phora.local.lock
-/phora.lock
-
 *.local.el
-omp/config.yml.lock
 /git/config.local
 claude/settings.local.json
+/resources/
+
+/phora.lock
+/phora.local.lock
+omp/config.yml.lock
+__pycache__
+/.DS_Store
+/.nvimlog
+/.worktrees/
