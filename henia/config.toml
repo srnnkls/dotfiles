@@ -74,6 +74,7 @@ SessionStart = [
   { hooks = [{ type = "command", command = "fas eval --harness claude" }] },
   { hooks = [{ type = "command", command = "/usr/bin/python3 \"$HOME/.claude/hooks/herdr-cwd.py\"", timeout = 2 }] },
   { hooks = [{ type = "command", command = "limen hook claude", timeout = 5 }] },
+  { hooks = [{ type = "command", command = '''command -v mise >/dev/null && echo 'eval "$(mise hook-env -q -s "${SHELL##*/}" 2>/dev/null)"' >> "$CLAUDE_ENV_FILE"''', timeout = 5 }] },
   { matcher = "^(startup|resume|clear|compact|fork)$", hooks = [{ type = "command", command = "bash \"$HOME/.claude/hooks/herdr-agent-state.sh\" session", timeout = 10 }] },
 ]
 UserPromptSubmit = [
