@@ -1,5 +1,5 @@
 # peer user layer: routes served by the local claude-code-proxy (ANTHROPIC_BASE_URL=http://127.0.0.1:18765).
-# Install at ${XDG_CONFIG_HOME:-$HOME/.config}/peer/reviewers.yaml. Entries add to Tropos's registry; a same-id entry replaces Tropos's.
+# Entries add to Tropos's registry; a same-id entry replaces Tropos's.
 reviewers:
   - id: claude-gpt5.6-sol
     harness: claude

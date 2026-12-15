@@ -7,35 +7,10 @@ cargo = { path = "~/.cargo", sources = ["cargo"] }
 wrappers = { path = "~/.local/wrappers", sources = ["wrappers"] }
 claude = { path = "~/.claude", sources.claude = { collapse = false } }
 codex = { path = "~/.codex", sources.codex = { collapse = false } }
+config = { path = "~/.config", sources.config = { collapse = false } }
+doom = { path = "~/.config", sources.doom = { collapse = true } }
 fas = { path = "~/.config/fas", sources.fas = { collapse = false } }
-fas-rules = { path = "~/.config/fas/rules", sources.tropos-fas = { offer = "fas" } }
+fas-rules = { path = "~/.config/fas/rules", sources.tropos = { offer = "fas" } }
 fas-moira = { path = "~/.config/fas/rules/moira", sources = ["moira"] }
-launchd = { path = "~/Library/LaunchAgents", sources.launchd = { collapse = false } }
 omp = { path = "~/.omp/agent", sources.omp = { collapse = false } }
 zsh = { path = "~", sources.zsh = { collapse = false } }
-
-[targets.config]
-path = "~/.config"
-
-[targets.config.sources.config]
-collapse = false
-take = [
-  "amethyst/",
-  "anax/",
-  "app-icons/",
-  "claude-code-proxy/",
-  "doom/",
-  "fnox/",
-  "gh/config.yml",
-  "ghostty/",
-  "git/",
-  "henia/",
-  "herdr/",
-  "karabiner/",
-  "mise/",
-  "nvim/",
-  "peer/",
-  "pitchfork/",
-  "ripgrep/",
-  "zellij/",
-]

@@ -2,16 +2,7 @@
 
 Personal configuration files deployed with [phora](https://github.com/srnnkls/phora), together with the [Tropos](https://github.com/srnnkls/tropos) skills compiled by [henia](https://github.com/srnnkls/henia).
 
-## Contents
-
-| Config    | Description                                                                                           |
-|-----------|-------------------------------------------------------------------------------------------------------|
-| `claude/` | [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) configuration |
-| `mise/`   | [mise](https://mise.jdx.dev/) global tools, tasks and machine bootstrap                               |
-| `fas/`    | [fas](https://github.com/srnnkls/fas) configuration; rules come from Tropos                           |
-| `doom/`   | [Doom Emacs](https://github.com/doomemacs/core) configuration                                         |
-
-Each program has one directory at the top level. `phora.toml` decides where it lands: the `config` source's `include` list goes to `~/.config`, and every other source names its own destination, such as `claude/` to `~/.claude` or `zsh/` to `~`.
+Each program has one directory at the top level. `phora.toml` declares the sources and `phora.local.toml` their destinations: the `config` source goes to `~/.config`, `doom/` to `~/.config/doom`, `claude/` to `~/.claude`, `zsh/` to `~`.
 
 ## Getting Started
 
@@ -52,21 +43,31 @@ Secrets from the `getml-onepass` provider need the 1Password app signed in with 
 
 ## Tropos
 
-A phora sync builds the pinned Tropos package with Henia, deploys the compiled Claude and Codex harnesses, and runs `phora verify`. Advance Tropos with `phora update tropos --prune`.
+phora deploys two parts of the pinned Tropos package: its FAS rules into `~/.config/fas/rules`, and the `peer` and `issue` scripts into `~/.local/bin`. Advance the pin with `phora update tropos --prune`. The skills and the Claude and Codex harnesses come from `henia sync --global`, which the `bootstrap` mise task runs after the phora sync; `henia/config.toml` declares that build's Tropos dependency.
 
-To work on Tropos live, override both sources in `phora.local.toml`:
+To work on Tropos live, override the source in `phora.local.toml`:
 
 ```toml
 [sources.tropos]
 path = "~/projects/tropos"
 deploy = "link"
-
-[sources.tropos-fas]
-path = "~/projects/tropos"
-deploy = "link"
 ```
 
-FAS rules then link into the working tree and take effect on save. Skills and harnesses remain copied Henia build output, so run `phora sync` after editing them.
+FAS rules and scripts then link into the working tree and take effect on save. Henia reads the same checkout when `~/.config/henia/config.local.toml` sets `[dependencies.tropos]` to `path = "~/projects/tropos"`; its skills and harnesses stay copied build output, so run `henia sync --global` after editing them.
+
+## Scripts
+
+phora links these from `bin/` into `~/.local/bin`:
+
+| Script | Does |
+|--------|------|
+| `e` | Opens files in the Emacs server, starting Emacs when none answers; `--phone` uses the phone layout, `--gui` a GUI frame |
+| `emacs-server-up` | Starts Emacs.app unless an Emacs server answers |
+| `emacsclient-server-edit` | Runs `emacsclient` after recording the frontmost app and window layout for the edit to return to |
+| `ghostty-mode` | Switches whether Ghostty or Emacs owns the super key |
+| `ghostty-new-tab` | Opens a Ghostty tab in the directory of the focused Herdr pane |
+| `herdr-focused-cwd` | Prints the working directory of the Herdr pane focused in the session a terminal title names |
+| `restore-app-icons` | Replaces app icons with the PNGs in `~/.config/app-icons` |
 
 ## Wrappers
 
@@ -76,11 +77,12 @@ phora links these from `wrappers/` into `~/.local/wrappers`, which `.zprofile` p
 |---------|------|
 | `gh` | With git config `gh-merge.requireGreen` true, `gh pr merge` merges only when CI is green; otherwise it passes through |
 | `hc` | Stashes a half-written prompt before `send` |
+
 ## Structure
 
 ```
 .
-├── phora.toml                # Sources, the Henia build of Tropos, hooks
+├── phora.toml                # Sources and sync hooks
 ├── phora.local.example.toml  # Home destinations; copy to phora.local.toml
 ├── hk.pkl                    # Pre-commit secret scan
 ├── apps/                     # Overrides merged into installed apps, such as Emacs.app's document types
