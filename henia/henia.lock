@@ -17,9 +17,9 @@ name = "limen"
 resolved = "main"
 
 [[sources]]
-commit = "613f0bbcd3a9f2598792655d254e027bc9f57b81"
+commit = "43f97acdb513d9361ec7014b837f0051493852eb"
 config_digest = "blake3:249a8d4b1380a7b4910f6ab5d2f2150a86658233959f1cb28062981b427ce8d5"
-digest = "blake3:aa4f851c738072d04f2126b1b506b0ec27e6edc580908a52a7409f9ed34c1107"
+digest = "blake3:56f256786d7cb7df8d6d0b62361800bcfd0123d71e19f918c56dca6f82c7da08"
 git = "https://github.com/srnnkls/loqui.git"
 name = "loqui"
 resolved = "main"
