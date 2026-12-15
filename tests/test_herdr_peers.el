@@ -3,7 +3,7 @@
 ;;; Commentary:
 
 ;; Run with:
-;;   emacs -Q --batch -l tests/test_herdr_peers.el -f ert-run-tests-batch-and-exit
+;;   emacs -Q --batch -l tests/bootstrap.el -l tests/test_herdr_peers.el -f ert-run-tests-batch-and-exit
 
 ;;; Code:
 
@@ -12,13 +12,12 @@
 (require 'subr-x)
 
 (defvar herdr-status--entries nil)
-(defvar herdr-status--session-records nil)
 (defvar herdr-status-counted-states '("working" "blocked"))
 (defvar herdr-status-state-order '("working" "blocked" "idle" "done"))
 (defvar herdr-status-attached-glyph "▎")
 (defvar peers-test--sections nil)
 (defvar peers-test--rows nil)
-(defvar peers-test--closed nil)
+(defvar peers-test--stopped nil)
 
 (cl-defstruct peers-test-section type value parent)
 
@@ -77,13 +76,6 @@
 (defun herdr-status--state-column (entry)
   (format "[%s]" (herdr-status--state entry)))
 
-(defun herdr-status--snapshot-index (field key servers)
-  (let ((table (make-hash-table :test #'equal)))
-    (dolist (server servers table)
-      (dolist (record (alist-get field (alist-get 'snapshot server)))
-        (puthash (cons (alist-get 'key server) (alist-get key record))
-                 record table)))))
-
 (defun herdr-status--agents (entries)
   (cl-remove-if-not (lambda (entry) (alist-get 'agent entry)) entries))
 
@@ -93,148 +85,114 @@
 
 (defun herdr-status--insert-body (_entry &rest _) nil)
 (defun herdr-status-refresh () nil)
-(defun herdr-api-tab-close (tab-id) (push tab-id peers-test--closed))
+(defun herdr-agent-stop (target) (push target peers-test--stopped))
+
+(provide 'magit-section)
 
 (load (expand-file-name "../doom/lisp/+herdr-peers.el"
                         (file-name-directory (or load-file-name buffer-file-name)))
       nil t)
 
-;;; A workspace holding one dispatcher and one round of two peers
+;;; One dispatcher and the peers it started
 
-(defun peers-test--agent (pane tab &rest props)
+(defun peers-test--agent (terminal &rest props)
+  "Return an agent entry on TERMINAL, PROPS taking precedence."
   (copy-tree
    (append props
            `((agent . "claude")
              (server_key . "/socket")
-             (pane_id . ,pane)
-             (name . ,pane)
-             (terminal_id . ,(concat "term_" pane))
-             (tab_id . ,tab)
-             (workspace_id . ,(car (split-string tab ":")))
+             (terminal_id . ,terminal)
+             (name . ,terminal)
              (agent_status . "idle")
              (cwd . "/p/tropos")))))
 
-(defun peers-test--tabs (&rest tabs)
-  "Publish TABS, each a list of tab id, label, and number, as the snapshot."
-  (setq herdr-status--session-records
-        `(((key . "/socket")
-           (reachable . t)
-           (snapshot . ((tabs . ,(mapcar (lambda (tab)
-                                           `((tab_id . ,(nth 0 tab))
-                                             (label . ,(nth 1 tab))
-                                             (number . ,(nth 2 tab))))
-                                         tabs))
-                        (workspaces . nil)))))))
+(defun peers-test--peer (terminal parent round &rest props)
+  "Return a peer on TERMINAL that PARENT started in ROUND, PROPS taking precedence."
+  (apply #'peers-test--agent terminal
+         (append props
+                 `((parent . ,parent)
+                   (tokens . ((source . "peer") (round . ,round)))))))
 
-(defun peers-test--reset ()
+(defun peers-test--reset (&rest entries)
+  "Publish ENTRIES as the dashboard's snapshot."
   (setq peers-test--sections nil
         peers-test--rows nil
-        peers-test--closed nil
+        peers-test--stopped nil
         peers-test--current-section nil
-        herdr-status--entries nil))
-
-(defun peers-test--tabs-index ()
-  (herdr-status--snapshot-index 'tabs 'tab_id herdr-status--session-records))
+        herdr-status--entries entries))
 
 (defun peers-test--one-round ()
-  "Publish a dispatcher and a settled two-peer round beside it."
-  (peers-test--reset)
-  (peers-test--tabs '("w1:t1" "1" 1) '("w1:t2" "peer-tropos-review" 2))
-  (setq herdr-status--entries
-        (list (peers-test--agent "w1:p1" "w1:t1")
-              (peers-test--agent "w1:p2" "w1:t2"
-                                 '(tokens . ((peer . "codex-high")
-                                             (role . "reviewer")
-                                             (status . "ok"))))
-              (peers-test--agent "w1:p3" "w1:t2"
-                                 '(tokens . ((peer . "gemini")
-                                             (role . "reviewer")
-                                             (status . "error")))))))
+  "Publish a dispatcher and a settled two-peer round it started."
+  (peers-test--reset
+   (peers-test--agent "t1")
+   (peers-test--peer "t2" "t1" "tropos-review"
+                     '(tokens . ((source . "peer") (round . "tropos-review")
+                                 (report . "written"))))
+   (peers-test--peer "t3" "t1" "tropos-review")))
 
-(ert-deftest peers-nest-under-the-agent-that-dispatched-them ()
+(defun peers-test--rounds (entry)
+  "Return ENTRY's rounds as (ROUND . MEMBER-LABELS)."
+  (mapcar (lambda (round)
+            (cons (car round) (mapcar #'herdr--entry-label (cdr round))))
+          (+herdr-peers-of entry herdr-status--entries)))
+
+(ert-deftest peers-nest-under-the-terminal-that-started-them ()
   (peers-test--one-round)
-  (let* ((tabs (peers-test--tabs-index))
-         (entries herdr-status--entries)
-         (rounds (+herdr-peers-of (nth 0 entries) entries tabs)))
-    (should (= (length rounds) 1))
-    (should (equal (alist-get 'label (car (car rounds))) "peer-tropos-review"))
-    (should (equal (mapcar #'herdr--entry-label (cdr (car rounds)))
-                   '("w1:p2" "w1:p3")))
-    (should-not (+herdr-peers-of (nth 1 entries) entries tabs))))
+  (should (equal (peers-test--rounds (nth 0 herdr-status--entries))
+                 '(("tropos-review" "t2" "t3"))))
+  (should-not (peers-test--rounds (nth 1 herdr-status--entries))))
 
-(ert-deftest peers-outside-a-peer-tab-are-not-peers ()
-  (peers-test--reset)
-  (peers-test--tabs '("w1:t1" "1" 1) '("w1:t2" "scratch" 2))
-  (setq herdr-status--entries
-        (list (peers-test--agent "w1:p1" "w1:t1")
-              (peers-test--agent "w1:p2" "w1:t2")))
-  (should-not (+herdr-peers-of (car herdr-status--entries)
-                               herdr-status--entries
-                               (peers-test--tabs-index)))
+(ert-deftest peers-group-into-rounds-in-the-order-they-appear ()
+  (peers-test--reset
+   (peers-test--agent "t1")
+   (peers-test--peer "t2" "t1" "tropos-scope")
+   (peers-test--peer "t3" "t1" "tropos-review")
+   (peers-test--peer "t4" "t1" "tropos-scope"))
+  (should (equal (peers-test--rounds (car herdr-status--entries))
+                 '(("tropos-scope" "t2" "t4") ("tropos-review" "t3")))))
+
+(ert-deftest peers-are-only-children-labelled-as-peers ()
+  (peers-test--reset
+   (peers-test--agent "t1")
+   (peers-test--agent "t2" '(parent . "t1"))
+   (peers-test--agent "t3" '(parent . "t1") '(tokens . ((round . "tropos-review"))))
+   (peers-test--agent "t4" '(parent . "t1") '(tokens . ((source . "peer")))))
+  (should-not (peers-test--rounds (car herdr-status--entries)))
   (with-temp-buffer
     (+herdr-peers--insert (car herdr-status--entries))
     (should (equal (buffer-string) ""))
     (should-not peers-test--sections))
   (should (equal (mapcar #'herdr--entry-label
                          (herdr-status--agents herdr-status--entries))
-                 '("w1:p1" "w1:p2"))))
+                 '("t1" "t2" "t3" "t4"))))
+
+(ert-deftest peers-belong-to-their-parent-on-its-own-server ()
+  (peers-test--reset
+   (peers-test--agent "t1")
+   (peers-test--agent "t1" '(server_key . "/other"))
+   (peers-test--peer "t2" "t1" "tropos-review" '(server_key . "/other")))
+  (should-not (peers-test--rounds (nth 0 herdr-status--entries)))
+  (should (equal (peers-test--rounds (nth 1 herdr-status--entries))
+                 '(("tropos-review" "t2")))))
 
 (ert-deftest peers-leave-the-flat-agent-list ()
   (peers-test--one-round)
   (should (equal (mapcar #'herdr--entry-label
                          (herdr-status--agents herdr-status--entries))
-                 '("w1:p1"))))
+                 '("t1"))))
 
-(ert-deftest peers-in-another-workspace-belong-to-nobody-here ()
-  (peers-test--reset)
-  (peers-test--tabs '("w1:t1" "1" 1) '("w2:t1" "peer-sira-scope" 1))
-  (setq herdr-status--entries
-        (list (peers-test--agent "w1:p1" "w1:t1")
-              (peers-test--agent "w2:p1" "w2:t1")))
-  (should-not (+herdr-peers-of (car herdr-status--entries)
-                               herdr-status--entries
-                               (peers-test--tabs-index)))
-  (should (= (length (herdr-status--agents herdr-status--entries)) 2)))
-
-(ert-deftest peers-follow-the-working-directory-of-their-dispatcher ()
-  (peers-test--reset)
-  (peers-test--tabs '("w1:t1" "1" 1) '("w1:t2" "2" 2)
-                    '("w1:t3" "peer-tropos-review" 3)
-                    '("w1:t4" "peer-herdr-scope" 4))
-  (setq herdr-status--entries
-        (list (peers-test--agent "w1:p1" "w1:t1" '(cwd . "/p/tropos"))
-              (peers-test--agent "w1:p2" "w1:t2" '(cwd . "/p/herdr"))
-              (peers-test--agent "w1:p3" "w1:t3" '(cwd . "/p/tropos"))
-              (peers-test--agent "w1:p4" "w1:t4" '(cwd . "/p/herdr"))))
-  (let ((tabs (peers-test--tabs-index))
-        (entries herdr-status--entries))
-    (should (equal (mapcar (lambda (round) (alist-get 'label (car round)))
-                           (+herdr-peers-of (nth 0 entries) entries tabs))
-                   '("peer-tropos-review")))
-    (should (equal (mapcar (lambda (round) (alist-get 'label (car round)))
-                           (+herdr-peers-of (nth 1 entries) entries tabs))
-                   '("peer-herdr-scope")))))
-
-(ert-deftest peers-matching-no-dispatcher-directory-show-under-each ()
-  (peers-test--reset)
-  (peers-test--tabs '("w1:t1" "1" 1) '("w1:t2" "2" 2)
-                    '("w1:t3" "peer-tropos-review" 3))
-  (setq herdr-status--entries
-        (list (peers-test--agent "w1:p1" "w1:t1" '(cwd . "/p/tropos"))
-              (peers-test--agent "w1:p2" "w1:t2" '(cwd . "/p/herdr"))
-              (peers-test--agent "w1:p3" "w1:t3"
-                                 '(cwd . "/p/tropos/.worktrees/review"))))
-  (let ((tabs (peers-test--tabs-index))
-        (entries herdr-status--entries))
-    (dolist (dispatcher (list (nth 0 entries) (nth 1 entries)))
-      (should (equal (mapcar #'herdr--entry-label
-                             (cdr (car (+herdr-peers-of dispatcher entries tabs))))
-                     '("w1:p3"))))))
+(ert-deftest peers-whose-parent-is-gone-stay-in-the-flat-agent-list ()
+  (peers-test--reset
+   (peers-test--agent "t1")
+   (peers-test--peer "t2" "t9" "tropos-review"))
+  (should (equal (mapcar #'herdr--entry-label
+                         (herdr-status--agents herdr-status--entries))
+                 '("t1" "t2"))))
 
 ;;; What the round says about itself
 
 (defun peers-test--render (entry)
-  "Return the lines drawing ENTRY's peers, most recent section first."
+  "Return the lines drawing ENTRY's peers."
   (with-temp-buffer
     (+herdr-peers--insert entry)
     (split-string (substring-no-properties (buffer-string)) "\n" t)))
@@ -243,97 +201,104 @@
   (peers-test--one-round)
   (let ((lines (peers-test--render (car herdr-status--entries))))
     (should (equal (nth 0 lines) " [idle] Peers  · 2 peers  · settled"))
-    (should (string-match-p "\\` \\[idle\\]   peer-tropos-review  · 2 peers  · settled  · 1 ok · 1 error\\'"
-                            (nth 1 lines))))
+    (should (equal (nth 1 lines)
+                   " [idle]   tropos-review  · 2 peers  · settled  · 1 report")))
   (should (equal (mapcar #'car (reverse peers-test--sections))
                  '(+herdr-peers +herdr-peers-round)))
+  (should (equal (mapcar #'cadr (reverse peers-test--sections))
+                 '(("/socket" . "t1") ("t1" . "tropos-review"))))
   (should (cl-every (lambda (section) (eq (nth 2 section) t)) peers-test--sections))
   (should (equal (mapcar #'herdr--entry-label (reverse peers-test--rows))
-                 '("w1:p2" "w1:p3"))))
+                 '("t2" "t3"))))
 
 (ert-deftest peers-a-working-round-stays-open-and-carries-its-state ()
   (peers-test--one-round)
   (setf (alist-get 'agent_status (nth 1 herdr-status--entries)) "working")
   (let ((lines (peers-test--render (car herdr-status--entries))))
     (should (equal (nth 0 lines) " [working] Peers  · 2 peers  · 1 working"))
-    (should (string-prefix-p " [working]   peer-tropos-review" (nth 1 lines)))
+    (should (string-prefix-p " [working]   tropos-review" (nth 1 lines)))
     (should-not (string-match-p "settled" (string-join lines))))
   (should (cl-every (lambda (section) (null (nth 2 section))) peers-test--sections)))
 
 (ert-deftest peers-several-rounds-share-one-peers-section ()
-  (peers-test--reset)
-  (peers-test--tabs '("w1:t1" "1" 1) '("w1:t2" "peer-tropos-review" 2)
-                    '("w1:t3" "peer-tropos-scope" 3))
-  (setq herdr-status--entries
-        (list (peers-test--agent "w1:p1" "w1:t1")
-              (peers-test--agent "w1:p2" "w1:t2" '(agent_status . "blocked"))
-              (peers-test--agent "w1:p3" "w1:t3")))
+  (peers-test--reset
+   (peers-test--agent "t1")
+   (peers-test--peer "t2" "t1" "tropos-review" '(agent_status . "blocked"))
+   (peers-test--peer "t3" "t1" "tropos-scope"))
   (let ((lines (peers-test--render (car herdr-status--entries))))
     (should (equal (nth 0 lines)
                    " [blocked] Peers  · 2 rounds  · 2 peers  · 1 blocked"))
-    (should (string-prefix-p " [blocked]   peer-tropos-review" (nth 1 lines)))
-    (should (string-prefix-p " [idle]   peer-tropos-scope" (nth 3 lines)))))
+    (should (string-prefix-p " [blocked]   tropos-review" (nth 1 lines)))
+    (should (string-prefix-p " [idle]   tropos-scope" (nth 3 lines)))))
 
-;;; Closing what a round left behind
+(ert-deftest peers-a-row-without-an-agent-draws-no-peers ()
+  (peers-test--one-round)
+  (should-not (peers-test--render
+               (cl-remove 'agent (car herdr-status--entries) :key #'car))))
+
+;;; Closing a round
 
 (defun peers-test--close (section &optional force)
   (let ((peers-test--current-section section))
     (cl-letf (((symbol-function 'yes-or-no-p) (lambda (&rest _) t)))
       (+herdr-peers/close-round force))))
 
+(defun peers-test--round-section (round)
+  (make-peers-test-section :type '+herdr-peers-round :value (cons "t1" round)))
+
 (ert-deftest peers-a-settled-round-is-closed-from-the-dashboard ()
   (peers-test--one-round)
-  (peers-test--close (make-peers-test-section
-                      :type '+herdr-peers-round :value '("/socket" . "w1:t2")))
-  (should (equal peers-test--closed '("w1:t2"))))
+  (peers-test--close (peers-test--round-section "tropos-review"))
+  (should (equal (reverse peers-test--stopped)
+                 '(("/socket" . "t2") ("/socket" . "t3")))))
+
+(ert-deftest peers-closing-a-round-leaves-the-others ()
+  (peers-test--reset
+   (peers-test--agent "t1")
+   (peers-test--peer "t2" "t1" "tropos-review")
+   (peers-test--peer "t3" "t1" "tropos-scope")
+   (peers-test--peer "t4" "t9" "tropos-review"))
+  (peers-test--close (peers-test--round-section "tropos-review"))
+  (should (equal peers-test--stopped '(("/socket" . "t2")))))
 
 (ert-deftest peers-a-round-under-a-peer-row-is-the-one-closed ()
   (peers-test--one-round)
-  (let ((round (make-peers-test-section
-                :type '+herdr-peers-round :value '("/socket" . "w1:t2"))))
-    (peers-test--close (make-peers-test-section
-                        :type 'herdr-status-agent :parent round)))
-  (should (equal peers-test--closed '("w1:t2"))))
+  (peers-test--close (make-peers-test-section
+                      :type 'herdr-status-agent
+                      :parent (peers-test--round-section "tropos-review")))
+  (should (= (length peers-test--stopped) 2)))
 
 (ert-deftest peers-a-working-round-is-closed-only-on-insistence ()
   (peers-test--one-round)
   (setf (alist-get 'agent_status (nth 1 herdr-status--entries)) "blocked")
-  (let ((section (make-peers-test-section
-                  :type '+herdr-peers-round :value '("/socket" . "w1:t2"))))
+  (let ((section (peers-test--round-section "tropos-review")))
     (should-error (peers-test--close section) :type 'user-error)
-    (should-not peers-test--closed)
+    (should-not peers-test--stopped)
     (peers-test--close section t)
-    (should (equal peers-test--closed '("w1:t2")))))
+    (should (= (length peers-test--stopped) 2))))
 
 (ert-deftest peers-the-peers-heading-closes-the-only-round-under-it ()
   (peers-test--one-round)
   (peers-test--close (make-peers-test-section
-                      :type '+herdr-peers :value '("/socket" . "term_w1:p1")))
-  (should (equal peers-test--closed '("w1:t2"))))
+                      :type '+herdr-peers :value '("/socket" . "t1")))
+  (should (= (length peers-test--stopped) 2)))
 
 (ert-deftest peers-the-peers-heading-asks-which-round-when-several ()
-  (peers-test--reset)
-  (peers-test--tabs '("w1:t1" "1" 1) '("w1:t2" "peer-tropos-review" 2)
-                    '("w1:t3" "peer-tropos-scope" 3))
-  (setq herdr-status--entries
-        (list (peers-test--agent "w1:p1" "w1:t1")
-              (peers-test--agent "w1:p2" "w1:t2")
-              (peers-test--agent "w1:p3" "w1:t3")))
+  (peers-test--reset
+   (peers-test--agent "t1")
+   (peers-test--peer "t2" "t1" "tropos-review")
+   (peers-test--peer "t3" "t1" "tropos-scope"))
   (should-error (peers-test--close (make-peers-test-section
-                                    :type '+herdr-peers
-                                    :value '("/socket" . "term_w1:p1")))
+                                    :type '+herdr-peers :value '("/socket" . "t1")))
                 :type 'user-error)
-  (should-not peers-test--closed))
+  (should-not peers-test--stopped))
 
 (ert-deftest peers-a-row-outside-a-round-closes-nothing ()
   (peers-test--one-round)
-  (should-error (peers-test--close (make-peers-test-section
-                                    :type 'herdr-status-agent))
+  (should-error (peers-test--close (make-peers-test-section :type 'herdr-status-agent))
                 :type 'user-error)
-  (should-error (peers-test--close (make-peers-test-section
-                                    :type '+herdr-peers-round
-                                    :value '("/socket" . "w1:t9")))
+  (should-error (peers-test--close (peers-test--round-section "gone"))
                 :type 'user-error)
-  (should-not peers-test--closed))
+  (should-not peers-test--stopped))
 
 ;;; test_herdr_peers.el ends here

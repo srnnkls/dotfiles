@@ -23,7 +23,7 @@ current() {
 # USR2 is the one signal Ghostty reloads on; every other one crashes it.
 reload() {
     pid=$(pgrep -x ghostty) || return 0
-    kill -s USR2 $pid || echo "ghostty-mode: could not signal Ghostty ($pid)" >&2
+    kill -s USR2 "$pid" || echo "ghostty-mode: could not signal Ghostty ($pid)" >&2
 }
 
 # Karabiner's per-mode keys read this variable; the link stays the source of truth.

@@ -3,7 +3,7 @@
 ;;; Commentary:
 
 ;; Run with:
-;;   emacs -Q --batch -l tests/test_embark_mru.el -f ert-run-tests-batch-and-exit
+;;   emacs -Q --batch -l tests/bootstrap.el -l tests/test_embark_mru.el -f ert-run-tests-batch-and-exit
 
 ;;; Code:
 
@@ -20,6 +20,7 @@
   (setq mru-test--dwim (list arg (copy-sequence embark-default-action-overrides))))
 (defun +embark-set-window () (interactive))
 
+(provide 'embark)
 (load (expand-file-name "../doom/lisp/+embark.el"
                         (file-name-directory (or load-file-name buffer-file-name)))
       nil t)

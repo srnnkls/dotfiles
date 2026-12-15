@@ -3,7 +3,7 @@
 ;;; Commentary:
 
 ;; Run with:
-;;   emacs -Q --batch -l tests/test_workspaces.el -f ert-run-tests-batch-and-exit
+;;   emacs -Q --batch -l tests/bootstrap.el -l tests/test_workspaces.el -f ert-run-tests-batch-and-exit
 
 ;;; Code:
 
@@ -15,9 +15,6 @@
 (defvar +workspace-new-functions nil)
 (defvar pins-test--workspaces nil)
 (defvar pins-test--current "main")
-(defvar pins-test--prompts 0)
-(defvar herdr-attach-session-workspace nil)
-(defvar herdr-attach-session-workspace-policy 'mirror)
 
 (cl-defstruct pins-persp name params)
 
@@ -65,6 +62,8 @@
 (defun herdr-default-workspace-label (directory)
   (file-name-nondirectory (directory-file-name (expand-file-name directory))))
 (defun herdr--entry-buffer (_entry) nil)
+(defun herdr-entry-directory (entry)
+  (or (alist-get 'foreground_cwd entry) (alist-get 'cwd entry)))
 (defun +workspace--tabline (&optional names)
   (mapconcat #'identity
              (cl-loop for name in (or names (+workspace-list-names))
@@ -73,6 +72,7 @@
              " "))
 
 (provide 'herdr)
+(provide 'projectile)
 (load (expand-file-name "../doom/lisp/+workspaces.el"
                         (file-name-directory (or load-file-name buffer-file-name)))
       nil t)
@@ -82,9 +82,11 @@
 (defvar pins-test--repo nil)
 (defvar pins-test--worktree nil)
 (defvar pins-test--other nil)
+(defvar pins-test--sibling nil)
 
 (defun pins-test--setup ()
-  "Build a repository with a linked worktree, and a second one beside it."
+  "Build a repository with linked worktrees, and a second one beside it.
+One worktree sits in the repository's .worktrees, one beside the repository."
   (let* ((tmp (make-temp-file "pins-test" t))
          (repo (expand-file-name "phora" tmp))
          (other (expand-file-name "kestrel" tmp)))
@@ -96,52 +98,22 @@
           (unless (zerop (call-process-shell-command command nil nil))
             (error "Setup failed in %s: %s" dir command)))))
     (let ((default-directory (file-name-as-directory repo)))
-      (unless (zerop (call-process-shell-command
-                      "git worktree add -q -b fix .worktrees/fix" nil nil))
-        (error "Setup failed: git worktree add")))
+      (dolist (command '("git worktree add -q -b fix .worktrees/fix"
+                         "git worktree add -q -b spike ../phora-spike"))
+        (unless (zerop (call-process-shell-command command nil nil))
+          (error "Setup failed: %s" command))))
     (setq pins-test--repo (file-name-as-directory repo)
           pins-test--other (file-name-as-directory other)
+          pins-test--sibling (file-name-as-directory
+                              (expand-file-name "phora-spike" tmp))
           pins-test--worktree (file-name-as-directory
                                (expand-file-name ".worktrees/fix" repo)))))
 
 (defun pins-test--reset ()
   (setq pins-test--workspaces nil
         pins-test--current "main"
-        pins-test--prompts 0
         pins-test--removed nil)
   (+workspace-new "main"))
-
-(defun pins-test--attach-session (layout)
-  "Run over LAYOUT what `herdr-attach-session' does, counting prompts."
-  (cl-letf (((symbol-function 'read-multiple-choice)
-             (lambda (_prompt choices &rest _)
-               (cl-incf pins-test--prompts)
-               (car choices))))
-    (dolist (group layout)
-      (let* ((entries (cdr group))
-             (herdr-attach-session-workspace
-              (funcall herdr-workspace-open-function
-                       (car group)
-                       (alist-get 'cwd (car entries)))))
-        (dolist (entry entries)
-          (+ws-pin--attach-a
-           (lambda (e) (get-buffer-create (format "*herdr: %s*" (alist-get 'id e))))
-           entry))))))
-
-(ert-deftest pins-worktrees-share-their-repository-workspace ()
-  (pins-test--reset)
-  (should (eq herdr-attach-session-workspace-policy 'merge))
-  (cl-letf (((symbol-function '+workspace-for-directory)
-             (lambda (&rest _) (error "Recomputed the session workspace"))))
-    (pins-test--attach-session
-     `((((label . "fix")) ((id . "a") (cwd . ,pins-test--worktree))
-        ((id . "b") (cwd . ,pins-test--worktree)))
-       (((label . "phora")) ((id . "c") (cwd . ,pins-test--repo))))))
-  (should (equal (+workspace-list-names) '("main" "phora")))
-  (should (= pins-test--prompts 0))
-  (should (equal (mapcar (lambda (name) (buffer-local-value '+ws-pin (get-buffer name)))
-                         '("*herdr: a*" "*herdr: b*" "*herdr: c*"))
-                 '("phora" "phora" "phora"))))
 
 (ert-deftest pins-herdr-workspace-label-is-the-repository ()
   (pins-test--reset)
@@ -157,13 +129,62 @@
   (should (equal (+ws-pin-herdr-workspace-label pins-test--worktree) "phora"))
   (should (equal (+ws-pin-herdr-workspace-label pins-test--repo) "phora")))
 
-(ert-deftest pins-directories-outside-a-project-stay-in-the-main-workspace ()
+(ert-deftest pins-a-worktree-outside-the-repository-belongs-to-it ()
   (pins-test--reset)
-  (should (equal (+ws-pin-open-herdr-workspace '((label . "elsewhere"))
-                                               (make-temp-file "pins-outside" t))
-                 "main"))
-  (should (equal (+ws-pin-open-herdr-workspace '((label . "elsewhere")) nil) "main"))
-  (should (equal (+workspace-list-names) '("main"))))
+  (should (equal (+workspace-project-of pins-test--sibling)
+                 (file-truename pins-test--repo)))
+  (should (equal (+ws-pin-herdr-workspace-label pins-test--sibling) "phora")))
+
+(defun pins-test--session-workspace (entry &optional pinned)
+  "Return the workspace ENTRY attaches in, its buffer pinned to PINNED."
+  (let ((buffer (get-buffer-create "*pins-session*")))
+    (unwind-protect
+        (progn
+          (with-current-buffer buffer (setq +ws-pin pinned))
+          (cl-letf (((symbol-function 'herdr--entry-buffer) (lambda (_) buffer)))
+            (+ws-pin--session-workspace entry)))
+      (kill-buffer buffer))))
+
+(ert-deftest pins-a-session-attaches-where-its-buffer-is-pinned ()
+  (pins-test--reset)
+  (+workspace-create-for-project pins-test--repo)
+  (+workspace-new "notes")
+  (should (equal (pins-test--session-workspace
+                  `((workspace_id . "phora") (cwd . ,pins-test--repo))
+                  "notes")
+                 "notes"))
+  (should (equal (pins-test--session-workspace
+                  `((workspace_id . "notes") (cwd . ,pins-test--repo))
+                  "gone")
+                 "notes")))
+
+(ert-deftest pins-a-session-attaches-where-the-command-chose ()
+  (pins-test--reset)
+  (+workspace-new "notes")
+  (let ((+ws-pin--attach-workspace "chosen"))
+    (should (equal (pins-test--session-workspace
+                    `((workspace_id . "notes") (cwd . ,pins-test--other)))
+                   "chosen"))))
+
+(ert-deftest pins-a-session-attaches-in-the-workspace-its-label-names ()
+  (pins-test--reset)
+  (+workspace-create-for-project pins-test--repo)
+  (+workspace-new "notes")
+  (should (equal (pins-test--session-workspace
+                  `((workspace_id . "notes") (cwd . ,pins-test--worktree)))
+                 "notes")))
+
+(ert-deftest pins-a-session-without-a-workspace-follows-its-directory ()
+  (pins-test--reset)
+  (+workspace-create-for-project pins-test--repo)
+  (should (equal (pins-test--session-workspace
+                  `((workspace_id . "gone") (cwd . ,pins-test--sibling)))
+                 "phora"))
+  (should (equal (pins-test--session-workspace
+                  `((cwd . ,pins-test--other) (foreground_cwd . ,pins-test--worktree)))
+                 "phora"))
+  (should-not (pins-test--session-workspace
+               `((cwd . ,(make-temp-file "pins-outside" t))))))
 
 (defun pins-test--destination (directory)
   "Return where a file in DIRECTORY routes, counting any prompt as a failure."

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Byte-compiles doom/lisp/*.el and doom/autoload/*.el and reports every function
+# the compiler cannot resolve that neither Emacs, Doom nor a straight-built
+# package defines.
+set -euo pipefail
+
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+cd "$repo"
+
+status=0
+emacs -Q --batch -l tests/bootstrap.el --eval "
+(progn
+  (setq byte-compile-dest-file-function
+        (lambda (file) (expand-file-name (concat (file-name-nondirectory file) \"c\") \"$scratch\")))
+  (unless (seq-every-p #'identity
+                       (mapcar #'byte-compile-file
+                               (append (directory-files \"doom/lisp\" t \"\\\\.el\\\\'\")
+                                       (directory-files \"doom/autoload\" t \"\\\\.el\\\\'\"))))
+    (kill-emacs 1)))" >"$scratch/log" 2>&1 || status=$?
+if [ "$status" -ne 0 ]; then
+  grep -E 'Error|error' "$scratch/log" || tail -20 "$scratch/log"
+  exit "$status"
+fi
+
+read -r build emacs_lisp < <(emacs -Q --batch -l tests/bootstrap.el --eval \
+  '(princ (format "%s %s\n" (+test--straight-build) (expand-file-name "../lisp" data-directory)))')
+doom=${EMACSDIR:-$HOME/.config/emacs}
+
+{
+  rg -uu -a -I --no-filename -o -g '*.elc' -e "\(defalias '([^\s()']+)" -r '$1' "$build" "$emacs_lisp" || true
+  rg -L -uu -I --no-filename -o -g '*.el' \
+    -e "^\s*\((?:cl-)?(?:defun|defmacro|defsubst|defalias|define-minor-mode|define-globalized-minor-mode|define-derived-mode|cl-defgeneric|cl-defmethod|declare-function|evil-define-[a-z-]+|transient-define-[a-z-]+|cl-defstruct)\s+\(?(?:#?')?([^\s()']+)" \
+    -r '$1' "$build" "$doom/lisp" "$doom/modules" "$doom/sources" doom 2>/dev/null || true
+} | sort -u >"$scratch/defined"
+
+grep -o "the function ‘[^’]*’ is not known to be defined" "$scratch/log" |
+  sed "s/^the function ‘//; s/’ is not known to be defined$//" | sort -u >"$scratch/unresolved"
+
+missing=$(comm -23 "$scratch/unresolved" "$scratch/defined")
+[ -z "$missing" ] && exit 0
+while IFS= read -r name; do
+  grep -F "the function ‘$name’ is not known to be defined" "$scratch/log"
+done <<<"$missing"
+exit 1

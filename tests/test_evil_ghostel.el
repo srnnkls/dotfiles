@@ -3,19 +3,12 @@
 ;;; Commentary:
 
 ;; Run with:
-;;   emacs -Q --batch -l tests/test_evil_ghostel.el -f ert-run-tests-batch-and-exit
+;;   emacs -Q --batch -l tests/bootstrap.el -l tests/test_evil_ghostel.el -f ert-run-tests-batch-and-exit
 
 ;;; Code:
 
 (require 'cl-lib)
 (require 'ert)
-
-;; The addon loads against straight's builds of this Emacs.
-(dolist (dir (file-expand-wildcards
-              (expand-file-name
-               (format "~/.config/emacs/.local/straight/build-%s/*"
-                       emacs-version))))
-  (add-to-list 'load-path dir))
 
 (require 'evil)
 (require 'ghostel)
@@ -38,23 +31,26 @@
      (unwind-protect (progn ,@body)
        (delete-process ghostel--process))))
 
-(ert-deftest +evil-ghostel-test-source-dispatch ()
-  "An agent terminal takes the agent source, any other the shell source."
-  (+evil-ghostel-test--with-terminal t
-    (should (eq (+evil-ghostel--terminal-source) +evil-ghostel-agent-source)))
-  (+evil-ghostel-test--with-terminal nil
-    (should (eq (+evil-ghostel--terminal-source) +evil-ghostel-shell-source))))
-
-(ert-deftest +evil-ghostel-test-input-follows-source ()
-  "The terminal's source answers for its input."
-  (cl-letf (((symbol-function '+evil-ghostel--agent-input)
-             (lambda () '(:kind agent)))
-            ((symbol-function '+evil-ghostel--shell-input)
-             (lambda () '(:kind shell))))
-    (+evil-ghostel-test--with-terminal t
-      (should (eq (plist-get (+evil-ghostel--input) :kind) 'agent)))
+(ert-deftest +evil-ghostel-test-input-reads-what-the-terminal-shows ()
+  "An agent terminal reads its box, a shell its prompt row, a dead one nothing."
+  (cl-letf (((symbol-function 'ghostel-alt-screen-p) #'ignore)
+            ((symbol-function 'ghostel--cursor-row-input-start) (lambda () 3))
+            ((symbol-function '+evil-ghostel--shell-input-end)
+             (lambda (_beg _cursor) (point-max))))
     (+evil-ghostel-test--with-terminal nil
-      (should (eq (plist-get (+evil-ghostel--input) :kind) 'shell)))))
+      (insert "$ echo hi")
+      (setq-local ghostel--cursor-char-pos (point-max))
+      (should (equal (plist-get (+evil-ghostel--input) :text) "echo hi"))
+      (delete-process ghostel--process)
+      (should-not (+evil-ghostel--input)))
+    (+evil-ghostel-test--with-terminal t
+      (insert "──────────\n❯ ab cd\n──────────\n")
+      (let* ((beg (save-excursion (goto-char (point-min)) (line-beginning-position 2)))
+             (end (save-excursion (goto-char beg) (line-end-position))))
+        (setq-local ghostel--cursor-char-pos (+ beg 4))
+        (cl-letf (((symbol-function '+ghostel--agent-input-bounds)
+                   (lambda () (cons beg end))))
+          (should (equal (plist-get (+evil-ghostel--input) :text) "ab cd")))))))
 
 (ert-deftest +evil-ghostel-test-send-per-source ()
   "A line break reaches an agent and a shell as paste."
@@ -235,6 +231,253 @@
         (should (= (plist-get input :point) 2)))
       (goto-char 1)
       (should-not (plist-get (+evil-ghostel--shell-input) :point)))))
+
+(defconst +evil-ghostel-test-rows
+  '("❯ alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november oscar papa quebec romeo"
+    "  sierra tango uniform victor whiskey xray yankee zulu one two three four five six seven eight"
+    "  second line"
+    "  xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+    "  yyyyyyyyyyyyyyyz end[Pasted text #1 +29 lines] tail ")
+  "An agent's box at 118 columns, as Claude Code drew it.")
+
+(ert-deftest +evil-ghostel-test-agent-text ()
+  (should (equal (+evil-ghostel--agent-text +evil-ghostel-test-rows 118)
+                 (concat "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november oscar papa quebec romeo"
+                         " sierra tango uniform victor whiskey xray yankee zulu one two three four five six seven eight"
+                         "\nsecond line\nx" (make-string 130 ?y)
+                         "z end[Pasted text #1 +29 lines] tail"))))
+
+(ert-deftest +evil-ghostel-test-agent-offset ()
+  (let ((text (+evil-ghostel--agent-text +evil-ghostel-test-rows 118)))
+    (should (equal (substring text (+evil-ghostel--agent-offset +evil-ghostel-test-rows 118 1 2))
+                   (substring text (string-search "sierra" text))))
+    (should (= (+evil-ghostel--agent-offset +evil-ghostel-test-rows 118 0 2) 0))
+    (should (= (+evil-ghostel--agent-offset +evil-ghostel-test-rows 118 4 99) (length text)))))
+
+(ert-deftest +evil-ghostel-test-units ()
+  (should (= (+evil-ghostel--units "ab[Pasted text #1 +29 lines]cd") 5))
+  (should (= (+evil-ghostel--units "ab[Image #2]cd" 2) 2))
+  (should (= (+evil-ghostel--units "ab[Image #2]cd" 12) 3)))
+
+(ert-deftest +evil-ghostel-test-diff ()
+  (should (equal (+evil-ghostel--diff "echo hello world" "echo bye world") '(5 10 "bye")))
+  (should (equal (+evil-ghostel--diff "abc" "abc") '(3 3 "")))
+  (should (equal (+evil-ghostel--diff "abc" "abXc") '(2 2 "X")))
+  (should (equal (+evil-ghostel--diff "a[Image #1]b" "a[Imab") '(1 11 "[Ima"))))
+
+(ert-deftest +evil-ghostel-test-wrap-draws-the-box-rows ()
+  (with-temp-buffer
+    (insert (+evil-ghostel--agent-text +evil-ghostel-test-rows 118))
+    (setq +evil-ghostel--beg (copy-marker (point-min))
+          +evil-ghostel--end (copy-marker (point-max) t)
+          +evil-ghostel--width 118)
+    (+evil-ghostel--wrap)
+    (let ((shown (mapconcat (lambda (pos)
+                              (let ((display (get-text-property pos 'display)))
+                                (if (stringp display)
+                                    display
+                                  (buffer-substring-no-properties pos (1+ pos)))))
+                            (number-sequence (point-min) (1- (point-max)))
+                            "")))
+      (should (equal (mapcar #'string-trim (split-string shown "\n"))
+                     (mapcar (lambda (row) (string-trim (substring row 2)))
+                             +evil-ghostel-test-rows))))))
+
+(ert-deftest +evil-ghostel-test-wrap-prompts-only-the-first-row ()
+  (with-temp-buffer
+    (insert (+evil-ghostel--agent-text +evil-ghostel-test-rows 118))
+    (setq +evil-ghostel--beg (copy-marker (point-min))
+          +evil-ghostel--end (copy-marker (point-max) t)
+          +evil-ghostel--width 118
+          +evil-ghostel--kind 'agent)
+    (+evil-ghostel--decorate)
+    (let ((starts (list (point-min))))
+      (dolist (pos (number-sequence (point-min) (1- (point-max))))
+        (let ((display (get-text-property pos 'display)))
+          (when (or (eq (char-after pos) ?\n)
+                    (and (stringp display) (string-suffix-p "\n" display)))
+            (push (1+ pos) starts))))
+      (should (equal (mapcar (lambda (pos) (get-text-property pos 'line-prefix))
+                             (nreverse starts))
+                     '("❯ " "  " "  " "  " "  "))))))
+
+(defun +evil-ghostel-test--prompt-row (typed)
+  "Insert a shell row with TYPED input and a right prompt, marked as zsh marks them.
+Return the position the input starts at."
+  (insert (propertize " ~/dotfiles ❯ " 'ghostel-prompt t))
+  (let ((beg (point)))
+    (insert (propertize typed 'ghostel-input t)
+            (make-string 20 ?\s)
+            (propertize "srnnkls@gmb-006" 'ghostel-input t))
+    beg))
+
+(ert-deftest +evil-ghostel-test-shell-input-leaves-out-the-right-prompt ()
+  (with-temp-buffer
+    (let ((beg (+evil-ghostel-test--prompt-row "echo a  b")))
+      (should (equal (buffer-substring-no-properties
+                      beg (+evil-ghostel--shell-input-end beg (+ beg 9)))
+                     "echo a  b"))))
+  (with-temp-buffer
+    (let ((beg (+evil-ghostel-test--prompt-row "")))
+      (should (= (+evil-ghostel--shell-input-end beg beg) beg)))))
+
+(ert-deftest +evil-ghostel-test-windows-include-view ()
+  (let ((term (generate-new-buffer " *test-ghostel-term*"))
+        (view (generate-new-buffer " *test-ghostel-view*")))
+    (unwind-protect
+        (progn
+          (with-current-buffer term
+            (setq major-mode 'ghostel-mode))
+          (with-current-buffer view
+            (setq +evil-ghostel--term term)
+            (+evil-ghostel-view-mode 1))
+          (cl-letf (((symbol-function 'ghostel--daemon-dummy-frame-p) #'ignore)
+                    ((symbol-function 'walk-windows)
+                     (lambda (fn &optional _minibuf _all-frames)
+                       (funcall fn 'win-view)
+                       (funcall fn 'win-term)))
+                    ((symbol-function 'window-buffer)
+                     (lambda (w) (if (eq w 'win-view) view term)))
+                    ((symbol-function 'window-frame) #'identity))
+            (should (equal (ghostel--windows term t) '(win-term win-view)))
+            (should (equal (ghostel--windows nil t) '(win-term win-view)))))
+      (kill-buffer view)
+      (kill-buffer term))))
+
+(ert-deftest +evil-ghostel-test-render-window-prefers-graphical-view ()
+  (let ((term (generate-new-buffer " *test-ghostel-term*"))
+        (view (generate-new-buffer " *test-ghostel-view*")))
+    (unwind-protect
+        (progn
+          (with-current-buffer term
+            (setq major-mode 'ghostel-mode))
+          (with-current-buffer view
+            (setq +evil-ghostel--term term)
+            (+evil-ghostel-view-mode 1))
+          (cl-letf (((symbol-function 'ghostel--daemon-dummy-frame-p) #'ignore)
+                    ((symbol-function 'walk-windows)
+                     (lambda (fn &optional _minibuf _all-frames)
+                       (funcall fn 'win-phone)
+                       (funcall fn 'win-gui)))
+                    ((symbol-function 'window-buffer)
+                     (lambda (w) (if (eq w 'win-gui) view term)))
+                    ((symbol-function 'window-frame)
+                     (lambda (w) (if (eq w 'win-gui) 'frame-gui 'frame-phone)))
+                    ((symbol-function 'display-graphic-p)
+                     (lambda (&optional f) (eq f 'frame-gui))))
+            (should (eq (ghostel--get-render-window term) 'win-gui))))
+      (kill-buffer view)
+      (kill-buffer term))))
+
+(ert-deftest +evil-ghostel-test-window-size-sees-selected-frame-view ()
+  (let ((term (generate-new-buffer " *test-ghostel-term*"))
+        (view (generate-new-buffer " *test-ghostel-view*")))
+    (unwind-protect
+        (progn
+          (with-current-buffer term
+            (setq major-mode 'ghostel-mode))
+          (with-current-buffer view
+            (setq +evil-ghostel--term term)
+            (+evil-ghostel-view-mode 1))
+          (cl-letf (((symbol-function 'ghostel--daemon-dummy-frame-p) #'ignore)
+                    ((symbol-function 'walk-windows)
+                     (lambda (fn &optional _minibuf _all-frames)
+                       (funcall fn 'win-phone)
+                       (funcall fn 'win-gui)))
+                    ((symbol-function 'window-buffer)
+                     (lambda (w) (if (eq w 'win-gui) view term)))
+                    ((symbol-function 'window-frame)
+                     (lambda (w) (if (eq w 'win-gui) 'frame-gui 'frame-phone)))
+                    ((symbol-function 'selected-frame) (lambda () 'frame-gui)))
+            (let ((window-adjust-process-window-size-function
+                   (lambda (_proc windows)
+                     (let ((on-selected
+                            (cl-remove-if-not
+                             (lambda (w) (eq (window-frame w) (selected-frame)))
+                             windows)))
+                       (if (memq 'win-gui (or on-selected windows))
+                           '(153 . 94)
+                         '(54 . 31))))))
+              (with-current-buffer term
+                (should (equal (ghostel-window-size) '(153 . 94)))))))
+      (kill-buffer view)
+      (kill-buffer term))))
+
+(ert-deftest +evil-ghostel-test-fill-updates-width ()
+  (let ((term (generate-new-buffer " *test-ghostel-term*")))
+    (unwind-protect
+        (with-temp-buffer
+          (setq +evil-ghostel--term term
+                +evil-ghostel--beg (make-marker)
+                +evil-ghostel--end (make-marker)
+                +evil-ghostel--width 54)
+          (+evil-ghostel--fill '(:beg 1 :end 1 :width 153) "hi")
+          (should (= +evil-ghostel--width 153)))
+      (kill-buffer term))))
+
+(ert-deftest +evil-ghostel-test-passthrough-meta-keys ()
+  (let ((term (generate-new-buffer " *test-ghostel-term*"))
+        (mode-map (make-sparse-keymap)))
+    (evil-define-key* 'normal mode-map
+                      (kbd "M-m") #'ignore
+                      (kbd "M-e") #'ignore)
+    (unwind-protect
+        (progn
+          (with-current-buffer term
+            (use-local-map mode-map))
+          (let ((map (+evil-ghostel--passthrough-map term 'normal)))
+            (should (eq (lookup-key map (kbd "M-m")) #'+evil-ghostel-passthrough))
+            (should (eq (lookup-key map [27 ?m]) #'+evil-ghostel-passthrough))
+            (should (eq (lookup-key map (kbd "M-e")) #'+evil-ghostel-passthrough))
+            (should (eq (lookup-key map [27 ?e]) #'+evil-ghostel-passthrough))
+            (should-not (lookup-key map (kbd "M-x")))))
+      (kill-buffer term))))
+
+(ert-deftest +evil-ghostel-test-dnd-forwards-to-term ()
+  (let ((term (generate-new-buffer " *test-ghostel-term*"))
+        (view (generate-new-buffer " *test-ghostel-view*"))
+        handled)
+    (unwind-protect
+        (progn
+          (with-current-buffer view
+            (setq +evil-ghostel--term term
+                  +evil-ghostel--sent-at 999999)
+            (+evil-ghostel--setup-dnd term)
+            (+evil-ghostel-view-mode 1)
+            (should (eq (cdr (assoc "^file:///" dnd-protocol-alist))
+                        #'+evil-ghostel--dnd-handle-file))
+            (cl-letf (((symbol-function 'ghostel--dnd-handle-file)
+                       (lambda (uri action)
+                         (setq handled (list (current-buffer) uri action))
+                         'private)))
+              (should (eq (+evil-ghostel--dnd-handle-file "file:///tmp/pic.png" 'private)
+                          'private))
+              (should (= +evil-ghostel--sent-at 0))
+              (should (equal handled (list term "file:///tmp/pic.png" 'private))))))
+      (kill-buffer view)
+      (kill-buffer term))))
+
+(ert-deftest +evil-ghostel-test-drop-event-forwards-to-term ()
+  (let ((term (generate-new-buffer " *test-ghostel-term*"))
+        (view (generate-new-buffer " *test-ghostel-view*"))
+        sent)
+    (unwind-protect
+        (progn
+          (with-current-buffer view
+            (setq +evil-ghostel--term term
+                  +evil-ghostel--sent-at 999999)
+            (+evil-ghostel-view-mode 1)
+            (should (eq (lookup-key +evil-ghostel-view-mode-map [drag-n-drop])
+                        #'+evil-ghostel--drop))
+            (cl-letf (((symbol-function 'ghostel--dnd-send-files)
+                       (lambda (files)
+                         (setq sent (list (current-buffer) files)))))
+              (+evil-ghostel--drop
+               '(drag-n-drop (nil 1 (0 . 0) 0) (file copy "/tmp/pic.png")))
+              (should (= +evil-ghostel--sent-at 0))
+              (should (equal sent (list term '("/tmp/pic.png")))))))
+      (kill-buffer view)
+      (kill-buffer term))))
 
 (provide 'test_evil_ghostel)
 ;;; test_evil_ghostel.el ends here

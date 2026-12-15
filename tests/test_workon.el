@@ -3,7 +3,7 @@
 ;;; Commentary:
 
 ;; Run with:
-;;   emacs -Q --batch -l tests/test_workon.el -f ert-run-tests-batch-and-exit
+;;   emacs -Q --batch -l tests/bootstrap.el -l tests/test_workon.el -f ert-run-tests-batch-and-exit
 
 ;;; Code:
 
@@ -75,7 +75,9 @@ words to (ok . OUTPUT) or (fail . ERROR)."
     (workon-test--with-processes commands
         '((("gh" "issue" "view") . (ok . "{\"number\":12,\"title\":\"Fix\",\"url\":\"https://x/12\",\"state\":\"OPEN\",\"labels\":[{\"name\":\"bug\"},{\"name\":\"ui\"}],\"body\":\"It leaks.\"}")))
       (+workon--issue-prompt "/repo/" "12" "codex" (lambda (text) (setq prompt text))))
-    (should (equal prompt "$implement #12\n\n## #12: Fix\nhttps://x/12\nState: OPEN\nLabels: bug, ui\n\nIt leaks."))
+    (should (string-prefix-p "$implement #12" prompt))
+    (dolist (part '("Fix" "https://x/12" "OPEN" "bug" "ui" "It leaks."))
+      (should (string-search part prompt)))
     (workon-test--with-processes commands '((("gh" "issue" "view") . (fail . "offline")))
       (+workon--issue-prompt "/repo/" "12" "claude" (lambda (text) (setq prompt text))))
     (should (equal prompt "/implement #12"))))

@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+#MISE description="Test the dotfiles: ERT suites, zsh, deploy consistency, native lints, shell start and deployed links"
+#MISE tools={shellcheck="0.11"}
+set -uo pipefail
+
+repo=$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../.." && pwd)
+cd "$repo" || exit 1
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+failed=()
+
+step() {
+  local name=$1 log
+  shift
+  log="$logs/${name//[^[:alnum:]_.-]/_}.log"
+  if "$@" >"$log" 2>&1; then
+    printf 'ok    %s\n' "$name"
+  else
+    printf 'FAIL  %s\n' "$name"
+    sed 's/^/      /' "$log" | head -40
+    [ "$(wc -l <"$log")" -le 40 ] || printf '      ... %d more lines\n' "$(($(wc -l <"$log") - 40))"
+    failed+=("$name")
+  fi
+}
+
+ert() {
+  emacs -Q --batch -l tests/bootstrap.el -l "$1" -f ert-run-tests-batch-and-exit
+}
+
+files() {
+  git ls-files -co --exclude-standard -- "$@" | while IFS= read -r f; do
+    [ -f "$f" ] && printf '%s\n' "$f"
+  done
+}
+
+zsh_syntax() {
+  local f status=0
+  while IFS= read -r f; do
+    zsh -n "$f" || status=1
+  done < <(files zsh)
+  return "$status"
+}
+
+bin_lint() {
+  local f shebang status=0
+  for f in bin/*; do
+    IFS= read -r shebang <"$f"
+    case $shebang in
+      *bash*) bash -n "$f" && shellcheck "$f" || status=1 ;;
+      *sh) sh -n "$f" && shellcheck "$f" || status=1 ;;
+      *python*) python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" || status=1 ;;
+      *) echo "$f: no linter for $shebang" ;;
+    esac
+  done
+  return "$status"
+}
+
+plist_lint() {
+  local status=0
+  while IFS= read -r f; do plutil -lint "$f" || status=1; done < <(files '*.plist')
+  return "$status"
+}
+
+json_lint() {
+  local status=0
+  while IFS= read -r f; do jq empty "$f" || { echo "$f"; status=1; }; done < <(files '*.json')
+  return "$status"
+}
+
+ghostty_config() {
+  local ghostty
+  ghostty=$(command -v ghostty || echo /Applications/Ghostty.app/Contents/MacOS/ghostty)
+  [ -x "$ghostty" ] || { echo "ghostty not installed"; return 0; }
+  "$ghostty" +validate-config --config-file="$repo/ghostty/config"
+}
+
+shell_start() {
+  local out
+  out=$(script -q /dev/null zsh -i -c exit </dev/null 2>&1 | perl -pe 's/\e\[[0-9;?]*[[:alpha:]]|\e\][^\a\e]*(\a|\e\\)|\r|[\x00-\x08]//g')
+  ! grep -E ':[0-9]+: |^zsh: |command not found|[Nn]o such file|parse error|[Ee]rror' <<<"$out"
+}
+
+deployed_links() {
+  local local_config=phora.local.toml
+  [ -f "$local_config" ] || local_config=phora.local.example.toml
+  python3 - "$local_config" <<'PY'
+import os, sys, tomllib
+from pathlib import Path
+for target in tomllib.loads(Path(sys.argv[1]).read_text())["targets"].values():
+    print(Path(os.path.expanduser(target["path"])))
+PY
+}
+
+dangling_links() {
+  local dir found
+  found=$(
+    deployed_links | sort -u | while IFS= read -r dir; do
+      [ -d "$dir" ] || continue
+      if [ "$dir" = "$HOME" ]; then
+        fd -H -I -t l --max-depth 2 . "$dir"
+      else
+        fd -H -I -t l . "$dir"
+      fi
+    done | DOTFILES="$HOME/dotfiles" perl -MFile::Basename -MFile::Spec -nle '
+      my $t = readlink or next;
+      $t = File::Spec->rel2abs($t, dirname($_)) unless $t =~ m{^/};
+      print "$_ -> $t" if index($t, "$ENV{DOTFILES}/") == 0 && !-e $_;'
+  )
+  [ -z "$found" ] || { printf '%s\n' "$found"; return 1; }
+}
+
+for suite in tests/test_*.el; do
+  step "ert $(basename "$suite" .el)" ert "$suite"
+done
+step "zsh test_workon" zsh tests/test_workon.zsh
+step "deploy consistency" tests/deploy-consistency
+step "zsh -n" zsh_syntax
+step "bin syntax + shellcheck" bin_lint
+step "plutil -lint" plist_lint
+step "jq empty" json_lint
+step "ghostty +validate-config" ghostty_config
+step "byte-compile doom/lisp" tests/lisp-compile
+step "interactive zsh start" shell_start
+step "dangling deployed links" dangling_links
+
+if [ ${#failed[@]} -gt 0 ]; then
+  printf '\n%d failed: %s\n' "${#failed[@]}" "$(IFS=,; echo "${failed[*]}")"
+  exit 1
+fi
+printf '\nall passed\n'

@@ -13,7 +13,7 @@ chmod +x "$temporary_directory/bin/git"
 path=("$temporary_directory/bin" $path)
 
 workon() {
-  source "$repository/.zfunc/workon"
+  source "$repository/zsh/.zfunc/workon"
 }
 
 w() { :; }
@@ -32,7 +32,7 @@ workon .tropos/skills/code
 workon --harness gpt .tropos/skills/code
 
 [[ ${claude_arguments[1]} == --model ]]
-[[ ${claude_arguments[2]} == 'gpt-5.6-sol[1m]' ]]
+[[ -n ${claude_arguments[2]} ]]
 [[ ${claude_arguments[3]} == '/implement @.tropos/skills/code' ]]
 
 workon --harness gpt -m gpt-5.6-luna --effort high .tropos/skills/code

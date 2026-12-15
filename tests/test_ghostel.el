@@ -3,7 +3,7 @@
 ;;; Commentary:
 
 ;; Run with:
-;;   emacs -Q --batch -l tests/test_ghostel.el -f ert-run-tests-batch-and-exit
+;;   emacs -Q --batch -l tests/bootstrap.el -l tests/test_ghostel.el -f ert-run-tests-batch-and-exit
 
 ;;; Code:
 

@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Check that phora.local.example.toml deploys what phora.toml offers.
+
+Every source outside Tropos is bound by a target; every include pattern of a
+local source matches a file; every `take` entry exists and is included.
+"""
+
+import subprocess
+import sys
+import tomllib
+from fnmatch import fnmatchcase
+from pathlib import Path
+
+repository = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent)
+config = tomllib.loads((repository / "phora.toml").read_text())
+local = tomllib.loads((repository / "phora.local.example.toml").read_text())
+sources = config["sources"]
+tropos_repository = sources["tropos"]["repo"]
+failures = []
+
+
+def matches(pattern, path):
+    """Return whether a gitignore-style PATTERN covers PATH or a directory above it."""
+    bare = pattern.strip("/")
+    parts = path.strip("/").split("/")
+    if pattern.startswith("/") or "/" in bare:
+        return any(fnmatchcase("/".join(parts[:i]), bare) for i in range(1, len(parts) + 1))
+    return any(fnmatchcase(part, bare) for part in parts)
+
+
+def offered(source, path):
+    included = any(matches(p, path) for p in source.get("include", ["/"]))
+    excluded = any(matches(p, path) for p in source.get("exclude", []))
+    return included and not excluded
+
+
+def source_root(source):
+    return repository / source.get("path", ".") / source.get("root", "")
+
+
+def files_under(root):
+    listed = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard"],
+        capture_output=True, text=True, check=True,
+    )
+    return [f for f in listed.stdout.splitlines() if (root / f).exists()]
+
+
+def bindings():
+    """Yield (target, source name, binding options) for every binding."""
+    for target_name, target in local["targets"].items():
+        bound = target.get("sources", {})
+        if isinstance(bound, list):
+            bound = {name: {} for name in bound}
+        for name, options in bound.items():
+            yield target_name, name, options
+
+
+def is_tropos(source):
+    return source.get("repo") == tropos_repository
+
+
+bound_sources = {name for _, name, _ in bindings()}
+for name, source in sources.items():
+    if not is_tropos(source) and name not in bound_sources:
+        failures.append(f"source {name}: bound by no target")
+
+for name, source in sources.items():
+    if "path" not in source or "include" not in source:
+        continue
+    files = files_under(source_root(source))
+    for pattern in source["include"]:
+        if not any(matches(pattern, f) for f in files):
+            failures.append(f"source {name}: include {pattern} matches nothing")
+
+for target_name, name, options in bindings():
+    source = sources.get(name)
+    if source is None:
+        failures.append(f"target {target_name}: binds unknown source {name}")
+        continue
+    if is_tropos(source) or "path" not in source:
+        continue
+    for entry in options.get("take", []):
+        for path in entry if isinstance(entry, dict) else [entry]:
+            if not (source_root(source) / path).exists():
+                failures.append(f"target {target_name}: take {path} of {name} is not in the repository")
+            elif not offered(source, path):
+                failures.append(f"target {target_name}: take {path} is not offered by {name}")
+
+for failure in failures:
+    print(failure)
+sys.exit(1 if failures else 0)

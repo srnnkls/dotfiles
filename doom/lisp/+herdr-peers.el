@@ -1,6 +1,7 @@
 ;;; lisp/+herdr-peers.el --- Peer rounds under their dispatcher -*- lexical-binding: t; -*-
 
 (require 'cl-lib)
+(require 'magit-section)
 
 (defconst +herdr-peers-live-states '("working" "blocked")
   "Peer states that keep a round from having settled.")
