@@ -1,9 +1,4 @@
-# Amethyst configuration
-# Deployed to: ~/.config/amethyst/amethyst.yml
-# Source of truth: ~/dotfiles/amethyst/amethyst.yml
-#
-# Note: if settings aren't picked up, run:
-#   defaults delete com.amethyst.Amethyst && relaunch Amethyst
+# If Amethyst ignores a setting, run `defaults delete com.amethyst.Amethyst` and relaunch it.
 
 # Layouts
 layouts:
@@ -21,34 +16,34 @@ mod2:
   - control
   - shift
 
-# Keyboard shortcuts (decoded from plist carbonKeyCodes)
+# Keyboard shortcuts
 cycle-layout:
   mod: mod1
-  key: '\' # key 42
+  key: '\'
 
 shrink-main:
   mod: mod1
-  key: h   # key 4
+  key: h
 
 expand-main:
   mod: mod1
-  key: l   # key 37
+  key: l
 
 increase-main:
   mod: mod1
-  key: '=' # key 24
+  key: '='
 
 decrease-main:
   mod: mod1
-  key: '-' # key 27
+  key: '-'
 
 focus-ccw:
   mod: mod1
-  key: j   # key 38
+  key: j
 
 focus-cw:
   mod: mod1
-  key: k   # key 40
+  key: k
 
 # focus-screen-* all unbound (mod: none) — frees ⌃⌘Q for the macOS lock shortcut
 focus-screen-1:
@@ -68,31 +63,31 @@ focus-screen-cw:
 
 swap-main:
   mod: mod1
-  key: enter # key 36
+  key: enter
 
 throw-screen-1:
   mod: mod1
-  key: '[' # key 33
+  key: '['
 
 throw-screen-2:
   mod: mod1
-  key: ']' # key 30
+  key: ']'
 
 throw-space-left:
   mod: mod2
-  key: p   # key 35
+  key: p
 
 throw-space-right:
   mod: mod2
-  key: n   # key 45
+  key: n
 
 toggle-float:
   mod: mod1
-  key: y   # key 16
+  key: y
 
 reevaluate-windows:
   mod: mod1
-  key: delete # key 51
+  key: delete
 
 # Window behaviour
 window-margins: true
