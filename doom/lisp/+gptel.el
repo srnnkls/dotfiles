@@ -30,7 +30,7 @@ names something this list lacks, so the always-available names come first.")
     "--no-session-persistence")
   "Arguments passed to `+gptel-claude-code-program'.
 `--permission-prompts none' denies anything that would prompt rather
-than stalling the process.  See `claude --help' for the alternatives."
+than stalling the process."
   :type '(repeat string)
   :group '+gptel-claude-code)
 

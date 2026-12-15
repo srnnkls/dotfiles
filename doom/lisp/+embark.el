@@ -42,7 +42,6 @@ configured overrides stay in place for every type nothing is remembered
 for."
   (append +embark-act-mru-alist embark-default-action-overrides))
 
-;;;###autoload
 (defun +embark-act-mru (&optional arg)
   "Run the action this target's type last got, or its default action.
 `embark-act' is where an action gets chosen; this reaches for the one
@@ -55,7 +54,6 @@ on, so it still toggles whether the minibuffer quits.
   (let ((embark-default-action-overrides (+embark-act-mru-overrides)))
     (embark-dwim arg)))
 
-;;;###autoload
 (defun +embark-act-mru-reset ()
   "Forget the remembered actions, making `+embark-act-mru' `embark-dwim' again."
   (interactive)
@@ -64,7 +62,6 @@ on, so it still toggles whether the minibuffer quits.
     (message "Forgot %d remembered action%s" forgotten
              (if (= forgotten 1) "" "s"))))
 
-;;;###autoload
 (defun +embark-act-at-mouse (event)
   "Run `embark-act' on the target at the position of mouse EVENT."
   (interactive "e")

@@ -157,13 +157,11 @@ no pinned workspace claims, which is where they would open."
                   :history 'consult--buffer-history
                   :sort nil))
 
-;;;###autoload
 (defun +recent/find-in-workspace ()
   "Visit a buffer, killed buffer, recent file or bookmark of this workspace."
   (interactive)
   (+recent--find (+workspace-current-name)))
 
-;;;###autoload
 (defun +recent/find ()
   "Visit a buffer, killed buffer, recent file or bookmark from anywhere."
   (interactive)

@@ -288,11 +288,10 @@ A linked git worktree resolves to the project it was checked out from."
 
 (defun +workspace--owns-project-p (name root)
   "Return non-nil when workspace NAME is the workspace of project ROOT.
-Being pinned to ROOT is not enough: every workspace is pinned to
-wherever it was opened, and a workspace that merely happens to sit in a
-project should not be taken over by it.  Workspaces opened for the
-project carry a flag, which survives renaming them, and the ones Doom
-opens on a project switch are recognised by their name."
+Every workspace is pinned to wherever it was opened, so being pinned to
+ROOT is not enough.  A workspace opened for the project carries a flag
+that survives renaming it; one Doom opens on a project switch is
+recognised by its name."
   (and (when-let* ((pinned (+workspace-project-root name)))
          (+workspace--cached (list 'same pinned root)
                              (lambda () (ignore-errors (file-equal-p pinned root)))))
@@ -317,8 +316,7 @@ opens on a project switch are recognised by their name."
 
 (defun +workspace-pinned-p (&optional workspace)
   "Return non-nil when WORKSPACE is the workspace of the project it holds.
-Every workspace is pinned to wherever it was opened, so sitting in a
-project is not being that project's workspace."
+See `+workspace--owns-project-p'."
   (let ((name (or workspace (+workspace-current-name))))
     (and (+workspace-pinnable-p name)
          (when-let* ((root (+workspace-project-root name)))
@@ -425,7 +423,6 @@ The current workspace is in the face herdr-status gives its foreground agent."
 
 (add-hook 'persp-activated-functions #'+workspace--reselect-minibuffer-h 90)
 
-;;;###autoload
 (defun +workspace/switch (name)
   "Switch to workspace NAME, read with its tab number and pinned root."
   (interactive
@@ -533,11 +530,8 @@ once asks once."
 
 (defun +workspace-route--server-visit-a (fn files &rest args)
   "Settle the workspace for a client's FILES before FN visits them.
-Routing afterwards is a race the file wins: it is on screen in whichever
-workspace happened to be current, and the answer about where it belongs
-arrives too late to be the one that opened it — a post-command answer not
-even until the next keystroke.  Asking first leaves the deferred routing
-nothing to do, so it stays out of the way for the rest of the visit."
+Routed afterwards, a file is already on screen in whichever workspace
+was current.  Settling first leaves the deferred routing nothing to do."
   (if (not (bound-and-true-p persp-mode))
       (apply fn files args)
     (when-let* ((target (+workspace-route-destination-for-files files)))
@@ -753,7 +747,6 @@ first, as Vertico would sort them."
         (funcall rank files)
       files)))
 
-;;;###autoload
 (defun +project/find (&optional root invalidate worktree)
   "Visit a status dashboard, buffer or file of project ROOT.
 The project's dashboards come first, whether or not they are open yet,
@@ -853,7 +846,6 @@ none of them becomes a new branch, from a starting point read next."
       ("Remote Branch"
        (+project-find--add-worktree (cdr (magit-split-branch-name choice)) choice)))))
 
-;;;###autoload
 (defun +project/find-worktree (worktree &optional invalidate)
   "Visit a status dashboard, buffer or file of WORKTREE alone.
 INVALIDATE, which a prefix argument asks for, rereads its files first."
@@ -965,7 +957,6 @@ has seen yet."
       (or (cdr (assoc choice candidates))
           (expand-file-name choice)))))
 
-;;;###autoload
 (defun +workspace/new-pinned-project (root &optional another find-file)
   "Switch to the workspace of project ROOT, creating it when there is none.
 The workspace is named after the project.  A project that already has
@@ -1007,14 +998,11 @@ terminal, a scratch — where it was opened."
         (file-name-directory (expand-file-name buffer-file-name))
       (expand-file-name default-directory))))
 
-;;;###autoload
 (defun +workspace/lift-buffer (&optional another)
   "Move the current buffer into the workspace of the project it belongs to.
-A file from a project with no workspace opens in main rather than
-interrupting to ask, so this is how one of them gets a workspace: open
-first, sort out where it lives when you decide it has a life there.
-ANOTHER, which a prefix argument asks for, opens a second workspace for a
-project that already has one."
+A file from a project with no workspace opens in main; this gives the
+project a workspace.  ANOTHER, which a prefix argument asks for, opens a
+second workspace for a project that already has one."
   (interactive "P")
   (unless (bound-and-true-p persp-mode)
     (user-error "Workspaces are off"))
@@ -1097,7 +1085,6 @@ One that already holds every one of them alone is not offered."
         (user-error "No workspace chosen")
       choice)))
 
-;;;###autoload
 (defun +workspace/send-buffer (buffers &optional workspace)
   "Move BUFFERS into WORKSPACE, which is read when not given.
 Interactively BUFFERS is the current buffer.  As an Embark action it is
@@ -1119,7 +1106,6 @@ closed."
      'success)
     target))
 
-;;;###autoload
 (defun +workspace/drop-buffer ()
   "Send the current buffer back to main, undoing `+workspace/lift-buffer'.
 The workspace it leaves closes when nothing of its own is left in it."
@@ -1133,7 +1119,6 @@ The workspace it leaves closes when nothing of its own is left in it."
   (add-to-list 'embark-multitarget-actions #'+workspace/send-buffer)
   (keymap-set embark-buffer-map "W" #'+workspace/send-buffer))
 
-;;;###autoload
 (defun +workspace/pin-project (root)
   "Pin the current workspace to project ROOT.
 This is the only way a workspace changes the project it belongs to."
@@ -1165,7 +1150,6 @@ restoring what was left in it."
       (+ws-pin-buffer buffer name)
       buffer)))
 
-;;;###autoload
 (defun +workspace/toggle-scratch-buffer (&optional arg)
   "Toggle the scratch buffer the current workspace owns.
 A workspace holding a project has one of its own, kept on disk under the
@@ -1219,7 +1203,6 @@ A worktree answers with its repository, whose checkouts share a workspace."
             (+workspace--project-name root)))
       (herdr-default-workspace-label directory)))
 
-;;;###autoload
 (defun +ws-pin/herdr-attach-in-project-workspace ()
   "Attach the herdr entry the dashboard shows at point in its own workspace.
 `herdr-status-visit' leaves an entry wherever you are unless its project
@@ -1246,7 +1229,6 @@ already owns a workspace; this asks to open one instead."
   (setq herdr-current-workspace-label-function #'+workspace-current-name
         herdr-workspace-label-function #'+ws-pin-herdr-workspace-label))
 
-;;;###autoload
 (defun +ghostel/start-in-project (root &optional another)
   "Open a ghostel terminal in the workspace of project ROOT.
 The workspace is created when the project has none, and the terminal is
@@ -1262,6 +1244,110 @@ second workspace for a project that already has one."
 
 (with-eval-after-load 'ghostel
   (add-hook 'ghostel-mode-hook #'+ws-pin-buffer-h))
+
+;;; Switching to a buffer in its home workspace
+
+(defvar consult--buffer-display)
+
+(defvar +switch-buffer--held nil
+  "Buffers the current workspace held before a buffer switch began.
+Consult's preview shows each candidate here, which adds it to the
+workspace, so membership is judged from before the switch.")
+
+(defun +buffer-home-workspace (buffer)
+  "Return the workspace BUFFER belongs in.
+That is its pin, the workspace of its file's project, a workspace holding
+it, or main, in that order.  A file shown next to another project's for
+comparison is held there too, and still goes home to its own project.  A
+buffer the current workspace already held stays where it is."
+  (let ((current (+workspace-current-name))
+        (file (buffer-local-value 'buffer-file-name buffer)))
+    (or (+ws-pin-of buffer)
+        (and file (+workspace-for-project
+                   (+workspace-project-of (file-name-directory file))))
+        (and (memq buffer (or +switch-buffer--held (+workspace-buffer-list)))
+             current)
+        (car (remove current (+workspace--holders buffer)))
+        (+workspace-main-or-create))))
+
+(defun +show-buffer-home (buffer show)
+  "Show BUFFER in its home workspace, calling SHOW with it there.
+A split is for comparing, so there a buffer not shown yet is shown here,
+whatever workspace it belongs to; one already shown here for comparison
+goes home."
+  (let ((buffer (get-buffer buffer)))
+    (if (and (+workspace-split-p) (not (get-buffer-window buffer)))
+        (dlet ((+ws-pin-comparing t))
+          (funcall show buffer))
+      (+show-buffer-in buffer (+buffer-home-workspace buffer) show))))
+
+(defun +show-buffer-in (buffer workspace show)
+  "Show BUFFER in WORKSPACE, calling SHOW with it there.
+A buffer already shown there is selected where it is, and SHOW is not
+called.  A buffer that moves on leaves the workspace its preview added it
+to, and the windows showing it there keep it."
+  (let ((current (+workspace-current-name)))
+    (unless (equal workspace current)
+      (unless (memq buffer +switch-buffer--held)
+        (let ((persp-autokill-buffer-on-remove nil)
+              (persp-when-remove-buffer-switch-to-other-buffer nil))
+          (persp-remove-buffer buffer (+workspace-get current))))
+      (+workspace-switch workspace t))
+    (+show-buffer-here buffer show)))
+
+(defun +show-buffer-here (buffer show)
+  "Select the window showing BUFFER, or call SHOW with it."
+  (if-let* ((window (get-buffer-window buffer)))
+      (select-window window)
+    (funcall show buffer)))
+
+(defun +switch-to-buffer-home (buffer &rest args)
+  "Switch to BUFFER in its home workspace, passing ARGS to `switch-to-buffer'."
+  (+show-buffer-home buffer (lambda (buffer) (apply #'switch-to-buffer buffer args))))
+
+(defun +switch-to-buffer-shown (buffer &rest args)
+  "Select the window showing BUFFER, or show it in the selected one with ARGS."
+  (+show-buffer-here buffer (lambda (buffer) (apply #'switch-to-buffer buffer args))))
+
+(defun +switch-workspace-buffer-in-split-a (fn &optional force-same-workspace)
+  "Call FN, keeping the buffer picked in the current workspace in a split.
+A split is for comparing, so the buffer comes to the selected window
+rather than taking you to its workspace, unless a window here shows it."
+  (if (and (not force-same-workspace) (+workspace-split-p))
+      (let ((consult--buffer-display #'+switch-to-buffer-shown))
+        (funcall fn t))
+    (funcall fn force-same-workspace)))
+
+(advice-add '+vertico/switch-workspace-buffer :around
+            #'+switch-workspace-buffer-in-split-a)
+
+(defun +workspace-sources-without-ghostel-a (sources)
+  "Leave ghostel buffers out of the workspace buffer SOURCES.
+`+ghostel/switch-workspace-buffer' is where they are picked."
+  (mapcar (lambda (source)
+            (let ((items (plist-get source :items)))
+              (plist-put (copy-sequence source) :items
+                         (lambda ()
+                           (seq-remove (lambda (name)
+                                         (provided-mode-derived-p
+                                          (buffer-local-value 'major-mode (get-buffer name))
+                                          'ghostel-mode))
+                                       (funcall items))))))
+          sources))
+
+(advice-add '+vertico--workspace-generate-sources :filter-return
+            #'+workspace-sources-without-ghostel-a)
+
+(defun +switch-buffer-global ()
+  "Pick any buffer and show it in its home workspace, or next to this one in a split."
+  (interactive)
+  (let ((consult--buffer-display #'+switch-to-buffer-home)
+        (+switch-buffer--held (+workspace-buffer-list)))
+    ;; Don't follow pins while previewing.  Otherwise previewing a buffer
+    ;; pinned to another workspace switches there, and the workspace you
+    ;; leave keeps the previous preview (e.g. *Messages*) in its window.
+    (dlet ((+ws-pin-comparing t))
+      (consult-buffer))))
 
 ;;; Closing windows without closing the workspace
 
