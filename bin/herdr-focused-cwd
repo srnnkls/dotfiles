@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""Print the working directory of Herdr's focused pane, or nothing."""
+"""Print the working directory of the Herdr pane focused in the session a terminal title names, or nothing."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import os
-import shlex
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass
 
 SEARCH_PATH: tuple[str, ...] = (
     "~/.local/bin",
@@ -24,84 +22,25 @@ SEARCH_PATH: tuple[str, ...] = (
 PANE_SCOPE_VARIABLES = ("HERDR_PANE_ID", "HERDR_TAB_ID", "HERDR_WORKSPACE_ID")
 
 
-@dataclass(frozen=True)
-class HerdrInvocation:
-    session: str | None
-
-    def command(self, executable: str, *arguments: str) -> list[str]:
-        command = [executable]
-        if self.session is not None:
-            command.extend(("--session", self.session))
-        return [*command, *arguments]
-
-
-def parse_herdr_invocation(command: str) -> HerdrInvocation | None:
-    try:
-        argv = shlex.split(command)
-    except ValueError:
-        return None
-    if not argv or os.path.basename(argv[0]) != "herdr":
-        return None
-
-    args = argv[1:]
-    if not args:
-        return HerdrInvocation(session=None)
-    if len(args) == 3 and args[:2] == ["session", "attach"]:
-        session = args[2]
-    elif len(args) == 2 and args[0] == "--session":
-        session = args[1]
-    elif len(args) == 1 and args[0].startswith("--session="):
-        session = args[0].partition("=")[2]
-    else:
-        return None
-    if not session or session.startswith("-"):
-        return None
-    return HerdrInvocation(session=session)
-
-
-def foreground_herdr_invocation(pid: int | None) -> HerdrInvocation | None:
-    if not pid:
-        return None
-    try:
-        foreground_group = int(
-            subprocess.run(
-                ["/bin/ps", "-o", "tpgid=", "-p", str(pid)],
-                capture_output=True,
-                text=True,
-                timeout=2,
-                check=True,
-            ).stdout
-        )
-        if foreground_group <= 0:
-            return None
-        command = subprocess.run(
-            ["/bin/ps", "-ww", "-o", "command=", "-p", str(foreground_group)],
-            capture_output=True,
-            text=True,
-            timeout=2,
-            check=True,
-        ).stdout.strip()
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return None
-    return parse_herdr_invocation(command)
-
-
 def find_executable(name: str) -> str | None:
     search = os.environ.get("PATH", os.defpath).split(os.pathsep)
     search.extend(os.path.expanduser(entry) for entry in SEARCH_PATH)
     return shutil.which(name, path=os.pathsep.join(search))
 
 
-def query(invocation: HerdrInvocation, *arguments: str) -> dict | None:
+def query(session: str | None, *arguments: str) -> dict | None:
     herdr = find_executable("herdr")
     if herdr is None:
         return None
+    command = [herdr]
+    if session is not None:
+        command.extend(("--session", session))
     environment = os.environ.copy()
     for name in PANE_SCOPE_VARIABLES:
         environment.pop(name, None)
     try:
         out = subprocess.run(
-            invocation.command(herdr, *arguments),
+            [*command, *arguments],
             capture_output=True,
             text=True,
             timeout=2,
@@ -114,9 +53,9 @@ def query(invocation: HerdrInvocation, *arguments: str) -> dict | None:
     return result if isinstance(result, dict) else None
 
 
-def focused_pane(invocation: HerdrInvocation) -> dict | None:
+def focused_pane(session: str) -> dict | None:
     try:
-        return query(invocation, "pane", "current")["result"]["pane"]
+        return query(session, "pane", "current")["result"]["pane"]
     except (KeyError, TypeError):
         return None
 
@@ -129,13 +68,8 @@ def pane_cwd(pane: dict) -> str | None:
     return None
 
 
-def focused_cwd(invocation: HerdrInvocation) -> str | None:
-    pane = focused_pane(invocation)
-    return pane_cwd(pane) if isinstance(pane, dict) else None
-
-
 def running_sessions() -> list[str]:
-    listing = query(HerdrInvocation(session=None), "session", "list", "--json") or {}
+    listing = query(None, "session", "list", "--json") or {}
     return [
         session["name"]
         for session in listing.get("sessions", [])
@@ -147,12 +81,11 @@ def running_sessions() -> list[str]:
 # a Ghostty tab names the focused workspace of the session attached there.
 def titled_cwd(title: str) -> str | None:
     for session in running_sessions():
-        invocation = HerdrInvocation(session=session)
-        pane = focused_pane(invocation)
+        pane = focused_pane(session)
         if not isinstance(pane, dict) or not pane.get("workspace_id"):
             continue
         try:
-            label = query(invocation, "workspace", "get", pane["workspace_id"])["result"]["workspace"]["label"]
+            label = query(session, "workspace", "get", pane["workspace_id"])["result"]["workspace"]["label"]
         except (KeyError, TypeError):
             continue
         if isinstance(label, str) and label and (title == label or title.endswith(f": {label}")):
@@ -160,34 +93,16 @@ def titled_cwd(title: str) -> str | None:
     return None
 
 
-def resolve(pid: int | None, session: str | None, title: str | None) -> str | None:
-    if title is not None:
-        return titled_cwd(title)
-    if session is not None:
-        return focused_cwd(HerdrInvocation(session=session))
-    if pid is not None:
-        invocation = foreground_herdr_invocation(pid)
-        return focused_cwd(invocation) if invocation else None
-    if os.environ.get("HERDR_SOCKET_PATH"):
-        return focused_cwd(HerdrInvocation(session=None))
-    return None
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--pid",
-        type=int,
-        help="pid of a terminal session; its foreground process must be a herdr client",
-    )
-    parser.add_argument("--session", help="named Herdr session to query")
-    parser.add_argument(
         "--title",
+        required=True,
         help="terminal title Herdr wrote; the session whose focused workspace it names is queried",
     )
     arguments = parser.parse_args()
 
-    cwd = resolve(arguments.pid, arguments.session, arguments.title)
+    cwd = titled_cwd(arguments.title)
     if cwd is None:
         return 1
     print(cwd)
