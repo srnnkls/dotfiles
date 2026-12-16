@@ -2,8 +2,8 @@
 
 The installed build is a release of the `srnnkls/claude-code-proxy` fork: an
 upstream release with the fork's `local` branch on top, which adds opt-in
-Anthropic passthrough, direct DeepSeek access, and config-defined DeepSeek
-model aliases. mise installs the release pinned as
+Anthropic passthrough, a direct DeepSeek-compatible provider, and
+config-defined model aliases. mise installs the release pinned as
 `github:srnnkls/claude-code-proxy` in `mise/config.toml`.
 
 The launchd agent `dev.mise.claude-code-proxy`, declared in
@@ -26,20 +26,33 @@ normally while the service is running. Native Claude aliases route to Anthropic;
 other models route to the provider that serves them, and the startup log lists
 each provider's models.
 
-## DeepSeek credentials
+## DeepSeek provider
+
+The proxy's `deepseek` provider points at Entrim (`https://api.entrim.ai`),
+which serves the Anthropic Messages API. `config.json` lists the Entrim models
+and the aliases Claude Code uses, such as `deepseek-flash` and `glm-5.3`.
+Returning to native DeepSeek means dropping `deepseek.baseUrl`, the Entrim
+models and aliases, and `CCP_DEEPSEEK_API_KEY`.
+
+## Credentials
 
 launchd starts the proxy through `fnox --non-interactive`. The tracked
-`fnox.toml` points at `op://Employee/DeepSeek/api_key`; the machine-local
-`fnox.local.toml` holds its age-encrypted snapshot. Startup reads only the
-local snapshot and fails instead of prompting when it is unavailable.
+`fnox.toml` maps `CCP_DEEPSEEK_API_KEY` to the Entrim key and keeps the native
+`DEEPSEEK_API_KEY` beside it; the proxy prefers `CCP_DEEPSEEK_API_KEY`. The
+machine-local `fnox.local.toml` holds age-encrypted snapshots of both. Startup
+reads only the local snapshots and fails instead of prompting when one is
+missing.
 
 The agent reads the age identity from the `fnox-age-key` Keychain item into
-`FNOX_AGE_KEY` when it starts. On a new machine, or after changing the
-1Password item, recreate the snapshot while signed in to the 1Password CLI:
+`FNOX_AGE_KEY` when it starts. On a new machine, after adding a secret, or after
+changing a 1Password item, recreate the snapshots while signed in to the
+1Password CLI. Run `fnox` from the config directory: with an explicit `-c`
+path it skips `fnox.local.toml`.
 
 ```sh
-fnox -c ~/.config/claude-code-proxy/fnox.toml sync \
-  --provider age-local --local-file --force DEEPSEEK_API_KEY
+cd ~/.config/claude-code-proxy
+fnox sync --provider age-local --local-file --force \
+  CCP_DEEPSEEK_API_KEY DEEPSEEK_API_KEY
 mise run claude-proxy:restart
 ```
 

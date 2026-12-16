@@ -3,21 +3,21 @@
   "bindAddress": "127.0.0.1",
   "port": 18765,
   "deepseek": {
+    "baseUrl": "https://api.entrim.ai",
     "models": [
-      "deepseek-flash",
-      "deepseek-v4-pro",
-      "deepseek-v4-flash",
-      "deepseek-v4-flash-vision-exp"
+      "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "deepseek-ai/DeepSeek-V4.1-Flash-1214-Uncensored",
+      "zai-org/GLM-5.3",
+      "zai-org/GLM-5.3-Flash",
+      "Qwen/Qwen3.8-27B"
     ],
     "aliases": {
-      "deepseek-flash": "deepseek-flash",
-      "deepseek-v4-pro": "deepseek-v4-pro",
-      "deepseek-v4-flash": "deepseek-v4-flash",
-      "deepseek-v4-flash-vision-exp": "deepseek-v4-flash-vision-exp",
-      "ds-flash": "deepseek-flash",
-      "ds-v4-pro": "deepseek-v4-pro",
-      "ds-v4-flash": "deepseek-v4-flash",
-      "ds-v4-flash-vision-exp": "deepseek-v4-flash-vision-exp"
+      "deepseek-flash": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "ds-flash": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "deepseek-v4.1-flash": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "glm-5.3": "zai-org/GLM-5.3",
+      "glm-5.3-flash": "zai-org/GLM-5.3-Flash",
+      "qwen3.8-27b": "Qwen/Qwen3.8-27B"
     }
   },
   "codex": {
