@@ -26,6 +26,9 @@
       {
         "slug": "gpt-6.3-astra",
         "lite": true
+      },
+      {
+        "slug": "gpt-6.3-sol"
       }
     ]
   }

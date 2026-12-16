@@ -44,6 +44,22 @@ reviewers:
     effort: high
     native: false
     peer: true
+  - id: peer-gpt6.3-sol
+    harness: claude
+    provider: openai
+    model: gpt-6.3-sol
+    alias: peer-sol6.3
+    effort: high
+    native: false
+    peer: true
+  - id: peer-gpt6.3-astra
+    harness: claude
+    provider: openai
+    model: gpt-6.3-astra
+    alias: peer-astra6.3
+    effort: high
+    native: false
+    peer: true
   - id: claude-gpt6.1-terra
     harness: claude
     provider: openai
@@ -106,6 +122,14 @@ reviewers:
     provider: deepseek
     model: deepseek-flash
     alias: peer-deepseek
+    effort: high
+    native: false
+    peer: true
+  - id: peer-gemini4-neon
+    harness: claude
+    provider: google
+    model: gemini-4-neon
+    alias: peer-neon
     effort: high
     native: false
     peer: true
