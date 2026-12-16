@@ -133,5 +133,13 @@ reviewers:
     effort: high
     native: false
     peer: true
+  - id: peer-deepseek-v4.1-flash-1214
+    harness: claude
+    provider: deepseek
+    model: deepseek/deepseek-ai/DeepSeek-V4.1-Flash-1214
+    alias: peer-ds4.1
+    effort: high
+    native: false
+    peer: true
 defaults:
-  reviewers: [peer-gpt6.2-sol, claude-opus, peer-gpt6-luna]
+  reviewers: [claude-opus, peer-gemini4-neon, peer-deepseek-v4.1-flash-1214]
