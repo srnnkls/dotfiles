@@ -62,6 +62,37 @@ if [[ -n $INSIDE_EMACS ]]; then
             local f
             for f in "${@:-.}"; do ghostel_cmd find-file-other-window "${f:a}"; done
         }
+
+        # Evil edits the line in Emacs: zle reports its buffer and cursor on
+        # every redraw, and takes a whole new line as ESC [ 9001 ~ CURSOR ; LENGTH ; TEXT.
+        # The terminal drops control characters inside an OSC, so the report
+        # escapes backslash, newline and tab.
+        _evil_ghostel_report() {
+            [[ $CURSOR:$BUFFER == $_evil_ghostel_last ]] && return
+            _evil_ghostel_last=$CURSOR:$BUFFER
+            local text=${BUFFER//\\/\\\\}
+            text=${text//$'\n'/\\n}
+            text=${text//$'\t'/\\t}
+            ghostel_cmd +evil-ghostel-zle "$text" "$CURSOR"
+        }
+        _evil_ghostel_finish() {
+            _evil_ghostel_last=
+            ghostel_cmd +evil-ghostel-zle-finish
+        }
+        _evil_ghostel_set() {
+            local c cursor= length= text=
+            while read -k 1 c && [[ $c != ';' ]]; do cursor+=$c; done
+            while read -k 1 c && [[ $c != ';' ]]; do length+=$c; done
+            (( length )) && read -k $length text
+            BUFFER=$text
+            CURSOR=$cursor
+        }
+        zle -N _evil_ghostel_set
+        bindkey '\e[9001~' _evil_ghostel_set
+        autoload -Uz add-zle-hook-widget
+        add-zle-hook-widget line-init _evil_ghostel_report
+        add-zle-hook-widget line-pre-redraw _evil_ghostel_report
+        add-zle-hook-widget line-finish _evil_ghostel_finish
     fi
 fi
 

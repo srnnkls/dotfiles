@@ -98,6 +98,43 @@
             (should (equal (nreverse calls) '(:agent :shell)))))
       (kill-buffer term))))
 
+(ert-deftest +evil-ghostel-test-zle-report-decodes-the-line ()
+  "zsh's report unescapes backslash, newline and tab, and settles a sent line."
+  (with-temp-buffer
+    (setq-local +evil-ghostel--zle-pending "a\\b\nc\td")
+    (+evil-ghostel--zle-report "a\\\\b\\nc\\td" "3")
+    (should (equal +evil-ghostel--zle '("a\\b\nc\td" . 3)))
+    (should (+evil-ghostel--zle-settled-p))
+    (+evil-ghostel--zle-finish)
+    (should-not +evil-ghostel--zle)))
+
+(ert-deftest +evil-ghostel-test-push-sets-the-zle-line ()
+  "A shell that reports its line gets the whole new line, not keys."
+  (let ((term (generate-new-buffer " *ghostel-test-term*"))
+        sent keys)
+    (unwind-protect
+        (with-temp-buffer
+          (setq-local +evil-ghostel--term term)
+          (setq-local +evil-ghostel--synced "ab\ncd")
+          (setq-local +evil-ghostel--cursor 0)
+          (setq-local +evil-ghostel--beg (copy-marker 1))
+          (setq-local +evil-ghostel--end (copy-marker 6 t))
+          (insert "ab cd")
+          (goto-char 3)
+          (with-current-buffer term
+            (setq-local +evil-ghostel--zle '("ab\ncd" . 0)))
+          (cl-letf (((symbol-function 'ghostel--send-string)
+                     (lambda (string) (push string sent)))
+                    ((symbol-function '+evil-ghostel--send-shell)
+                     (lambda (k) (push k keys))))
+            (+evil-ghostel--push "ab cd"))
+          (should (equal sent '("\e[9001~2;5;ab cd")))
+          (should-not keys)
+          (with-current-buffer term
+            (should (equal +evil-ghostel--zle-pending "ab cd"))
+            (should-not (+evil-ghostel--zle-settled-p))))
+      (kill-buffer term))))
+
 (ert-deftest +evil-ghostel-test-fit-ends-on-the-last-line ()
   "A fitted window's last row holds the buffer's last line."
   (with-temp-buffer

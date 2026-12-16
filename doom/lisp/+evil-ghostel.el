@@ -165,6 +165,45 @@ Blanks the line editor left when the row shrank are not input."
       (skip-chars-backward " \t" start))
     (point)))
 
+(defvar-local +evil-ghostel--zle nil
+  "The line zsh edits as (TEXT . CURSOR), while it reports one.")
+
+(defvar-local +evil-ghostel--zle-pending nil
+  "A line sent to zsh that zsh has not reported back yet.")
+
+(defun +evil-ghostel--zle-settled-p ()
+  "Non-nil when zsh's report is its word on the line, no line in flight."
+  (and +evil-ghostel--zle (not +evil-ghostel--zle-pending)))
+
+(defun +evil-ghostel--zle-report (text cursor)
+  "Take TEXT and CURSOR as the line zsh edits.
+TEXT escapes backslash, newline and tab with a backslash."
+  (let ((text (replace-regexp-in-string
+               "\\\\\\(.\\)"
+               (lambda (escape)
+                 (pcase (aref escape 1) (?n "\n") (?t "\t") (char (string char))))
+               text t t)))
+    (when (equal text +evil-ghostel--zle-pending)
+      (setq +evil-ghostel--zle-pending nil))
+    (setq +evil-ghostel--zle (cons text (string-to-number cursor)))))
+
+(defun +evil-ghostel--zle-finish ()
+  "Forget zsh's line once zsh stops editing it."
+  (setq +evil-ghostel--zle nil
+        +evil-ghostel--zle-pending nil))
+
+(dolist (cmd '(("+evil-ghostel-zle" +evil-ghostel--zle-report)
+               ("+evil-ghostel-zle-finish" +evil-ghostel--zle-finish)))
+  (add-to-list 'ghostel-eval-cmds cmd))
+
+(defun +evil-ghostel--zle-set (text cursor)
+  "Make TEXT zsh's line, its cursor at CURSOR, when zsh reports its line.
+Return non-nil when zsh took it."
+  (when +evil-ghostel--zle
+    (ghostel--send-string (format "\e[9001~%d;%d;%s" cursor (length text) text))
+    (setq +evil-ghostel--zle-pending text
+          +evil-ghostel--zle (cons text cursor))))
+
 (defun +evil-ghostel--shell-input ()
   "Return the input from a shell prompt down its continued rows, or nil.
 Its :point is where point stands in the input, nil when outside it."
@@ -190,30 +229,39 @@ Its :point is where point stands in the input, nil when outside it."
                                                   prev (length sep)))))
                        found)))
            (beg (car (car spans)))
-           (end (cdr (car (last spans)))))
+           (end (cdr (car (last spans))))
+           (text (if +evil-ghostel--zle
+                     (car +evil-ghostel--zle)
+                   (mapconcat #'identity
+                              (cl-mapcar (lambda (span sep)
+                                           (concat (buffer-substring-no-properties
+                                                    (car span) (cdr span))
+                                                   sep))
+                                         spans (append (butlast seps) '("")))
+                              ""))))
       (list :kind 'shell
             :origin 'shell
             :beg beg
             :end end
-            :text (mapconcat #'identity
-                             (cl-mapcar (lambda (span sep)
-                                          (concat (buffer-substring-no-properties
-                                                   (car span) (cdr span))
-                                                  sep))
-                                        spans (append (butlast seps) '("")))
-                             "")
-            :cursor (funcall offset cursor)
-            :point (and (<= beg (point) end) (funcall offset (point)))))))
+            :text text
+            :cursor (min (length text) (if +evil-ghostel--zle
+                                           (cdr +evil-ghostel--zle)
+                                         (funcall offset cursor)))
+            :point (and (<= beg (point) end)
+                        (min (length text) (funcall offset (point))))))))
 
 (cl-defstruct (+evil-ghostel-source
                (:constructor +evil-ghostel-source-create))
   "How one kind of terminal reports and takes its input.
 DETECT is called in the terminal buffer and returns non-nil when this
 source owns that terminal.  INPUT returns the input plist, or nil when
-the terminal shows no input to edit.  SEND takes the keys a change
-became, typing them the way this terminal's editor reads them."
+the terminal shows no input to edit.  SET, when given, takes the whole
+input and cursor at once and returns non-nil when the terminal's
+editor took them.  SEND takes the keys a change became otherwise,
+typing them the way this terminal's editor reads them."
   detect
   input
+  set
   send)
 
 (defconst +evil-ghostel-agent-source
@@ -227,6 +275,7 @@ became, typing them the way this terminal's editor reads them."
   (+evil-ghostel-source-create
    :detect (lambda () t)
    :input #'+evil-ghostel--shell-input
+   :set #'+evil-ghostel--zle-set
    :send #'+evil-ghostel--send-shell)
   "The input on a shell prompt's row, the source every terminal falls to.")
 
@@ -474,27 +523,35 @@ command leaves for the terminal, turns it back off there instead."
       (push +evil-ghostel--synced +evil-ghostel--history))
     (setq +evil-ghostel--future nil)))
 
-(defun +evil-ghostel--push (text)
-  "Make the terminal's input TEXT, its cursor at point."
-  (let* ((old +evil-ghostel--synced)
-         (target (+evil-ghostel--units
-                  text (min (length text) (max 0 (- (point) +evil-ghostel--beg)))))
-         keys)
-    (unless (equal text old)
-      (pcase-let* ((`(,start ,end ,new) (+evil-ghostel--diff old text))
+(defun +evil-ghostel--edit-keys (old new cursor target)
+  "Return the keys turning OLD into NEW, the cursor from unit CURSOR to TARGET."
+  (let (keys)
+    (unless (equal new old)
+      (pcase-let* ((`(,start ,end ,text) (+evil-ghostel--diff old new))
                    (at (+evil-ghostel--units old start)))
-        (setq keys (append (+evil-ghostel--keys +evil-ghostel--cursor at)
+        (setq keys (append (+evil-ghostel--keys cursor at)
                            (make-list (- (+evil-ghostel--units old end) at) 'delete)
-                           (and (> (length new) 0) (list new))))
-        (setq +evil-ghostel--cursor (+ at (+evil-ghostel--units new)))))
-    (setq keys (append keys (+evil-ghostel--keys +evil-ghostel--cursor target)))
+                           (and (> (length text) 0) (list text)))
+              cursor (+ at (+evil-ghostel--units text)))))
+    (append keys (+evil-ghostel--keys cursor target))))
+
+(defun +evil-ghostel--push (text)
+  "Make the terminal's input TEXT, its cursor at point.
+The terminal takes the whole input at once where its source can set it,
+else the keys of the change."
+  (let* ((target (+evil-ghostel--units
+                  text (min (length text) (max 0 (- (point) +evil-ghostel--beg)))))
+         (keys (+evil-ghostel--edit-keys +evil-ghostel--synced text
+                                         +evil-ghostel--cursor target)))
     (setq +evil-ghostel--synced text
           +evil-ghostel--cursor target)
     (when keys
       (setq +evil-ghostel--sent-at (float-time))
       (with-current-buffer +evil-ghostel--term
-        (funcall (+evil-ghostel-source-send (+evil-ghostel--terminal-source))
-                 keys)))))
+        (let* ((source (+evil-ghostel--terminal-source))
+               (set (+evil-ghostel-source-set source)))
+          (unless (and set (funcall set text target))
+            (funcall (+evil-ghostel-source-send source) keys)))))))
 
 (defun +evil-ghostel--post-command-h ()
   "Send the terminal what this command changed."
@@ -1046,7 +1103,8 @@ keeps its place."
                   (+evil-ghostel--field-open-p view))
         (if-let* ((input (with-current-buffer buffer (+evil-ghostel--input))))
             (if (and (not (equal (plist-get input :text) +evil-ghostel--synced))
-                     (> (float-time) (+ +evil-ghostel--sent-at 0.5)))
+                     (or (with-current-buffer buffer (+evil-ghostel--zle-settled-p))
+                         (> (float-time) (+ +evil-ghostel--sent-at 0.5))))
                 (progn (+evil-ghostel--adopt input)
                        (set-window-point window (point))
                        (+evil-ghostel--fit window))
