@@ -21,8 +21,9 @@ mise run claude-proxy:monitor  # q or Ctrl-C detaches
 
 Logs live in `~/.local/state/claude-code-proxy/service.log` and `proxy.log`.
 
-Claude Code's user settings point to `http://127.0.0.1:18765`; run `claude`
-normally while the service is running. Native Claude aliases route to Anthropic;
+`zsh/.zshenv` defaults `ANTHROPIC_BASE_URL` to `http://127.0.0.1:18765`; run
+`claude` normally while the service is running, or `ANTHROPIC_BASE_URL= claude`
+to reach Anthropic without the proxy. Native Claude aliases route to Anthropic;
 other models route to the provider that serves them, and the startup log lists
 each provider's models.
 

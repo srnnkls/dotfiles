@@ -31,3 +31,6 @@ export LESS='-g -i -M -R -S -w -z-4'
 
 export HOMEBREW_NO_AUTO_UPDATE=1
 export HOMEBREW_NO_ENV_HINTS=1
+
+# Claude Code goes through the local claude-code-proxy; `ANTHROPIC_BASE_URL= claude` connects to Anthropic directly.
+export ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL-http://127.0.0.1:18765}
