@@ -64,7 +64,7 @@
 (package! limen :recipe (:host github :repo "srnnkls/limen")
   :pin "fe5f4d9974ca73f6286ab20c357af6436f94cc6e")
 (package! scholia :recipe (:host github :repo "srnnkls/scholia")
-  :pin "de532f11c64f9f7e1ad0e27d09761190328986f0")
+  :pin "cb882d966386c921a68257b0d48866f77d63b36a")
 (package! herdr :recipe (:host github :repo "srnnkls/herdr.el" :files (:defaults "bin"))
   :pin "75386fa9210394e311e7d56b70bc3f2c0cc87475")
 (package! cera :recipe (:host github :repo "srnnkls/cera")
