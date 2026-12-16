@@ -1,7 +1,8 @@
-# Send the model and effort to limen, which shows them on the herdr pane:
-# Claude Code's own hook events carry no effort level.
+# Send the model, effort and context window to limen, which shows them on the
+# hc terminal: Claude Code's own hook events carry no effort level and no window.
 sections.model.emit = true
 sections.effort.emit = true
+sections.context.emit = true
 
 [events]
 enabled = true
