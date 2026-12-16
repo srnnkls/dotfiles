@@ -4,13 +4,14 @@
 # dotfiles-bootstrap clone of the tahoe template on HOST, any Mac reachable
 # over ssh, this one included. HOST is first converged to mise.toml here, which
 # asks for its sudo password the first time. The template is built from
-# tahoe.pkr.hcl when missing or with --rebuild, from the base image tart keeps
-# cached until an explicit tart prune --entries caches. Where the host runs the
-# tart CI runner, the run holds its VM lease from the clone until the clone is
-# deleted. In place of the interactive gh auth login a new Mac asks for, the
-# VM gets the read-only token in the keychain item dotfiles-vm-token
-# (fine-grained, all repositories, Contents and Attestations: read, the latter for
-# mise's attestation checks), never this machine's login.
+# tahoe.pkr.hcl when missing or with --rebuild, from the base image it pins by
+# digest. Where the host runs the tart CI runner, the base comes as an APFS clone
+# from the runner's cache, which only the ci user pulls into, and the run holds
+# its VM lease from the clone until the clone is deleted; elsewhere tart pulls it.
+# In place of the interactive gh auth login a new Mac asks for, the VM gets the
+# read-only token in the keychain item dotfiles-vm-token (fine-grained, all
+# repositories, Contents and Attestations: read, the latter for mise's
+# attestation checks), never this machine's login.
 set -euo pipefail
 
 host="${1:?usage: tests/vm/run HOST [--rebuild]}"
@@ -32,11 +33,23 @@ if [ "${2:-}" = --rebuild ] || ! tart list --source local --quiet | grep -qx tah
   tart delete tahoe 2>/dev/null || true
   packer init tahoe.pkr.hcl >&2
   base="$(sed -n 's/^ *vm_base_name *= *"\(.*\)"/\1/p' tahoe.pkr.hcl)"
-  for try in 1 2 3 4 5 6; do
-    caffeinate -s tart pull "$base" >&2 && break
-    [ "$try" -lt 6 ] || exit 1
-    sleep 60
-  done
+  shared=/usr/local/var/tart-ci/oci
+  if [ -d "$shared" ]; then
+    rel="${base%@*}/${base#*@}"
+    [ -d "$shared/$rel" ] || { echo "$base is not in $shared: have ci pull it" >&2; exit 1; }
+    cache="$HOME/.tart/cache/OCIs/$rel"
+    if [ ! -d "$cache" ]; then
+      mkdir -p "$(dirname "$cache")"
+      cp -c -R "$shared/$rel" "$cache.tmp"
+      mv "$cache.tmp" "$cache"
+    fi
+  else
+    for try in 1 2 3 4 5 6; do
+      caffeinate -s tart pull "$base" >&2 && break
+      [ "$try" -lt 6 ] || exit 1
+      sleep 60
+    done
+  fi
   caffeinate -s packer build -var "ssh_public_key=$(cat ~/.ssh/tart.pub)" tahoe.pkr.hcl >&2
 fi
 if command -v tart-ci >/dev/null; then

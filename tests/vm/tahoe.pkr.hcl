@@ -12,7 +12,7 @@ variable "ssh_public_key" {
 }
 
 source "tart-cli" "tahoe" {
-  vm_base_name       = "ghcr.io/cirruslabs/macos-tahoe-vanilla:latest"
+  vm_base_name       = "ghcr.io/cirruslabs/macos-tahoe-vanilla@sha256:eeec54bfe1f076e27786c5d92b89187a05b1d109b5071eb2dcdf02d596e34640"
   vm_name            = "tahoe"
   cpu_count          = 4
   memory_gb          = 5
