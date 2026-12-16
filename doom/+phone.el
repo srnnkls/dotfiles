@@ -193,12 +193,16 @@ remote directory is never asked, since asking opens a connection."
                     (+workspace-current-name))))))
 
 (defun +phone-recent-buffers (window)
-  "Return WINDOW's workspace buffers, most recently shown first, minus its own."
+  "Return WINDOW's workspace buffers, most recently shown first, minus its own.
+The buffers WINDOW itself showed lead, so a buffer selected elsewhere, in
+another window, frame or workspace, never comes before them.  A terminal
+whose view WINDOW shows counts as its own."
   (cl-remove-if (lambda (buffer)
-                  (or (eq buffer (window-buffer window))
+                  (or (eq buffer (+ws-pin--source (window-buffer window)))
                       (string-prefix-p " " (buffer-name buffer))
                       (not (+phone-workspace-buffer-p buffer))))
-                (buffer-list (window-frame window))))
+                (seq-uniq (append (mapcar #'car (window-prev-buffers window))
+                                  (buffer-list (window-frame window))))))
 
 (defun +phone-pick-recent (event)
   "Show in EVENT's window a buffer read from its workspace's recent ones."
@@ -259,8 +263,10 @@ remote directory is never asked, since asking opens a connection."
 (defun +phone--previous-buffer (window)
   "Return the buffer WINDOW showed before its current one.
 The mode line asks on every redisplay, so the answer is kept on WINDOW
-until its frame's buffer order, its buffer or the workspace changes."
+until its history, its frame's buffer order, its buffer or the workspace
+changes."
   (let ((key (list (+workspace-current-name) (window-buffer window)
+                   (mapcar #'car (window-prev-buffers window))
                    (buffer-list (window-frame window))))
         (cache (window-parameter window '+phone-previous-buffer)))
     (if (equal (car cache) key)
