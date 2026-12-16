@@ -60,6 +60,7 @@
 (load! "+terminals")
 (load! "+llm")
 (load! "+agents")
+(load! "+annotations")
 (load! "+session")
 (load! "+phone")
 (load! "+org")
