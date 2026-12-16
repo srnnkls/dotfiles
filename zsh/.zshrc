@@ -219,3 +219,4 @@ unset _zcomp_stale
   source '/usr/local/google-cloud-sdk/completion.zsh.inc'
 
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+(( $+commands[pitchfork] )) && eval "$(pitchfork activate zsh)"
