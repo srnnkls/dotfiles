@@ -118,6 +118,7 @@ adopt = true
 "brew:gh" = "latest"
 "brew:bash" = "latest"
 "brew:rsync" = "latest"
+"brew:socat" = "latest"
 "brew:wget" = "latest"
 "brew:git" = "latest"
 "brew:htop" = "latest"
@@ -192,6 +193,12 @@ working_directory = "~/.config/claude-code-proxy"
 environment = { HOME = "{{ env.HOME }}", PATH = "{{ env.HOME }}/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin" }
 stdout_path = "~/.local/state/claude-code-proxy/service.log"
 stderr_path = "~/.local/state/claude-code-proxy/service.log"
+
+
+[bootstrap.macos.launchd.daemons.lo0-aliases]
+program = "/bin/sh"
+args = ["-c", "for ip in 172.18.4.7 10.193.13.49 10.193.13.84 10.205.153.37; do /sbin/ifconfig lo0 alias $ip netmask 255.255.255.255; done"]
+run_at_load = true
 
 
 [bootstrap.settings.macos.dock]
