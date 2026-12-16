@@ -263,6 +263,12 @@ beside the agent it was switched from."
 (use-package! limen-complete
   :after limen-hooks
   :config
+  (defun +limen/insert-screenshot (file)
+    "Insert a screenshot from the Desktop, picked newest first."
+    (interactive (list (limen-complete-read-file
+                        "Screenshot: " "~/Desktop/" "\\`Screenshot .*\\.png\\'")))
+    (limen-complete-insert-file file))
+  (keymap-set limen-complete-insert-mode-map "C-c C-s" #'+limen/insert-screenshot)
   (limen-complete-mode 1))
 
 (use-package! limen-inbox
