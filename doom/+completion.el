@@ -47,7 +47,21 @@
     (vertico-multiform-vertical mode))
   (vertico--exhibit))
 
+(defun +vertico-hold-height-h (frame)
+  "Grow FRAME's active Vertico minibuffer back to the height it had.
+Selecting a window on another frame fits the minibuffer window of the
+frame left to its text, a shrink Vertico asks for only when
+`vertico-resize' is t."
+  (let ((window (minibuffer-window frame)))
+    (when-let* (((minibuffer-window-active-p window))
+                ((not (eq vertico-resize t)))
+                ((buffer-local-value 'vertico--input (window-buffer window)))
+                (lost (- (window-old-pixel-height window) (window-pixel-height window)))
+                ((> lost 0)))
+      (window-resize window lost nil nil t))))
+
 (after! vertico
+  (add-hook 'window-size-change-functions #'+vertico-hold-height-h)
   (vertico-mouse-mode 1)
   (define-key vertico-mouse-map [down-mouse-1] #'+vertico-mouse-press)
   (advice-add 'vertico-repeat--restore :override #'+vertico-repeat--restore-a))
