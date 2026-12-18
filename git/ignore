@@ -2,3 +2,4 @@
 .gitignore.local
 
 **/.claude/.cc-writes/
+.tropos/
