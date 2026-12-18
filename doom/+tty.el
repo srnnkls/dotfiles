@@ -380,10 +380,14 @@ On yes those frames move to main, or off main to the first other workspace."
 (defun +term-size-for-selected-frame (process windows)
   "Size PROCESS to the smallest of WINDOWS on the selected frame.
 A terminal shown on the phone and in the GUI follows whichever is in use.
-Rows a window leaves under the phone's chrome show history, not the terminal."
-  (let ((windows (or (cl-remove-if-not (lambda (window) (eq (window-frame window) (selected-frame)))
-                                       windows)
-                     windows)))
+Rows a window leaves under the phone's chrome show history, not the terminal.
+A window showing the terminal's view counts as showing the terminal."
+  (let* ((view (bound-and-true-p +evil-ghostel-view))
+         (windows (append windows
+                          (and (buffer-live-p view) (get-buffer-window-list view 'nomini t))))
+         (windows (or (cl-remove-if-not (lambda (window) (eq (window-frame window) (selected-frame)))
+                                        windows)
+                      windows)))
     (when-let* ((size (window-adjust-process-window-size-smallest process windows)))
       (cons (car size)
             (cl-loop for window in windows
