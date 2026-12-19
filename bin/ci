@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Self-hosted macOS runners on the CI host, run by its ci user.
+#
+#   ci register REPO   at the MacBook: register srnnkls/REPO's runner with the
+#                      owner's gh session and drop its identity on the CI host
+#   sudo ci install    once on the CI host: the drop folder and the ci daemon
+#   ci ingest          the daemon, as ci: move dropped identities into ~ci
+set -euo pipefail
+
+owner=srnnkls
+host="${CI_HOST:-srnmacmini}"
+runner_version=2.339.1
+labels=tart-gate,macos-arm64
+var=/usr/local/var/tart-ci
+inbox="$var/inbox"
+libexec=/usr/local/libexec/tart-ci
+identities=/Users/ci/identities/$owner
+identity_files=(.runner .credentials .credentials_rsaparams)
+label=dev.srnnkls.ci.ingest
+
+die() { echo "ci: $*" >&2; exit 1; }
+valid_repo() { [[ "$1" =~ ^[A-Za-z0-9._-]+$ && "$1" != .* ]]; }
+
+register() {
+  local repo="${1:-}" scratch sha token
+  valid_repo "$repo" || die "usage: ci register REPO"
+  scratch="$(mktemp -d)"
+  trap 'trash "$scratch"' RETURN
+  sha="$(gh release view "v$runner_version" -R actions/runner --json body --jq .body |
+    sed -n 's/.*BEGIN SHA osx-arm64 -->\([0-9a-f]\{64\}\)<.*/\1/p')"
+  [ -n "$sha" ] || die "no osx-arm64 checksum in the v$runner_version release notes"
+  curl -fsSL -o "$scratch/runner.tgz" \
+    "https://github.com/actions/runner/releases/download/v$runner_version/actions-runner-osx-arm64-$runner_version.tar.gz"
+  echo "$sha  $scratch/runner.tgz" | shasum -a 256 -c --quiet
+  mkdir "$scratch/runner"
+  tar -xzf "$scratch/runner.tgz" -C "$scratch/runner"
+  token="$(gh api -X POST "repos/$owner/$repo/actions/runners/registration-token" --jq .token)"
+  (cd "$scratch/runner" && ./config.sh --unattended --replace --url "https://github.com/$owner/$repo" \
+    --token "$token" --name "tart-$repo" --labels "$labels" --no-default-labels --disableupdate >/dev/null)
+  tar -cf "$scratch/identity.tar" -C "$scratch/runner" "${identity_files[@]}"
+  drop="$(printf 'umask 027 && cat >%q && mv %q %q' "$inbox/.$repo.tar" "$inbox/.$repo.tar" "$inbox/$repo.tar")"
+  ssh -T "$host" "$drop" <"$scratch/identity.tar"
+  echo "registered tart-$repo on $owner/$repo; identity dropped on $host"
+}
+
+ingest() {
+  [ "$(id -un)" = ci ] || die "ingest runs as ci"
+  local tar repo tmp listing
+  install -d -m 0700 /Users/ci/identities "$identities"
+  for tar in "$inbox"/*.tar; do
+    [ -f "$tar" ] || continue
+    repo="$(basename "$tar" .tar)"
+    valid_repo "$repo" || { echo "skip $tar: bad name" >&2; continue; }
+    listing="$(tar -tvf "$tar" | awk '{print substr($1,1,1), $NF}' | sort)"
+    if [ "$listing" != "$(printf -- '- %s\n' "${identity_files[@]}" | sort)" ]; then
+      echo "skip $tar: unexpected contents" >&2; continue
+    fi
+    tmp="$(mktemp -d "$identities/.in.XXXXXX")"
+    tar -xf "$tar" -C "$tmp" "${identity_files[@]}"
+    if ! plutil -extract gitHubUrl raw -o - "$tmp/.runner" 2>/dev/null | grep -qx "https://github.com/$owner/$repo"; then
+      echo "skip $tar: .runner is not for $owner/$repo" >&2; rm -rf "$tmp"; continue
+    fi
+    chmod 0400 "${identity_files[@]/#/$tmp/}"
+    [ -d "$identities/$repo" ] && mv "$identities/$repo" "$tmp.old"
+    mv "$tmp" "$identities/$repo"
+    rm -rf "$tmp.old"
+    rm -f "$tar"
+    echo "ingested $repo"
+  done
+}
+
+install_host() {
+  [ "$(id -u)" = 0 ] || die "run with sudo"
+  install -d -o root -g wheel -m 0755 "$libexec"
+  install -o root -g wheel -m 0755 "${BASH_SOURCE[0]}" "$libexec/ci"
+  install -d -o root -g tartvm -m 0770 "$inbox"
+  local plist=/Library/LaunchDaemons/$label.plist
+  cat >"$plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>$label</string>
+  <key>UserName</key><string>ci</string>
+  <key>WorkingDirectory</key><string>/Users/ci</string>
+  <key>ProgramArguments</key><array>
+    <string>/bin/bash</string><string>$libexec/ci</string><string>ingest</string>
+  </array>
+  <key>WatchPaths</key><array><string>$inbox</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>$var/ci.log</string>
+  <key>StandardErrorPath</key><string>$var/ci.log</string>
+</dict></plist>
+EOF
+  chmod 644 "$plist"
+  touch "$var/ci.log" && chown ci "$var/ci.log"
+  launchctl bootout system "$plist" 2>/dev/null || true
+  launchctl bootstrap system "$plist"
+  echo "installed: $libexec/ci, inbox $inbox, daemon $label"
+}
+
+case "${1:-}" in
+  register) shift; register "$@" ;;
+  ingest) ingest ;;
+  install) install_host ;;
+  *) die "usage: ci register REPO | sudo ci install | ci ingest" ;;
+esac
