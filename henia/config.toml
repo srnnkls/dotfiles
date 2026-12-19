@@ -64,6 +64,7 @@ CLAUDE_FILE_SUGGESTION_HIDDEN = "1"
 DISABLE_AUTOUPDATER = "1"
 DISABLE_ERROR_REPORTING = "1"
 DISABLE_TELEMETRY = "1"
+GESTALT_MAP_PATHS = "true"
 
 [harness.claude.config.permissions]
 deny = ["SendMessage", "ListAgents"]
@@ -74,7 +75,7 @@ SessionStart = [
   { hooks = [{ type = "command", command = "fas eval --harness claude" }] },
   { hooks = [{ type = "command", command = "/usr/bin/python3 \"$HOME/.claude/hooks/herdr-cwd.py\"", timeout = 2 }] },
   { hooks = [{ type = "command", command = "limen hook claude", timeout = 5 }] },
-  { hooks = [{ type = "command", command = '''command -v mise >/dev/null && echo 'eval "$(mise hook-env -q -s "${SHELL##*/}" 2>/dev/null)"' >> "$CLAUDE_ENV_FILE"''', timeout = 5 }] },
+  { hooks = [{ type = "command", command = '''command -v mise >/dev/null && echo 'eval "$(mise hook-env -q -s "${SHELL##*/}" --shell-pid $PPID 2>/dev/null)"' >> "$CLAUDE_ENV_FILE"''', timeout = 5 }] },
   { matcher = "^(startup|resume|clear|compact|fork)$", hooks = [{ type = "command", command = "bash \"$HOME/.claude/hooks/herdr-agent-state.sh\" session", timeout = 10 }] },
 ]
 UserPromptSubmit = [
