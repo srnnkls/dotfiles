@@ -25,6 +25,7 @@
              scholia-session-export
              scholia-transient-switch-keeping-shown
              scholia-transient-clear-all
+             scholia-delete-annotations
              scholia-dispatch
              global-scholia-mode)
   :init
@@ -46,6 +47,7 @@
         :desc "Annotate" "i" #'scholia-annotate
         :desc "Edit annotation" "e" #'scholia-edit-annotation
         :desc "Delete annotation" "d" #'scholia-delete-annotation
+        :desc "Delete in region or buffer" "D" #'scholia-delete-annotations
         :desc "Reply" "r" #'scholia-reply-to
         :desc "Toggle authors" "A" #'scholia-toggle-annotation-authors
         :desc "Next annotation" "n" #'scholia-goto-next-annotation
