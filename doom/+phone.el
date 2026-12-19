@@ -192,17 +192,49 @@ remote directory is never asked, since asking opens a connection."
              (equal (ignore-errors (+workspace-for-file directory))
                     (+workspace-current-name))))))
 
+(defvar +phone-trail-limit 20
+  "Most buffers a phone frame's workspace remembers settling on.")
+
+(defun +phone--trail (frame)
+  "Return the buffers settled on in FRAME's workspace, newest first."
+  (alist-get (+workspace-current-name) (frame-parameter frame '+phone-trail)
+             nil nil #'equal))
+
+(defun +phone--settle-h ()
+  "Record the selected window's buffer as settled on in its phone workspace.
+While a minibuffer is open nothing has settled, so its previews and
+clicks pass unrecorded.  A terminal's view counts as the terminal."
+  (let ((frame (selected-frame)))
+    (when (and (frame-parameter frame '+phone)
+               (not (active-minibuffer-window)))
+      (let ((buffer (+ws-pin--source (window-buffer (selected-window))))
+            (trail (+phone--trail frame)))
+        (unless (or (eq buffer (car trail))
+                    (string-prefix-p " " (buffer-name buffer))
+                    (not (+phone-workspace-buffer-p buffer)))
+          (let ((trails (frame-parameter frame '+phone-trail)))
+            (setf (alist-get (+workspace-current-name) trails nil nil #'equal)
+                  (seq-take (cons buffer
+                                  (cl-remove-if (lambda (old)
+                                                  (or (eq old buffer)
+                                                      (not (buffer-live-p old))))
+                                                trail))
+                            +phone-trail-limit))
+            (set-frame-parameter frame '+phone-trail trails)))))))
+
+(add-hook 'post-command-hook #'+phone--settle-h)
+
 (defun +phone-recent-buffers (window)
-  "Return WINDOW's workspace buffers, most recently shown first, minus its own.
-The buffers WINDOW itself showed lead, so a buffer selected elsewhere, in
-another window, frame or workspace, never comes before them.  A terminal
-whose view WINDOW shows counts as its own."
-  (cl-remove-if (lambda (buffer)
-                  (or (eq buffer (+ws-pin--source (window-buffer window)))
-                      (string-prefix-p " " (buffer-name buffer))
-                      (not (+phone-workspace-buffer-p buffer))))
-                (seq-uniq (append (mapcar #'car (window-prev-buffers window))
-                                  (buffer-list (window-frame window))))))
+  "Return WINDOW's workspace buffers, most recently settled on first, minus its own.
+Buffers never settled on follow in the frame's buffer order."
+  (let ((own (+ws-pin--source (window-buffer window)))
+        (frame (window-frame window)))
+    (cl-remove-if (lambda (buffer)
+                    (or (eq buffer own)
+                        (not (buffer-live-p buffer))
+                        (string-prefix-p " " (buffer-name buffer))
+                        (not (+phone-workspace-buffer-p buffer))))
+                  (seq-uniq (append (+phone--trail frame) (buffer-list frame))))))
 
 (defun +phone-pick-recent (event)
   "Show in EVENT's window a buffer read from its workspace's recent ones."
@@ -225,10 +257,10 @@ whose view WINDOW shows counts as its own."
     (select-window window)))
 
 (defun +phone-back (event)
-  "Show in EVENT's window the workspace buffer shown before its own."
+  "Show in EVENT's window the workspace buffer settled on before its own."
   (interactive "e")
   (let ((window (posn-window (event-start event))))
-    (when-let* ((buffer (car (+phone-recent-buffers window))))
+    (when-let* ((buffer (+phone--previous-buffer window)))
       (with-selected-window window
         (switch-to-buffer buffer))
       (select-window window))))
@@ -260,20 +292,29 @@ whose view WINDOW shows counts as its own."
 (keymap-set mode-line-buffer-identification-keymap "<mode-line> <mouse-2>" #'+mode-line-buffer-name-click)
 (keymap-set mode-line-buffer-identification-keymap "<mode-line> s-<mouse-1>" #'+mode-line-buffer-name-super-click)
 
+(defvar herdr--recent-session-targets)
+
+(defun +phone--unsettled-previous (own)
+  "Return where back leads from OWN in a workspace nothing settled in yet.
+That is the workspace's herdr-status, and from there herdr's most recently
+used terminal of the workspace."
+  (let ((status (and (fboundp 'herdr-status-workspace-buffer-name)
+                     (get-buffer (herdr-status-workspace-buffer-name)))))
+    (if (and status (not (eq own status)))
+        status
+      (cl-loop for (server . terminal) in (bound-and-true-p herdr--recent-session-targets)
+               for buffer = (herdr-terminal-buffer terminal server)
+               thereis (and (buffer-live-p buffer)
+                            (not (eq buffer own))
+                            (+phone-workspace-buffer-p buffer)
+                            buffer)))))
+
 (defun +phone--previous-buffer (window)
-  "Return the buffer WINDOW showed before its current one.
-The mode line asks on every redisplay, so the answer is kept on WINDOW
-until its history, its frame's buffer order, its buffer or the workspace
-changes."
-  (let ((key (list (+workspace-current-name) (window-buffer window)
-                   (mapcar #'car (window-prev-buffers window))
-                   (buffer-list (window-frame window))))
-        (cache (window-parameter window '+phone-previous-buffer)))
-    (if (equal (car cache) key)
-        (cdr cache)
-      (let ((buffer (car (+phone-recent-buffers window))))
-        (set-window-parameter window '+phone-previous-buffer (cons key buffer))
-        buffer))))
+  "Return the buffer settled on in WINDOW's workspace before its own."
+  (let ((own (+ws-pin--source (window-buffer window))))
+    (or (seq-find (lambda (buffer) (and (buffer-live-p buffer) (not (eq buffer own))))
+                  (+phone--trail (window-frame window)))
+        (+phone--unsettled-previous own))))
 
 (defun +phone-popup-tag ()
   "Return the mode line tag naming the buffer shown before the one being drawn."
@@ -324,7 +365,7 @@ changes."
 ;;; Frame setup
 
 (defvar +phone-mode-line-format
-  '(:eval (list (+phone-popup-tag) (default-value 'mode-line-format)))
+  '(:eval (list (or (+phone-popup-tag) "") (default-value 'mode-line-format)))
   "Mode line of phone frame windows, popup buffers included.")
 
 (defvar +phone-flatten-runs nil
