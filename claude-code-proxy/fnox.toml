@@ -1,3 +1,6 @@
+[daemon]
+enabled = false
+
 [secrets]
 CCP_DEEPSEEK_API_KEY = { provider = "getml-onepass", value = "op://Employee/k3t3ij2lwp62cqqgp32sxzhtxa/credential" }
 DEEPSEEK_API_KEY = { provider = "getml-onepass", value = "op://Employee/DeepSeek/api_key" }

@@ -1,5 +1,10 @@
 default_provider = "age-local"
 
+[daemon]
+enabled = true
+idle_timeout = "8h"
+share_across_commands = true
+
 [providers]
 age-local = { type = "age", recipients = ["age1ehg09n3czvlfdezeu0mv5tduwvs4tmlvj6mm20hk298ppsqayumstqvljz"] }
 getml-onepass = { type = "1password", account = "getml.1password.eu", vault = "w5dgxzfebraxovtvmqfchmxenm" }
