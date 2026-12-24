@@ -64,9 +64,9 @@ bat = "latest"
 "github:nicosuave/memex" = { version = "latest", asset_pattern = "memex-*-macos-arm64.tar.gz" }
 "github:srnnkls/nickel" = { version = "1.18.0-gens.3", minimum_release_age = "0s" }
 "github:srnnkls/moira" = { version = "0.1.0", minimum_release_age = "0s" }
-"github:srnnkls/linea" = { version = "0.2.0", minimum_release_age = "0s" }
+"github:srnnkls/linea" = { version = "0.2.1", minimum_release_age = "0s" }
 "github:srnnkls/gestalt" = { version = "0.1.2", minimum_release_age = "0s" }
-"github:srnnkls/limen" = { version = "0.3.0", minimum_release_age = "0s" }
+"github:srnnkls/limen" = { version = "0.4.0", minimum_release_age = "0s" }
 "npm:signal-db-cli" = "latest"
 "npm:@artymclabin/gmail-mcp" = "latest"
 "npm:impeccable" = "latest"
