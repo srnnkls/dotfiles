@@ -62,17 +62,17 @@
 (package! code-review :disable t)
 
 (package! limen :recipe (:host github :repo "srnnkls/limen")
-  :pin "fe5f4d9974ca73f6286ab20c357af6436f94cc6e")
+  :pin "8f0db7c3ebdcda4d05d3e44603ebe399a1a59340")
 (package! scholia :recipe (:host github :repo "srnnkls/scholia")
-  :pin "cb882d966386c921a68257b0d48866f77d63b36a")
+  :pin "ed1580d3524530b642ff956b9f8867454d523d07")
 (package! herdr :recipe (:host github :repo "srnnkls/herdr.el" :files (:defaults "bin"))
-  :pin "75386fa9210394e311e7d56b70bc3f2c0cc87475")
+  :pin "4fda3cfba9eacc48c4906100e953ef41993c02cb")
 (package! cera :recipe (:host github :repo "srnnkls/cera")
-  :pin "daa7bc72d8848cfdde5949fcfdb646cad2698d2e")
+  :pin "1d3efb601c10440e16b673b9a1e934e394c6dd13")
 (package! lectio :recipe (:host github :repo "srnnkls/lectio")
   :pin "f51e16983121f32414b5893f6b43dd59d35db07b")
 (package! memex :recipe (:host github :repo "srnnkls/memex.el")
-  :pin "15380d3f172be0c515eba45f3773e61a074048b1")
+  :pin "2ddab2855f3a4c843d46b5931ac9e344112b9a02")
 
 (package! ultra-scroll
   :pin "8aa8e7496b06fd7c3585fcae8275300a77e57730")
