@@ -24,9 +24,6 @@
 (use-package! mise
   :demand t
   :config
-  ;; Each activation shells out to mise; transcripts run no tools.
-  (add-to-list 'mise-exclude-modes 'memex-session-mode)
-  (add-to-list 'mise-exclude-modes 'ghostel-mode)
   (advice-add 'jupyter-session-with-random-ports :around #'mise-propagate-env)
   (global-mise-mode))
 

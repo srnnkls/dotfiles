@@ -14,7 +14,7 @@
 (package! rescript-mode)
 
 (package! mise :recipe (:host github :repo "srnnkls/mise.el" :branch "env-sync")
-  :pin "56c8b81b05a656f12e3587031fc4bdf0c7b32bdb")
+  :pin "4cd45df751b4f9edeefa6a283ce5b9ab3edbbeba")
 
 (package! copilot)
 
