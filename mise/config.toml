@@ -60,7 +60,7 @@ bat = "latest"
 "github:srnnkls/fas" = { version = "latest", prerelease = "true", minimum_release_age = "0s" }
 "github:srnnkls/henia" = { version = "0.1.4", minimum_release_age = "0s" }
 "github:srnnkls/phora" = { version = "0.8.0", minimum_release_age = "0s" }
-"github:srnnkls/gens" = { version = "0.5.0", minimum_release_age = "0s" }
+"github:srnnkls/gens" = { version = "0.5.1", minimum_release_age = "0s" }
 "github:nicosuave/memex" = { version = "latest", asset_pattern = "memex-*-macos-arm64.tar.gz" }
 "github:srnnkls/nickel" = { version = "1.18.0-gens.3", minimum_release_age = "0s" }
 "github:srnnkls/moira" = { version = "0.1.0", minimum_release_age = "0s" }
