@@ -97,7 +97,8 @@ dangling_links() {
     deployed_links | sort -u | while IFS= read -r dir; do
       [ -d "$dir" ] || continue
       if [ "$dir" = "$HOME" ]; then
-        fd -H -I -t l --max-depth 2 . "$dir"
+        # macOS asks before a program reads these, and the search hangs until someone answers.
+        fd -H -I -t l --max-depth 2 -E /Desktop -E /Documents -E /Downloads . "$dir"
       else
         fd -H -I -t l . "$dir"
       fi
