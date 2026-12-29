@@ -23,7 +23,7 @@ main() {
   export PATH="$HOME/.local/bin:$PATH"
   export XDG_CONFIG_HOME="$HOME/.config" XDG_STATE_HOME="$HOME/.local/state" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache"
   export MISE_CONFIG_DIR="$PWD/mise"
-  mise bootstrap --yes
+  MISE_GITHUB_TOKEN="$(gh auth token)" mise bootstrap --yes
 
   echo "Done. Sign in to the App Store, then run: mise bootstrap -E appstore"
 }

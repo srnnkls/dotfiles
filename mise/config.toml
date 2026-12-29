@@ -18,7 +18,7 @@ uv_venv_auto = "create|source"
 package_manager = "bun"
 
 [settings.github]
-credential_command = "/opt/homebrew/bin/gh auth token"
+use_git_credentials = true
 
 [tools]
 bun = "latest"
