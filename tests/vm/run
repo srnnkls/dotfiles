@@ -5,9 +5,9 @@
 # over ssh, this one included. HOST is first converged to mise.toml here, which
 # asks for its sudo password the first time. The template is built from
 # tahoe.pkr.hcl when missing or with --rebuild, from the base image it pins by
-# digest. Where the host runs the tart CI runner, the base comes as an APFS clone
-# from the runner's cache, which only the ci user pulls into, and the run holds
-# its VM lease from the clone until the clone is deleted; elsewhere tart pulls it.
+# digest. Where the host runs staffel, the base comes as an APFS clone from its
+# cache; elsewhere tart pulls it. With tart-ci installed, the run holds its VM
+# lease from the clone until the clone is deleted.
 # In place of the interactive gh auth login a new Mac asks for, the VM gets the
 # read-only token in the keychain item dotfiles-vm-token (fine-grained, all
 # repositories, Contents and Attestations: read, the latter for mise's
@@ -33,10 +33,10 @@ if [ "${2:-}" = --rebuild ] || ! tart list --source local --quiet | grep -qx tah
   tart delete tahoe 2>/dev/null || true
   packer init tahoe.pkr.hcl >&2
   base="$(sed -n 's/^ *vm_base_name *= *"\(.*\)"/\1/p' tahoe.pkr.hcl)"
-  shared=/usr/local/var/tart-ci/oci
+  shared="$HOME/Library/Caches/staffel/tart/cache/OCIs"
   if [ -d "$shared" ]; then
     rel="${base%@*}/${base#*@}"
-    [ -d "$shared/$rel" ] || { echo "$base is not in $shared: have ci pull it" >&2; exit 1; }
+    [ -d "$shared/$rel" ] || { echo "$base is not in $shared: pin the base staffel uses" >&2; exit 1; }
     cache="$HOME/.tart/cache/OCIs/$rel"
     if [ ! -d "$cache" ]; then
       mkdir -p "$(dirname "$cache")"
