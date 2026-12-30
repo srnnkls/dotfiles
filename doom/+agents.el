@@ -152,19 +152,6 @@ beside the agent it was switched from."
         "V"   #'+herdr/status-visit-with-terminal
         ","   #'herdr-transient))
 
-;;; Tropos
-
-(use-package! tropos-status
-  :commands (tropos-status)
-  :config
-  (after! evil-snipe (add-to-list 'evil-snipe-disabled-modes 'tropos-status-mode)))
-
-(use-package! tropos-transient
-  :commands (tropos-dispatch tropos-new-scope tropos-work-on))
-
-(use-package! tropos-herdr
-  :after herdr-status)
-
 ;;; limen
 
 (use-package! limen-herdr

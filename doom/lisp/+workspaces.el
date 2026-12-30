@@ -543,9 +543,6 @@ was current.  Settling first leaves the deferred routing nothing to do."
 
 ;;; Finding things in a project
 
-(declare-function tropos-directory "tropos-status")
-(declare-function tropos-status "tropos-status")
-(declare-function tropos-status-buffer-name "tropos-status")
 (defvar herdr-status-buffer-name-function)
 (defvar herdr-status--filters)
 
@@ -578,13 +575,7 @@ was current.  Settling first leaves the deferred routing nothing to do."
          :buffer (lambda (root)
                    (and (featurep 'memex-status)
                         (get-buffer (memex-status-project-buffer-name root))))
-         :open (lambda (root _worktree) (memex-project-status root)))
-   (list :name "*tropos-status*"
-         :command 'tropos-status
-         :buffer (lambda (root)
-                   (and (featurep 'tropos-status)
-                        (get-buffer (tropos-status-buffer-name (tropos-directory root)))))
-         :open (lambda (root _worktree) (tropos-status root))))
+         :open (lambda (root _worktree) (memex-project-status root))))
   "Status dashboards `+project/find' offers for a project.
 Each entry is a plist.  :name labels the dashboard in the picker.
 :buffer takes a project root and returns the dashboard buffer already
@@ -608,7 +599,6 @@ dashboard updates it in place."
 
 (defvar herdr-status-display-action)
 (defvar memex-status-display-action)
-(defvar tropos-status-display-action)
 (defvar magit-display-buffer-function)
 (defvar magit-display-buffer-noselect)
 
@@ -623,7 +613,6 @@ configuration sets while loading is not undone when they end."
   (let* ((hidden '(display-buffer-no-window (allow-no-window . t)))
          (herdr-status-display-action hidden)
          (memex-status-display-action hidden)
-         (tropos-status-display-action hidden)
          (magit-display-buffer-function #'ignore)
          (magit-display-buffer-noselect t))
     (save-current-buffer
