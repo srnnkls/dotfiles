@@ -543,6 +543,9 @@ was current.  Settling first leaves the deferred routing nothing to do."
 
 ;;; Finding things in a project
 
+(declare-function tropos-directory "tropos-status")
+(declare-function tropos-status "tropos-status")
+(declare-function tropos-status-buffer-name "tropos-status")
 (defvar herdr-status-buffer-name-function)
 (defvar herdr-status--filters)
 
