@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/srnnkls/.local/bin/limen hook codex",
+            "command": "limen hook codex",
             "timeout": 1
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/srnnkls/.local/bin/limen hook codex",
+            "command": "limen hook codex",
             "timeout": 5
           }
         ]
@@ -37,7 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/srnnkls/.local/bin/limen hook codex",
+            "command": "limen hook codex",
             "timeout": 5
           }
         ]
@@ -59,7 +59,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/srnnkls/.local/bin/limen hook codex",
+            "command": "limen hook codex",
             "timeout": 5
           }
         ]
@@ -69,7 +69,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/srnnkls/.local/bin/limen hook codex",
+            "command": "limen hook codex",
             "timeout": 5
           }
         ]
@@ -78,7 +78,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/srnnkls/.local/bin/limen hook codex",
+            "command": "limen hook codex",
             "timeout": 5
           }
         ]
@@ -89,7 +89,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/srnnkls/.local/bin/limen hook codex",
+            "command": "limen hook codex",
             "timeout": 5
           }
         ]
@@ -99,17 +99,8 @@
       {
         "hooks": [
           {
-            "command": "bash '/Users/srnnkls/.codex/herdr-agent-state.sh' session",
-            "timeout": 10,
-            "type": "command"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
             "type": "command",
-            "command": "/Users/srnnkls/.local/bin/limen hook codex",
+            "command": "limen hook codex",
             "timeout": 5
           }
         ]

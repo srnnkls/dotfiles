@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-#MISE description="Deploy the dotfiles and Henia harnesses, then build Emacs and install Doom"
+#MISE description="Deploy the dotfiles and Henia harnesses, install hc and gh-watch, then build Emacs and install Doom"
 set -euo pipefail
 
 cd "$(dirname "$(realpath "$0")")/../.."
 [ -f phora.local.toml ] || cp phora.local.example.toml phora.local.toml
 phora sync --prune
 henia sync --global
+[ -x ~/.local/bin/herdr-core ] || curl -fsSL https://releases.herdr.dev/core/install.sh | sh
+# The installer takes wrappers/hc for an existing hc and skips this link.
+[ -e ~/.local/bin/hc ] || ln -s herdr-core ~/.local/bin/hc
+gh extension list | grep -q srnnkls/gh-watch || gh extension install srnnkls/gh-watch
 mise run emacs:build
 mise run emacs:doom
