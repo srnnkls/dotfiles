@@ -44,11 +44,23 @@ machine-local `fnox.local.toml` holds age-encrypted snapshots of both. Startup
 reads only the local snapshots and fails instead of prompting when one is
 missing.
 
-The agent reads the age identity from the `fnox-age-key` Keychain item into
-`FNOX_AGE_KEY` when it starts. On a new machine, after adding a secret, or after
-changing a 1Password item, recreate the snapshots while signed in to the
-1Password CLI. Run `fnox` from the config directory: with an explicit `-c`
-path it skips `fnox.local.toml`.
+The agent reads the age identity from the login Keychain item `fnox-age-key`
+into `FNOX_AGE_KEY` when it starts. Each machine has its own. On a new machine,
+generate one and name its public key in `fnox.local.toml`, which overrides the
+recipient in `fnox/config.toml`:
+
+```sh
+cd ~/.config/claude-code-proxy
+key=$(age-keygen 2>/dev/null | grep '^AGE-SECRET-KEY-')
+printf 'add-generic-password -s fnox-age-key -a "%s" -w "%s"\n' "$USER" "$key" | security -i
+printf '[providers]\nage-local = { type = "age", recipients = ["%s"] }\n' \
+  "$(printf '%s\n' "$key" | age-keygen -y)" >fnox.local.toml
+unset key
+```
+
+Then, and after adding a secret or changing a 1Password item, write the
+snapshots while signed in to the 1Password CLI. Run `fnox` from the config
+directory: with an explicit `-c` path it skips `fnox.local.toml`.
 
 ```sh
 cd ~/.config/claude-code-proxy

@@ -4,42 +4,37 @@ Personal configuration files deployed with [phora](https://github.com/srnnkls/ph
 
 Each program has one directory at the top level. `phora.toml` declares the sources and `phora.local.toml` their destinations: the `config` source goes to `~/.config`, `doom/` to `~/.config/doom`, `claude/` to `~/.claude`, `zsh/` to `~`.
 
-## Getting Started
+## Setup
 
-`bin/bootstrap` sets up a Mac from nothing: Homebrew with the Command Line Tools, `gh` and its login, this checkout in `~/dotfiles`, and mise, which then runs `mise bootstrap`. On a new machine, pipe it:
+On a new Mac:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/srnnkls/dotfiles/main/bin/bootstrap | bash
 ```
 
-`mise bootstrap` converges the rest from `mise/config.toml`, whose `[bootstrap]` tables declare the machine: Homebrew formulae and casks, App Store apps, LaunchAgents, macOS preferences and the mise tools. Its `bootstrap` task then runs the phora deployment, the Henia harnesses, Emacs and Doom. Rerun `mise bootstrap` at any time; it only changes what differs, and `mise bootstrap status` shows the drift.
+`bin/bootstrap` installs Homebrew with the Command Line Tools, logs `gh` in, clones this repository to `~/dotfiles`, installs mise and runs `mise bootstrap`.
 
-App Store apps install only with `mise bootstrap -E appstore`. Sign in to the App Store app first: `mas` needs a signed-in Apple Account and cannot sign in itself, and signed out it hangs instead of failing. It also asks for your macOS password, since installing needs root.
+`mise bootstrap` applies the `[bootstrap]` tables of `mise/config.toml`: Homebrew packages, LaunchAgents, macOS preferences and the mise tools. Its `bootstrap` task then deploys with phora and Henia, installs `hc` and `gh-watch`, builds Emacs and installs Doom. Rerun it at any time; `mise bootstrap status` shows what differs.
 
-`tests/vm/run HOST` tests the piped bootstrap of the committed HEAD in a fresh macOS VM on HOST, any Mac reachable over ssh. It first converges HOST to `tests/vm/mise.toml` with `mise bootstrap remote`: [tart](https://tart.run), Packer, the VM key, and Local Network access to the VM bridge, which needs HOST's sudo password the first time. It builds the VM template from `tests/vm/tahoe.pkr.hcl` on first use.
+App Store apps need `mise bootstrap -E appstore`. Sign in to the App Store first, because `mas` hangs when signed out. It asks for your macOS password.
+
+`tests/vm/run HOST` tests the bootstrap of the committed HEAD in a fresh macOS VM on HOST, a Mac reachable over ssh. The first run asks for HOST's sudo password and builds the VM template from `tests/vm/tahoe.pkr.hcl`; `tests/vm/mise.toml` declares what HOST needs.
 
 ### Machine-local state
 
-The checkout ignores these files, so a new machine takes them from the old one. Copy them into `~/dotfiles`, then rerun `mise bootstrap`:
+Git ignores these files. Copy the ones you want from another machine into `~/dotfiles`, or write them anew, then rerun `mise bootstrap`:
 
 | File | Holds |
 |------|-------|
-| `phora.local.toml` | Deployment targets and local source overrides; without it, bootstrap copies `phora.local.example.toml` |
+| `phora.local.toml` | Deployment targets and local source overrides; bootstrap creates it from `phora.local.example.toml` |
 | `mise/config.local.toml` | Machine environment (`TROPOS_DIR`, `GOG_ACCOUNT`), trusted config paths, extra tools |
 | `git/config.local` | Git identity (`user.email`) |
 | `doom/config.local.el` | Personal Doom settings such as the org-gcal calendar |
-| `doom/packages.local.el` | Doom packages loaded from `~/projects` checkouts, which must exist before the Doom sync |
+| `doom/packages.local.el` | Doom packages built from `~/projects` checkouts; clone those first |
 | `claude/settings.local.json` | Claude Code permission allowlist |
 | `resources/` | Reference material and links into `~/projects` |
 
-fnox decrypts its `age-local` secrets, the claude-code-proxy snapshot among them, with the age identity in the login Keychain item `fnox-age-key`. Read it on the old machine and store it on the new one, which prompts for the value:
-
-```sh
-security find-generic-password -s fnox-age-key -w
-security add-generic-password -s fnox-age-key -a "$USER" -w
-```
-
-Secrets from the `getml-onepass` provider need the 1Password app signed in with its CLI integration enabled; `claude-code-proxy/README.md` recreates the proxy snapshot.
+Secrets live in 1Password: sign in to the app and enable its CLI integration. fnox caches the proxy's secrets, encrypted with an age key that each machine generates for itself; [`claude-code-proxy/README.md`](claude-code-proxy/README.md#credentials) has the commands.
 
 ## Tropos
 
