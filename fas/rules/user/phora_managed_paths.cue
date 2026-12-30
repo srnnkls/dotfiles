@@ -11,19 +11,6 @@ import (
 	"github.com/srnnkls/fas/cue/tool"
 )
 
-_homeRe:        #""?(~|\$HOME|\$\{HOME\}|/Users/[^/"]+|/home/[^/"]+)"?"#
-_redirectOutRe: #"^[0-9]*(&?>>?|>\|)"?"#
-
-_destWriter: {
-	#path:   _
-	command: "cp" | "mv" | "ln" | "install"
-	targets: or([for n in list.Range(0, 8, 1) {list.Concat([list.Repeat([string], n), [#path]])}])
-} | {
-	#path:   _
-	command: "cp" | "mv" | "ln" | "install"
-	argument_pairs: list.MatchN(>0, {first: "-t" | "--target-directory", second: #path, ...})
-}
-
 _phoraTargets: [
 	".config/amethyst/amethyst.yml",
 	".config/app-icons",
@@ -63,19 +50,12 @@ _phoraTargets: [
 	".local/wrappers/hc",
 	".local/bin/peer",
 	".local/bin/issue",
-	".claude/CLAUDE.md",
 	".claude/output-styles",
 	".claude/rules",
-	".claude/instructions",
-	".claude/agents",
-	".claude/skills",
+	".claude/skills/hooks-test",
 	".codex/config.toml",
 	".codex/hooks.json",
 	".codex/rules/henia.rules",
-	".codex/AGENTS.md",
-	".codex/instructions",
-	".codex/agents",
-	".codex/skills",
 	".omp/agent/config.yml",
 	".omp/agent/keybindings.yml",
 ]
@@ -84,7 +64,9 @@ _phoraPathRe: _homeRe + "/(" +
 	strings.Join([for t in _phoraTargets {regexp.QuoteMeta(t)}], "|") +
 	#")(/|"?$)"#
 
-_phoraRe: "^" + _phoraPathRe
+_phoraPath: =~("^" + _phoraPathRe)
+
+_phoraRedirect: =~(_redirectOutRe + _phoraPathRe)
 
 _denyPhora: {
 	rule_id:  "phora-managed-path"
@@ -94,14 +76,14 @@ _denyPhora: {
 
 phora_managed_edit: {
 	when: hook.#PreToolUse & (tool.#Edit | tool.#Write | tool.#NotebookEdit) & {
-		tool_input: file_path: =~_phoraRe
+		tool_input: file_path: _phoraPath
 	}
 	then: deny: _denyPhora
 }
 
 phora_managed_multiedit: {
 	when: hook.#PreToolUse & tool.#MultiEdit & {
-		tool_input: edits: list.MatchN(>0, {file_path: =~_phoraRe, ...})
+		tool_input: edits: list.MatchN(>0, {file_path: _phoraPath, ...})
 	}
 	then: deny: _denyPhora
 }
@@ -110,19 +92,19 @@ phora_managed_bash_write: {
 	when: hook.#PreToolUse & tool.#Bash & (bash.#call & {
 		#match: {
 			command: "tee"
-			targets: list.MatchN(>0, =~_phoraRe)
+			targets: list.MatchN(>0, _phoraPath)
 		} | (flag.#option & {
 			command: "sed" | "perl"
 			#spellings: ["-i", "--in-place"]
-			targets: list.MatchN(>0, =~_phoraRe)
-		}) | (_destWriter & {#path: =~_phoraRe})
+			targets: list.MatchN(>0, _phoraPath)
+		}) | (_destWriter & {#path: _phoraPath})
 	})
 	then: deny: _denyPhora
 }
 
 phora_managed_bash_redirect: {
 	when: hook.#PreToolUse & tool.#Bash & {
-		tool_input: parsed: attributes: redirections: list.MatchN(>0, =~(_redirectOutRe + _phoraPathRe))
+		tool_input: parsed: attributes: redirections: list.MatchN(>0, _phoraRedirect)
 	}
 	then: deny: _denyPhora
 }
