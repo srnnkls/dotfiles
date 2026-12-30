@@ -2,6 +2,7 @@
 *.local.toml
 *.local.el
 /git/config.local
+/karabiner/automatic_backups/
 claude/settings.local.json
 /resources/
 

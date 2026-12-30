@@ -28,7 +28,7 @@ reload() {
 
 # Karabiner's per-mode keys read this variable; the link stays the source of truth.
 tell_karabiner() {
-    cli="/Library/Application Support/org.pqrs/Karabiner-Elements/bin/karabiner_cli"
+    cli=/Applications/Karabiner-Elements.app/Contents/Helpers/karabiner_cli
     [ -x "$cli" ] || return 0
     "$cli" --set-variables "{\"ghostty_mode\": \"$1\"}" ||
         echo "ghostty-mode: could not tell Karabiner the mode" >&2

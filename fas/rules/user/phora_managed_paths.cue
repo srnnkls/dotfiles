@@ -41,7 +41,7 @@ _phoraTargets: [
 	".config/henia/claude",
 	".config/henia/harnesses",
 	".config/herdr/config.toml",
-	".config/karabiner/assets/complex_modifications",
+	".config/karabiner",
 	".config/linea",
 	".config/mise",
 	".config/peer",

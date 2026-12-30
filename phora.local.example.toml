@@ -9,6 +9,7 @@ claude = { path = "~/.claude", sources.claude = { collapse = false } }
 codex = { path = "~/.codex", sources.codex = { collapse = false } }
 config = { path = "~/.config", sources.config = { collapse = false } }
 doom = { path = "~/.config", sources.doom = { collapse = true } }
+karabiner = { path = "~/.config", sources.karabiner = { collapse = true } }
 fas = { path = "~/.config/fas", sources.fas = { collapse = false } }
 fas-rules = { path = "~/.config/fas/rules", sources.tropos = { offer = "fas" } }
 fas-moira = { path = "~/.config/fas/rules/moira", sources = ["moira"] }
