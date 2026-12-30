@@ -190,7 +190,7 @@ args = ["-c", 'FNOX_AGE_KEY="$(security find-generic-password -s fnox-age-key -w
 run_at_load = true
 keep_alive_on_failure = true
 working_directory = "~/.config/claude-code-proxy"
-environment = { HOME = "{{ env.HOME }}", PATH = "{{ env.HOME }}/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin" }
+environment = { HOME = "{{ env.HOME }}", PATH = "{{ env.HOME }}/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" }
 stdout_path = "~/.local/state/claude-code-proxy/service.log"
 stderr_path = "~/.local/state/claude-code-proxy/service.log"
 
