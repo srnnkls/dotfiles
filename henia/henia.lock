@@ -1,41 +1,41 @@
 version = 1
 
 [[sources]]
-commit = "b0d0af042d75c17973bc055ec85b7a9b81ef096d"
-config_digest = "blake3:8532047ea4ebb82f678a2001e29adc3c9140b1956906cb46afcd16fc6c317c18"
-digest = "blake3:c171190a8e8676336ab74920f2c7bc5ff3243a4af89f4bd0b537ca0834a73271"
-git = "https://github.com/srnnkls/gestalt.git"
 name = "gestalt"
+git = "https://github.com/srnnkls/gestalt.git"
 resolved = "main"
+commit = "b0d0af042d75c17973bc055ec85b7a9b81ef096d"
+digest = "blake3:c171190a8e8676336ab74920f2c7bc5ff3243a4af89f4bd0b537ca0834a73271"
+config_digest = "blake3:8532047ea4ebb82f678a2001e29adc3c9140b1956906cb46afcd16fc6c317c18"
 
 [[sources]]
-commit = "38117bcebcf1258f53c914f3ed10f4bf2a1d460d"
-config_digest = "blake3:f0169ccff2f4033bb94d13d09900d73bd0628d808be2b4fafeba788e42bca8be"
-digest = "blake3:def76e99f1696ae5dbc5fb1281ea1bc553860a7431192c712dfd4d539b2b9fde"
-git = "https://github.com/srnnkls/limen.git"
-name = "limen"
-resolved = "main"
-
-[[sources]]
-commit = "79a825d0a94142d325e948709b1f17076b9fbd7f"
-config_digest = "blake3:249a8d4b1380a7b4910f6ab5d2f2150a86658233959f1cb28062981b427ce8d5"
-digest = "blake3:223273c9b5d6a5779ca4e1b4d3f187d8a4d0b2701d491f03ad0f7938d063ff93"
-git = "https://github.com/srnnkls/loqui.git"
-name = "loqui"
-resolved = "main"
-
-[[sources]]
-commit = "2961b52fc1fe6a5a87c7a959a79512e5c2f3ffe5"
-config_digest = "blake3:5fe5e9f38897e5a4a6dfb0dc9f4f3438dc49727c1572cffbc54396fc08010a66"
-digest = "blake3:9ce865cd47f25fa07f349203833fb45a2d030c8f9a7b7e88ba16cbe1f614af95"
-git = "https://github.com/DietrichGebert/ponytail.git"
 name = "ponytail"
+git = "https://github.com/DietrichGebert/ponytail.git"
 resolved = "v5.2.0"
+commit = "2961b52fc1fe6a5a87c7a959a79512e5c2f3ffe5"
+digest = "blake3:9ce865cd47f25fa07f349203833fb45a2d030c8f9a7b7e88ba16cbe1f614af95"
+config_digest = "blake3:5fe5e9f38897e5a4a6dfb0dc9f4f3438dc49727c1572cffbc54396fc08010a66"
 
 [[sources]]
-commit = "99a9b92e10fef402ed82ec99f4d9ff28f3f746bc"
-config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
-digest = "blake3:e9f1a36d710252511d8e84aeeda688d97c06b997b6c458b7960c7a9da768c52b"
-git = "https://github.com/srnnkls/tropos.git"
-name = "tropos"
+name = "limen"
+git = "https://github.com/srnnkls/limen.git"
 resolved = "main"
+commit = "8f0db7c3ebdcda4d05d3e44603ebe399a1a59340"
+digest = "blake3:def76e99f1696ae5dbc5fb1281ea1bc553860a7431192c712dfd4d539b2b9fde"
+config_digest = "blake3:f0169ccff2f4033bb94d13d09900d73bd0628d808be2b4fafeba788e42bca8be"
+
+[[sources]]
+name = "tropos"
+git = "https://github.com/srnnkls/tropos.git"
+resolved = "main"
+commit = "ef20c7d6cb6d6826ef112b73a1b254aabd2aba68"
+digest = "blake3:5a5f001fa356f42d949a3ed4708537fb9d54659b267812a0f7778dc36dbfb9d5"
+config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
+
+[[sources]]
+name = "loqui"
+git = "https://github.com/srnnkls/loqui.git"
+resolved = "main"
+commit = "88d64ced2b630a69dd6de9964663006ed3427694"
+digest = "blake3:e5d3116844a9a9ae11dfd45be51e14992beaa2dd20278f958ac653cbc5fee0fb"
+config_digest = "blake3:249a8d4b1380a7b4910f6ab5d2f2150a86658233959f1cb28062981b427ce8d5"
